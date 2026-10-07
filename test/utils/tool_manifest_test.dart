@@ -37,7 +37,7 @@ void main() {
     final asset = spec.assetForAbi(Abi.linuxX64)!;
     expect(
       spec.downloadUrl(asset),
-      'https://github.com/ffuf/ffuf/releases/download/v2.2.1/ffuf_2.2.1_linux_amd64.tar.gz',
+      'https://github.com/ffuf/ffuf/releases/download/v2.3.0/ffuf_2.3.0_linux_amd64.tar.gz',
     );
   });
 

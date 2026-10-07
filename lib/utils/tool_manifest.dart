@@ -68,7 +68,15 @@ const String _androidHostRepo = 'romulofer/inviscan';
 /// Tag do release do InviScan que hospeda os binários android.
 const String _androidHostTag = 'v1.0.0';
 
-/// Versões fixadas verificadas contra o GitHub em 2026-09-03.
+/// Versões fixadas verificadas contra o GitHub em 2026-10-07 (desktop).
+///
+/// Atualizadas nesta data: ffuf v2.3.0 (sha256 conferido contra o
+/// `checksums.txt` oficial) e gowitness 3.2.0. subfinder, assetfinder e
+/// httprobe já estavam na última versão publicada.
+///
+/// O binário android do ffuf continua na v2.2.1: ele é compilado por nós
+/// (`tool/build_android_tools.sh`) e publicado no release do InviScan, então só
+/// muda quando for recompilado e republicado.
 ///
 /// Notas de arquitetura:
 /// - assetfinder v0.1.1 e httprobe v0.2 não publicam builds arm64; macOS arm64
@@ -179,49 +187,49 @@ const Map<String, ToolSpec> kToolManifest = {
   ),
   'ffuf': ToolSpec(
     repo: 'ffuf/ffuf',
-    tag: 'v2.2.1',
+    tag: 'v2.3.0',
     assets: {
       Abi.linuxX64: ToolAsset(
-        fileName: 'ffuf_2.2.1_linux_amd64.tar.gz',
+        fileName: 'ffuf_2.3.0_linux_amd64.tar.gz',
         type: ArchiveType.tarGz,
         pathInArchive: 'ffuf',
         sha256:
-            '86307885810d3c36ba4a3e9ba5178c2d9027bba0dd7f4ea39e39e7c972b62396',
+            'b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb',
       ),
       Abi.linuxArm64: ToolAsset(
-        fileName: 'ffuf_2.2.1_linux_arm64.tar.gz',
+        fileName: 'ffuf_2.3.0_linux_arm64.tar.gz',
         type: ArchiveType.tarGz,
         pathInArchive: 'ffuf',
         sha256:
-            '89ad4f50345e6a9a48ecc8d241811d582cedf96279276b48d666b12b31260484',
+            'e2d712615d53da797ee929006e41f2df5a7960a5353133db9c150ddaa22ae4e8',
       ),
       Abi.macosX64: ToolAsset(
-        fileName: 'ffuf_2.2.1_macOS_amd64.tar.gz',
+        fileName: 'ffuf_2.3.0_macOS_amd64.tar.gz',
         type: ArchiveType.tarGz,
         pathInArchive: 'ffuf',
         sha256:
-            'ad3c0a141c78213a78ce71a8cd0f2d140d9d9785b9cd44b8fac0d206d65dbb75',
+            'c1d1a0320b299d2c7f3a62163b336fe861954ea865bab13b9e80f128eb985997',
       ),
       Abi.macosArm64: ToolAsset(
-        fileName: 'ffuf_2.2.1_macOS_arm64.tar.gz',
+        fileName: 'ffuf_2.3.0_macOS_arm64.tar.gz',
         type: ArchiveType.tarGz,
         pathInArchive: 'ffuf',
         sha256:
-            'b0e9c14a8083fa2e2b52a9a4e004dc132c61347fcda9b4c714fb275ed47c18db',
+            '891e6358f7c72c951ce6fcef82a3736e91b34034e95edbd305505c9d31cfff13',
       ),
       Abi.windowsX64: ToolAsset(
-        fileName: 'ffuf_2.2.1_windows_amd64.zip',
+        fileName: 'ffuf_2.3.0_windows_amd64.zip',
         type: ArchiveType.zip,
         pathInArchive: 'ffuf.exe',
         sha256:
-            '717e3d103ee36ce743a18605be66a4424fca27758eebed1e8ebb2eb0a3645589',
+            '091c8a22d0c7fbe07d343b3ae2c213dbd37b38a8a2ed40631fcd3128ea1764fb',
       ),
       Abi.windowsArm64: ToolAsset(
-        fileName: 'ffuf_2.2.1_windows_arm64.zip',
+        fileName: 'ffuf_2.3.0_windows_arm64.zip',
         type: ArchiveType.zip,
         pathInArchive: 'ffuf.exe',
         sha256:
-            'a1a4e9005143e11c8a79f6ae0d0b24b67e54209b8b4f4736399211ebbc7a0b71',
+            '8b119b5ba25c8ac0a8c029fbf62f9e92ed3ec80d4ecb8275703892c8574ce15c',
       ),
       Abi.androidArm64: ToolAsset(
         fileName: 'ffuf-android-arm64',
@@ -277,43 +285,43 @@ const Map<String, ToolSpec> kToolManifest = {
   ),
   'gowitness': ToolSpec(
     repo: 'sensepost/gowitness',
-    tag: '3.1.1',
+    tag: '3.2.0',
     assets: {
       Abi.linuxX64: ToolAsset(
-        fileName: 'gowitness-3.1.1-linux-amd64',
+        fileName: 'gowitness-3.2.0-linux-amd64',
         type: ArchiveType.raw,
         sha256:
-            '57b3188e24782c27fdf72493ce599537efd3187d03b80f8afe733c72d68c5517',
+            'd315bf505691ea64a87f6231a757acfee0a94c024ab3531f35b3c52dad15895e',
       ),
       Abi.linuxArm64: ToolAsset(
-        fileName: 'gowitness-3.1.1-linux-arm64',
+        fileName: 'gowitness-3.2.0-linux-arm64',
         type: ArchiveType.raw,
         sha256:
-            'a24284b4df4ea94a34edc55232b5d102555dcd01c73b1eb950ac4e304f753784',
+            'bea4bc2b7935909267540ab75b23fe840aa0ac971dd743a7300ed967449addf3',
       ),
       Abi.macosX64: ToolAsset(
-        fileName: 'gowitness-3.1.1-darwin-amd64',
+        fileName: 'gowitness-3.2.0-darwin-amd64',
         type: ArchiveType.raw,
         sha256:
-            '3dc3de9a1f6e811a117301e978af1cdad1f6c307c036a6bcf2d0b499ba429af5',
+            'd4112b293d708ad92a1a22eec8c8164d2f267cc59a77ce90a982715c46a2f8bc',
       ),
       Abi.macosArm64: ToolAsset(
-        fileName: 'gowitness-3.1.1-darwin-arm64',
+        fileName: 'gowitness-3.2.0-darwin-arm64',
         type: ArchiveType.raw,
         sha256:
-            '485f0c52887a499d5f6b324d5f55f515763f277deff38c64efc1399f787bf854',
+            '30122eaca82ef08ad325cc2230d4e41ba0304f391cda0f86f40748cba987de6f',
       ),
       Abi.windowsX64: ToolAsset(
-        fileName: 'gowitness-3.1.1-windows-amd64.exe',
+        fileName: 'gowitness-3.2.0-windows-amd64.exe',
         type: ArchiveType.raw,
         sha256:
-            '26ea2da2d7d4ef04e60289c94ecfd43692d6eca3723cfe318a03bda7a43f9374',
+            '6aaa0cfedd255685824402bad07a295013919d4417af06431978214cd4402f4c',
       ),
       Abi.windowsArm64: ToolAsset(
-        fileName: 'gowitness-3.1.1-windows-arm64.exe',
+        fileName: 'gowitness-3.2.0-windows-arm64.exe',
         type: ArchiveType.raw,
         sha256:
-            '25291cc90e5d38bce857ea6d6a9ddb5d18204a752862c8572b4da1bfa1a19e74',
+            'c0cc196fa7650c06250009160586b407e70ce3ff00d37edbba71cfa26758630a',
       ),
     },
   ),
