@@ -425,6 +425,37 @@ void main() {
       },
     );
 
+    test(
+      'log do perfil mostra o nome do programa e os cabeçalhos na ordem certa',
+      () async {
+        await run(_Recorder(), ScanPreset.quick, profile: perfil());
+        expect(
+          logs,
+          contains(
+            '[*] Perfil do programa: Programa X. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization',
+          ),
+        );
+      },
+    );
+
+    test('log de escopo mostra domínio e programa na ordem certa', () async {
+      await run(
+        _Recorder(),
+        ScanPreset.quick,
+        profile: ProgramProfile(
+          id: 'p',
+          name: 'Programa X',
+          scope: const ScopeRules(include: ['*.outra.com']),
+        ),
+      );
+      expect(
+        logs,
+        contains(
+          '[!] example.com está fora do escopo do programa Programa X. Scan cancelado.',
+        ),
+      );
+    });
+
     test('o valor sensível NUNCA aparece no log', () async {
       final rec = _Recorder();
       await run(rec, ScanPreset.complete, profile: perfil());

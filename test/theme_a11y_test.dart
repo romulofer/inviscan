@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:inviscan/main.dart';
 import 'package:inviscan/providers/locale_provider.dart';
+import 'package:inviscan/providers/profile_provider.dart';
 import 'package:inviscan/providers/theme_provider.dart';
 import 'package:inviscan/screens/home_screen.dart';
 import 'package:inviscan/screens/settings_screen.dart';
@@ -20,6 +21,7 @@ void main() {
       ChangeNotifierProvider(create: (_) => ScanViewModel()),
       ChangeNotifierProvider(create: (_) => LocaleProvider()),
       ChangeNotifierProvider.value(value: theme),
+      ChangeNotifierProvider(create: (_) => ProfileProvider()),
     ],
     child: const MyApp(),
   );

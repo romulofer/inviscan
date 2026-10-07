@@ -74,6 +74,27 @@ Scans anteriores ficam na tela inicial, em *Scans anteriores*.
 
 O InviScan lembra o último tipo que você usou. O tema (claro, escuro ou do sistema) e o idioma ficam em ⚙️ Configurações.
 
+## 🛡️ Programas de bug bounty (perfis)
+
+Muitos programas pedem que você identifique seu tráfego com um **cabeçalho HTTP** (por exemplo `X-Bug-Bounty: seu-usuario`), respeite o **escopo** e limite a **taxa de requisições**. No ícone 🛡️ da tela inicial você cria um **perfil por programa**:
+
+- **Cabeçalhos HTTP** e **User-Agent**, enviados nas requisições ao alvo. Há modelos para HackerOne e Bugcrowd, mas **o cabeçalho exigido varia por programa**: confirme sempre no brief.
+- **Escopo**: `example.com`, `*.example.com`, IP ou CIDR, com lista de exclusão (fora do escopo sempre vence). Dá para colar uma lista ou um CSV. Domínio fora do escopo é barrado antes do scan, e subdomínios fora do escopo ficam listados mas não são testados.
+- **Limites**: requisições por segundo e conexões simultâneas.
+- Antes de iniciar, o app mostra **o que será aplicado** (só os nomes dos cabeçalhos, nunca os valores).
+
+O que cada ferramenta faz com o perfil:
+
+| Ferramenta | Cabeçalhos | Taxa |
+|---|---|---|
+| ffuf | Sim (`-H`) | Sim (`-rate`, `-t`) |
+| Verificação de ativos | Sim, pelo prober nativo do InviScan (o httprobe não envia cabeçalhos) | Sim |
+| gowitness | Sim, **sem os sensíveis**. O navegador envia a todos os recursos da página, inclusive de terceiros | Threads |
+| subfinder, assetfinder, crt.sh | Não (consultas públicas, nunca recebem cabeçalhos) | subfinder `-rl` |
+| nmap | Não se aplica | `--max-rate` |
+
+**Valores sensíveis** (`Authorization`, `Cookie`, tokens): marque como "Sensível". Eles ficam só na memória da sessão, não vão para o disco, e precisam ser informados de novo ao reabrir o app. Redirecionamentos para outro host só são seguidos se o destino estiver no escopo, e nunca levam os cabeçalhos a terceiros. O `ffuf` é ignorado se o escopo não cobrir todos os subdomínios, porque ele testa nomes em massa.
+
 ## 📁 Onde ficam os resultados
 
 Cada scan cria uma pasta com data e hora dentro de `inviscan`, na sua pasta de **Documentos**:
@@ -234,6 +255,27 @@ Previous scans stay on the home screen under *Previous scans*.
 | **Custom** | You choose the steps | Depends |
 
 InviScan remembers the last type you used. Theme (light, dark or system) and language are in ⚙️ Settings.
+
+## 🛡️ Bug bounty programs (profiles)
+
+Many programs ask you to identify your traffic with an **HTTP header** (for example `X-Bug-Bounty: your-username`), respect the **scope** and limit the **request rate**. With the 🛡️ icon on the home screen you create a **profile per program**:
+
+- **HTTP headers** and **User-Agent**, sent in requests to the target. There are templates for HackerOne and Bugcrowd, but **the required header varies by program**: always confirm it in the brief.
+- **Scope**: `example.com`, `*.example.com`, IP or CIDR, with an exclusion list (out of scope always wins). You can paste a list or a CSV. A domain outside the scope is blocked before the scan, and out-of-scope subdomains stay listed but are not tested.
+- **Limits**: requests per second and simultaneous connections.
+- Before starting, the app shows **what will be applied** (header names only, never values).
+
+What each tool does with the profile:
+
+| Tool | Headers | Rate |
+|---|---|---|
+| ffuf | Yes (`-H`) | Yes (`-rate`, `-t`) |
+| Liveness check | Yes, via InviScan's native prober (httprobe does not send headers) | Yes |
+| gowitness | Yes, **without sensitive ones**. The browser sends them to every resource on the page, including third parties | Threads |
+| subfinder, assetfinder, crt.sh | No (public queries never receive headers) | subfinder `-rl` |
+| nmap | Not applicable | `--max-rate` |
+
+**Sensitive values** (`Authorization`, `Cookie`, tokens): mark them as "Sensitive". They stay in session memory only, are not written to disk, and must be entered again when reopening the app. Redirects to another host are followed only if the destination is in scope, and never carry headers to third parties. `ffuf` is skipped if the scope does not cover every subdomain, because it tests names in bulk.
 
 ## 📁 Where results are saved
 

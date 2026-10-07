@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../models/program_profile.dart';
 import '../models/scan_stage.dart';
 import '../utils/scan_labels.dart';
+import 'profile_summary.dart';
 
 /// Pede confirmação de autorização antes de etapas que contatam o alvo.
 ///
@@ -11,11 +13,16 @@ Future<bool> showAuthorizationDialog(
   BuildContext context, {
   required String domain,
   required Set<ScanStage> activeStages,
+  ProgramProfile? profile,
 }) async {
   final accepted = await showDialog<bool>(
     context: context,
     builder:
-        (_) => AuthorizationDialog(domain: domain, activeStages: activeStages),
+        (_) => AuthorizationDialog(
+          domain: domain,
+          activeStages: activeStages,
+          profile: profile,
+        ),
   );
   return accepted ?? false;
 }
@@ -25,10 +32,14 @@ class AuthorizationDialog extends StatefulWidget {
     super.key,
     required this.domain,
     required this.activeStages,
+    this.profile,
   });
 
   final String domain;
   final Set<ScanStage> activeStages;
+
+  /// Programa ativo. Quando presente, o diálogo mostra o que será aplicado.
+  final ProgramProfile? profile;
 
   @override
   State<AuthorizationDialog> createState() => _AuthorizationDialogState();
@@ -63,6 +74,15 @@ class _AuthorizationDialogState extends State<AuthorizationDialog> {
                   ],
                 ),
               ),
+            if (widget.profile != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.authDialogProfile(widget.profile!.name),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 4),
+              ProfileSummary(profile: widget.profile!),
+            ],
             const SizedBox(height: 12),
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,

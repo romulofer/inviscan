@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'l10n/app_localizations.dart';
 import 'providers/locale_provider.dart';
+import 'providers/profile_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
 import 'services/tool_installer.dart';
@@ -24,12 +25,15 @@ void main() async {
   await localeProvider.load();
   final themeProvider = ThemeProvider();
   await themeProvider.load();
+  final profileProvider = ProfileProvider();
+  await profileProvider.load();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ScanViewModel()),
         ChangeNotifierProvider.value(value: localeProvider),
         ChangeNotifierProvider.value(value: themeProvider),
+        ChangeNotifierProvider.value(value: profileProvider),
       ],
       child: const MyApp(),
     ),

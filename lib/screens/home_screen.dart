@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'programs_screen.dart';
 import 'scan_screen.dart';
 import 'settings_screen.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/scan_preset.dart';
 import '../models/scan_stage.dart';
+import '../providers/profile_provider.dart';
 import '../repositories/scan_preset_repository.dart';
 import '../utils/input_validation.dart';
+import '../utils/scope_matcher.dart';
 import '../widgets/authorization_dialog.dart';
 import '../widgets/previous_scans_list.dart';
 import '../widgets/scan_preset_selector.dart';
@@ -79,6 +83,29 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
+    // Perfil do programa ativo (com os valores sensíveis da sessão).
+    final profile = context.read<ProfileProvider>().activeForScan;
+
+    // Domínio fora do escopo do programa: avisa antes de abrir o scan.
+    if (profile != null && !profile.scope.isEmpty) {
+      final scope = ScopeMatcher(
+        include: profile.scope.include,
+        exclude: profile.scope.exclude,
+      );
+      if (!scope.allowsScanOf(domain)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(
+                context,
+              ).scopeBlockedSnack(domain, profile.name),
+            ),
+          ),
+        );
+        return;
+      }
+    }
+
     // Etapas ativas contatam o alvo: exigem confirmação de autorização.
     // Scan somente passivo não envia tráfego ao alvo e inicia direto.
     if (!_preset.isPassiveOnly) {
@@ -86,13 +113,16 @@ class _HomeScreenState extends State<HomeScreen> {
         context,
         domain: domain,
         activeStages: _preset.activeStages,
+        profile: profile,
       );
       if (!ok || !mounted) return;
     }
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ScanScreen(domain: domain, preset: _preset),
+        builder:
+            (_) =>
+                ScanScreen(domain: domain, preset: _preset, profile: profile),
       ),
     );
   }
@@ -103,6 +133,28 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  /// Escolha do programa ativo (ou nenhum). Só aparece se houver perfis.
+  Widget _buildProfileSelector(AppLocalizations l10n) {
+    final provider = context.watch<ProfileProvider>();
+    if (provider.profiles.isEmpty) return const SizedBox.shrink();
+    return DropdownButtonFormField<String?>(
+      initialValue: provider.activeId,
+      decoration: InputDecoration(
+        labelText: l10n.programProfileLabel,
+        border: const OutlineInputBorder(),
+      ),
+      items: [
+        DropdownMenuItem<String?>(
+          value: null,
+          child: Text(l10n.programNoProfile),
+        ),
+        for (final p in provider.profiles)
+          DropdownMenuItem<String?>(value: p.id, child: Text(p.name)),
+      ],
+      onChanged: (id) => provider.setActive(id),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -110,6 +162,15 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Text(l10n.homeTitle, overflow: TextOverflow.ellipsis),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.shield_outlined),
+            tooltip: l10n.homeProgramsTooltip,
+            onPressed: () {
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const ProgramsScreen()));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings),
             tooltip: l10n.settingsTitle,
@@ -153,6 +214,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           textInputAction: TextInputAction.go,
                           onSubmitted: (_) => _iniciarScan(),
                         ),
+                        const SizedBox(height: 16),
+                        _buildProfileSelector(l10n),
                         const SizedBox(height: 16),
                         ScanPresetSelector(
                           selected: _preset,

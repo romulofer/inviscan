@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:inviscan/l10n/app_localizations.dart';
 import 'package:inviscan/main.dart';
 import 'package:inviscan/providers/locale_provider.dart';
+import 'package:inviscan/providers/profile_provider.dart';
 import 'package:inviscan/providers/theme_provider.dart';
 import 'package:inviscan/viewmodels/scan_viewmodel.dart';
 
@@ -14,6 +15,7 @@ void main() {
       ChangeNotifierProvider(create: (_) => ScanViewModel()),
       ChangeNotifierProvider(create: (_) => LocaleProvider()),
       ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ChangeNotifierProvider(create: (_) => ProfileProvider()),
     ],
     child: const MyApp(),
   );

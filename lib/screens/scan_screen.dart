@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../models/program_profile.dart';
 import '../models/scan_preset.dart';
 import '../viewmodels/scan_viewmodel.dart';
 import '../utils/log_utils.dart';
@@ -8,10 +9,12 @@ import '../utils/log_utils.dart';
 class ScanScreen extends StatefulWidget {
   final String domain;
   final ScanPreset preset;
+  final ProgramProfile? profile;
   const ScanScreen({
     super.key,
     required this.domain,
     this.preset = ScanPreset.defaultPreset,
+    this.profile,
   });
 
   @override
@@ -29,6 +32,7 @@ class _ScanScreenState extends State<ScanScreen> {
           widget.domain,
           AppLocalizations.of(context),
           preset: widget.preset,
+          profile: widget.profile,
         );
       }
     });

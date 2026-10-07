@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../l10n/app_localizations.dart';
+import '../models/program_profile.dart';
 import '../models/scan_preset.dart';
 import '../services/scan_service.dart';
 
@@ -19,6 +20,7 @@ class ScanViewModel extends ChangeNotifier {
     String domain,
     AppLocalizations l10n, {
     ScanPreset preset = ScanPreset.defaultPreset,
+    ProgramProfile? profile,
   }) async {
     // Impede scans concorrentes: o ViewModel é compartilhado pelo app e um
     // segundo scan corromperia o estado e dispararia processos em paralelo.
@@ -60,6 +62,7 @@ class ScanViewModel extends ChangeNotifier {
         domain,
         l10n,
         preset: preset,
+        profile: profile,
         onLog: handleLog,
         onHttprobeStart: handleHttprobeStart,
         onHttprobeProgress: handleHttprobeProgress,
