@@ -208,9 +208,9 @@ void main() {
       expect(h.value('user-agent'), 'Pesquisador/1.0');
     });
 
-    test('preserva a caixa do nome do cabeçalho na requisição', () async {
-      // O servidor Dart normaliza para minúsculas ao ler; aqui só garantimos
-      // que o envio não falha com nomes em caixa mista.
+    test('aceita nomes de cabeçalho em caixa mista', () async {
+      // O servidor Dart normaliza para minúsculas ao ler, então só dá para
+      // conferir que o cabeçalho chega.
       final s = await serve((r) => _html(r, 'x'));
       final r = await HttpProber(
         headers: const [HttpHeader(name: 'X-HackerOne-Research', value: 'eu')],

@@ -207,7 +207,7 @@ class ToolInstaller {
     return errors;
   }
 
-  /// Re-baixa todas as ferramentas (usado pelo botão "Atualizar"). No Android
+  /// Re-baixa todas as ferramentas (item "Ferramentas" das Configurações). No Android
   /// não há o que baixar: as ferramentas vêm empacotadas no APK.
   Future<Map<String, Object>> installAll({
     void Function(String tool, int received, int total)? onProgress,

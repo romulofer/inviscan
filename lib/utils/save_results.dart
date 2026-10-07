@@ -12,9 +12,8 @@ Future<Directory> saveResults(
   required AppLocalizations l10n,
   void Function(String log)? onLog,
 }) async {
-  // Resolve a reliable base directory on every platform.
-  // path_provider's getApplicationDocumentsDirectory() works on Windows,
-  // macOS, and Linux without relying on environment variables.
+  // Pasta Documentos do usuário, resolvida pelo path_provider em todas as
+  // plataformas.
   final docsDir = await getApplicationDocumentsDirectory();
   final baseDir = Directory(p.join(docsDir.path, 'inviscan'));
 

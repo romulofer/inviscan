@@ -34,8 +34,9 @@ String? androidBundledPath(String baseName) {
   return f.existsSync() ? f.path : null;
 }
 
-/// Returns the path to a bundled binary, falling back to the bare name so the
-/// OS can resolve it from PATH when the binary is not bundled.
+/// Caminho do executável de [baseName]. Ordem: nativeLibraryDir (Android),
+/// binário baixado em runtime, binário empacotado e, por fim, o nome simples
+/// para o sistema resolver pelo PATH.
 String binPath(String baseName) {
   // Scripts keep their own extension; executables get the platform suffix.
   final hasOwnExt =
@@ -57,19 +58,19 @@ String binPath(String baseName) {
     if (downloaded.existsSync()) return downloaded.path;
   }
 
-  // Prefer the binary bundled next to the executable (portable distribution).
+  // Depois, o binário empacotado ao lado do executável (distribuição portátil).
   final executableDir = File(Platform.resolvedExecutable).parent.path;
   final bundledInExecDir = File(
     p.join(executableDir, 'binaries', _platformDir(), fileName),
   );
   if (bundledInExecDir.existsSync()) return bundledInExecDir.path;
 
-  // Also check relative to the working directory (development / debug runs).
+  // Depois, relativo ao diretório de trabalho (execução em desenvolvimento).
   final bundledInCwd = File(
     p.join(Directory.current.path, 'binaries', _platformDir(), fileName),
   );
   if (bundledInCwd.existsSync()) return bundledInCwd.path;
 
-  // Fall back to the bare name so the OS resolves it from PATH.
+  // Por último, o nome simples: o sistema resolve pelo PATH.
   return hasOwnExt ? baseName : '$baseName${_ext()}';
 }

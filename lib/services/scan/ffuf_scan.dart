@@ -16,7 +16,7 @@ Future<Set<String>> runFfufSubdomainScan(
 }) async {
   final Set<String> foundSubdomains = {};
 
-  // Use a cross-platform temp directory instead of the hardcoded /tmp path.
+  // Saída temporária do ffuf, em diretório multiplataforma.
   final tempDir = await getTemporaryDirectory();
   final defaultOutputPath = p.join(tempDir.path, 'ffuf_output.json');
 

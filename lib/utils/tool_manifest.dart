@@ -68,15 +68,10 @@ const String _androidHostRepo = 'romulofer/inviscan';
 /// Tag do release do InviScan que hospeda os binários android.
 const String _androidHostTag = 'v1.0.0';
 
-/// Versões fixadas verificadas contra o GitHub em 2026-10-07 (desktop).
-///
-/// Atualizadas nesta data: ffuf v2.3.0 (sha256 conferido contra o
-/// `checksums.txt` oficial) e gowitness 3.2.0. subfinder, assetfinder e
-/// httprobe já estavam na última versão publicada.
-///
-/// O binário android do ffuf continua na v2.2.1: ele é compilado por nós
-/// (`tool/build_android_tools.sh`) e publicado no release do InviScan, então só
-/// muda quando for recompilado e republicado.
+/// Versões fixadas, com sha256 de cada asset. Os binários android são
+/// compilados por nós (`tool/build_android_tools.sh`) e publicados no release
+/// do InviScan, então sua versão só muda quando forem recompilados e
+/// republicados; podem ficar atrás das versões desktop.
 ///
 /// Notas de arquitetura:
 /// - assetfinder v0.1.1 e httprobe v0.2 não publicam builds arm64; macOS arm64

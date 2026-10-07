@@ -11,7 +11,7 @@ class ScreenshotsSection extends StatelessWidget {
   const ScreenshotsSection({super.key, required this.scanDir});
 
   Future<List<File>> _listScreenshots() async {
-    final shotsDir = Directory(p.join(scanDir.path, 'gowitness')); // sua pasta
+    final shotsDir = Directory(p.join(scanDir.path, 'gowitness'));
     if (!await shotsDir.exists()) return [];
     final files =
         await shotsDir
