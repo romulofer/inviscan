@@ -20,17 +20,21 @@ Future<Set<String>> runFfufSubdomainScan(
 
   // Prefer wordlist bundled next to the executable (packaged builds),
   // then fall back to the project's lib/ directory (development runs).
-  final wlInExec = File(p.join(
-    File(Platform.resolvedExecutable).parent.path,
-    'wordlists', 'ffuf', 'wordlist.txt',
-  ));
-  final wlInCwd = File(p.join(
-    Directory.current.path,
-    'lib', 'wordlists', 'ffuf', 'wordlist.txt',
-  ));
-  final defaultWordlist = wlInExec.existsSync()
-      ? wlInExec.path
-      : (wlInCwd.existsSync() ? wlInCwd.path : wlInExec.path);
+  final wlInExec = File(
+    p.join(
+      File(Platform.resolvedExecutable).parent.path,
+      'wordlists',
+      'ffuf',
+      'wordlist.txt',
+    ),
+  );
+  final wlInCwd = File(
+    p.join(Directory.current.path, 'lib', 'wordlists', 'ffuf', 'wordlist.txt'),
+  );
+  final defaultWordlist =
+      wlInExec.existsSync()
+          ? wlInExec.path
+          : (wlInCwd.existsSync() ? wlInCwd.path : wlInExec.path);
 
   final defaultCommand =
       'ffuf -w "$defaultWordlist" -u http://FUZZ.DOMAIN -mc 200 -of json -o "$defaultOutputPath"';

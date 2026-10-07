@@ -58,8 +58,9 @@ String binPath(String baseName) {
 
   // Prefer the binary bundled next to the executable (portable distribution).
   final executableDir = File(Platform.resolvedExecutable).parent.path;
-  final bundledInExecDir =
-      File(p.join(executableDir, 'binaries', _platformDir(), fileName));
+  final bundledInExecDir = File(
+    p.join(executableDir, 'binaries', _platformDir(), fileName),
+  );
   if (bundledInExecDir.existsSync()) return bundledInExecDir.path;
 
   // Also check relative to the working directory (development / debug runs).

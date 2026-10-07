@@ -64,7 +64,10 @@ class ArtifactsSection extends StatelessWidget {
             if (texts.isNotEmpty) ...[
               Text(
                 l10n.textJsonFiles,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               ...texts.map((e) {
@@ -108,7 +111,10 @@ class ArtifactsSection extends StatelessWidget {
             if (others.isNotEmpty) ...[
               Text(
                 l10n.otherArtifacts,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: 8),
               ...others.map((e) {

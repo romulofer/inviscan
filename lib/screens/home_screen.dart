@@ -26,9 +26,9 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       domain = validateAndNormalizeDomain(raw);
     } on ArgumentError catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${e.message}')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${e.message}')));
       return;
     }
 

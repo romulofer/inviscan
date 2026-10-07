@@ -54,9 +54,11 @@ void main() {
     });
 
     test('campos anuláveis sobrevivem ao round-trip com null', () {
-      final r = ScanRecord.fromMap(full.toMap()
-        ..['finishedAt'] = null
-        ..['outputDir'] = null);
+      final r = ScanRecord.fromMap(
+        full.toMap()
+          ..['finishedAt'] = null
+          ..['outputDir'] = null,
+      );
       expect(r.finishedAt, isNull);
       expect(r.outputDir, isNull);
     });

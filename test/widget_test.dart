@@ -9,12 +9,12 @@ import 'package:inviscan/viewmodels/scan_viewmodel.dart';
 
 void main() {
   Widget montarApp() => MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => ScanViewModel()),
-          ChangeNotifierProvider(create: (_) => LocaleProvider()),
-        ],
-        child: const MyApp(),
-      );
+    providers: [
+      ChangeNotifierProvider(create: (_) => ScanViewModel()),
+      ChangeNotifierProvider(create: (_) => LocaleProvider()),
+    ],
+    child: const MyApp(),
+  );
 
   testWidgets('app renderiza a tela inicial com campo de scan', (tester) async {
     await tester.pumpWidget(montarApp());

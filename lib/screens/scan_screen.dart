@@ -33,10 +33,7 @@ class _ScanScreenState extends State<ScanScreen> {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
-        title: Text(
-          l10n.scanSubdomainsTitle,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text(l10n.scanSubdomainsTitle, overflow: TextOverflow.ellipsis),
         backgroundColor: Colors.deepPurple,
         foregroundColor: Colors.white,
       ),
@@ -53,8 +50,10 @@ class _ScanScreenState extends State<ScanScreen> {
                       children: [
                         const CircularProgressIndicator(),
                         const SizedBox(height: 12),
-                        Text(l10n.scanning,
-                            style: const TextStyle(fontSize: 16)),
+                        Text(
+                          l10n.scanning,
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ],
                     ),
                   ),

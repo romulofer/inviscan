@@ -39,20 +39,22 @@ Future<Set<String>> runHttprobe({
   final stderrBuf = StringBuffer();
 
   // Drain stdout and stderr concurrently to avoid pipe-buffer deadlocks.
-  final stdoutDone = process.stdout
-      .transform(utf8.decoder)
-      .transform(const LineSplitter())
-      .listen((line) {
-        final url = line.trim();
-        if (url.isNotEmpty) active.add(url);
-      })
-      .asFuture<void>();
+  final stdoutDone =
+      process.stdout
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen((line) {
+            final url = line.trim();
+            if (url.isNotEmpty) active.add(url);
+          })
+          .asFuture<void>();
 
-  final stderrDone = process.stderr
-      .transform(utf8.decoder)
-      .transform(const LineSplitter())
-      .listen(stderrBuf.writeln)
-      .asFuture<void>();
+  final stderrDone =
+      process.stderr
+          .transform(utf8.decoder)
+          .transform(const LineSplitter())
+          .listen(stderrBuf.writeln)
+          .asFuture<void>();
 
   // Write all hosts to stdin, then close it.
   // Progress is reported as we feed hosts so the UI stays responsive.

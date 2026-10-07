@@ -75,7 +75,9 @@ class _PreviousScansListState extends State<PreviousScansList> {
                   child: Text(
                     l10n.previousScans,
                     style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
                 IconButton(

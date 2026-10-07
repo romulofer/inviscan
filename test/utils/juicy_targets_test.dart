@@ -80,8 +80,14 @@ void main() {
 
     test('casa termos delimitados por ponto ou hífen', () {
       expect(identifyJuicyTargets(['https://api.example.com']), isNotEmpty);
-      expect(identifyJuicyTargets(['https://api-gateway.example.com']), isNotEmpty);
-      expect(identifyJuicyTargets(['https://backup-old.example.com']), isNotEmpty);
+      expect(
+        identifyJuicyTargets(['https://api-gateway.example.com']),
+        isNotEmpty,
+      );
+      expect(
+        identifyJuicyTargets(['https://backup-old.example.com']),
+        isNotEmpty,
+      );
     });
   });
 }

@@ -13,11 +13,9 @@ Future<void> openExternally(BuildContext context, FileSystemEntity e) async {
     } else if (Platform.isWindows) {
       // explorer.exe requires backslashes and does not accept forward slashes
       // reliably when the path contains spaces.
-      await Process.run(
-        'explorer',
-        [dirToOpen.replaceAll('/', '\\')],
-        runInShell: false,
-      );
+      await Process.run('explorer', [
+        dirToOpen.replaceAll('/', '\\'),
+      ], runInShell: false);
     } else {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -28,9 +26,7 @@ Future<void> openExternally(BuildContext context, FileSystemEntity e) async {
   } catch (err) {
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).couldNotOpen(err)),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).couldNotOpen(err))),
       );
     }
   }

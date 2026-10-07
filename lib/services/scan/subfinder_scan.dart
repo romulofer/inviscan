@@ -14,7 +14,8 @@ Future<int> runSubfinder({
   void Function(String log)? onLog,
 }) async {
   final prefs = await SharedPreferences.getInstance();
-  final saved = prefs.getString('subfinder_command') ?? _defaultSubfinderCommand;
+  final saved =
+      prefs.getString('subfinder_command') ?? _defaultSubfinderCommand;
   final parts = tokenizeCommand(saved.replaceAll('DOMAIN', domain));
   if (parts.isEmpty) return 0;
 
@@ -30,20 +31,22 @@ Future<int> runSubfinder({
     final stderrBuf = StringBuffer();
 
     // Drain stdout and stderr concurrently to avoid pipe-buffer deadlocks.
-    final stdoutDone = process.stdout
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen((line) {
-          final value = line.trim();
-          if (value.isNotEmpty) accumulator.add(value);
-        })
-        .asFuture<void>();
+    final stdoutDone =
+        process.stdout
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen((line) {
+              final value = line.trim();
+              if (value.isNotEmpty) accumulator.add(value);
+            })
+            .asFuture<void>();
 
-    final stderrDone = process.stderr
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen(stderrBuf.writeln)
-        .asFuture<void>();
+    final stderrDone =
+        process.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(stderrBuf.writeln)
+            .asFuture<void>();
 
     final code = await process.exitCode;
     await Future.wait([stdoutDone, stderrDone]);

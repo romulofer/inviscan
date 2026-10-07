@@ -26,7 +26,10 @@ class DetailsHeader extends StatelessWidget {
               children: [
                 _chip(context, l10n.statusChip(record.status)),
                 _chip(context, l10n.startedChip('${record.startedAt}')),
-                _chip(context, l10n.finishedChip('${record.finishedAt ?? '—'}')),
+                _chip(
+                  context,
+                  l10n.finishedChip('${record.finishedAt ?? '—'}'),
+                ),
                 _chip(context, l10n.subdomainsChip(record.subdomainsFound)),
               ],
             ),

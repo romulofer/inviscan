@@ -31,20 +31,22 @@ Future<int> runAssetfinder({
     final stderrBuf = StringBuffer();
 
     // Drain stdout and stderr concurrently to avoid pipe-buffer deadlocks.
-    final stdoutDone = process.stdout
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen((line) {
-          final value = line.trim();
-          if (value.isNotEmpty) accumulator.add(value);
-        })
-        .asFuture<void>();
+    final stdoutDone =
+        process.stdout
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen((line) {
+              final value = line.trim();
+              if (value.isNotEmpty) accumulator.add(value);
+            })
+            .asFuture<void>();
 
-    final stderrDone = process.stderr
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen(stderrBuf.writeln)
-        .asFuture<void>();
+    final stderrDone =
+        process.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(stderrBuf.writeln)
+            .asFuture<void>();
 
     final code = await process.exitCode;
     await Future.wait([stdoutDone, stderrDone]);

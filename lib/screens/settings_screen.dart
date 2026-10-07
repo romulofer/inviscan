@@ -32,8 +32,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   static const _defaultFfufCommand =
       'ffuf -w wordlists/ffuf/wordlist.txt -u http://FUZZ.DOMAIN -mc 200 -of json';
 
-  static const _defaultSubfinderCommand =
-      'subfinder -d DOMAIN -silent -all';
+  static const _defaultSubfinderCommand = 'subfinder -d DOMAIN -silent -all';
 
   // TARGETS (arquivo de alvos) e SCREENSHOTS (diretório) são injetados em
   // runtime pelo scan; o app controla esses caminhos.
@@ -289,9 +288,10 @@ class _ToolDownloadTileState extends State<_ToolDownloadTile> {
     if (!mounted) return;
     setState(() {
       _running = false;
-      _status = errors.isEmpty
-          ? l10n.downloadToolsDone
-          : l10n.downloadToolsFailures(errors.keys.join(', '));
+      _status =
+          errors.isEmpty
+              ? l10n.downloadToolsDone
+              : l10n.downloadToolsFailures(errors.keys.join(', '));
     });
   }
 
@@ -301,19 +301,18 @@ class _ToolDownloadTileState extends State<_ToolDownloadTile> {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(l10n.toolsSectionTitle),
-      subtitle: Text(
-        _status.isEmpty ? l10n.downloadToolsSubtitle : _status,
-      ),
-      trailing: _running
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : IconButton(
-              icon: const Icon(Icons.download),
-              onPressed: _download,
-            ),
+      subtitle: Text(_status.isEmpty ? l10n.downloadToolsSubtitle : _status),
+      trailing:
+          _running
+              ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+              : IconButton(
+                icon: const Icon(Icons.download),
+                onPressed: _download,
+              ),
     );
   }
 }

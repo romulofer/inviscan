@@ -78,8 +78,11 @@ class ScanService {
     );
 
     // FFUF
-    final ffufSubdomains =
-        await runFfufSubdomainScan(baseDomain, l10n: l10n, onLog: onLog);
+    final ffufSubdomains = await runFfufSubdomainScan(
+      baseDomain,
+      l10n: l10n,
+      onLog: onLog,
+    );
     allSubdomains.addAll(ffufSubdomains);
     onLog?.call(l10n.logFfufAdded(ffufSubdomains.length));
 

@@ -30,7 +30,8 @@ Future<void> runGowitness({
   onLog?.call(l10n.logGowitnessTargetsSaved(targetsFile.path));
 
   final prefs = await SharedPreferences.getInstance();
-  final saved = prefs.getString('gowitness_command') ?? _defaultGowitnessCommand;
+  final saved =
+      prefs.getString('gowitness_command') ?? _defaultGowitnessCommand;
   final parts = tokenizeCommand(
     saved
         .replaceAll('TARGETS', targetsFile.path)
@@ -58,17 +59,19 @@ Future<void> runGowitness({
     final errBuf = StringBuffer();
 
     // Drain both streams concurrently to avoid pipe-buffer deadlocks.
-    final stdoutDone = process.stdout
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen(outBuf.writeln)
-        .asFuture<void>();
+    final stdoutDone =
+        process.stdout
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(outBuf.writeln)
+            .asFuture<void>();
 
-    final stderrDone = process.stderr
-        .transform(utf8.decoder)
-        .transform(const LineSplitter())
-        .listen(errBuf.writeln)
-        .asFuture<void>();
+    final stderrDone =
+        process.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(errBuf.writeln)
+            .asFuture<void>();
 
     final code = await process.exitCode;
     await Future.wait([stdoutDone, stderrDone]);

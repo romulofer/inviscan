@@ -8,8 +8,10 @@ void main() {
         validateAndNormalizeDomain('https://example.com/path?q=1#frag'),
         'example.com',
       );
-      expect(validateAndNormalizeDomain('http://sub.example.com:8080'),
-          'sub.example.com');
+      expect(
+        validateAndNormalizeDomain('http://sub.example.com:8080'),
+        'sub.example.com',
+      );
     });
 
     test('converte para minúsculas e apara espaços', () {
@@ -17,7 +19,10 @@ void main() {
     });
 
     test('aceita domínios válidos com múltiplos rótulos', () {
-      expect(validateAndNormalizeDomain('a.b.example.co.uk'), 'a.b.example.co.uk');
+      expect(
+        validateAndNormalizeDomain('a.b.example.co.uk'),
+        'a.b.example.co.uk',
+      );
     });
 
     test('rejeita entrada vazia', () {
@@ -26,16 +31,25 @@ void main() {
 
     test('rejeita payloads de injeção de argumento', () {
       // Vetor real: interpolado no comando do ffuf e tokenizado por espaço.
-      expect(() => validateAndNormalizeDomain('evil.com -X POST'),
-          throwsArgumentError);
-      expect(() => validateAndNormalizeDomain('evil.com;rm -rf'),
-          throwsArgumentError);
-      expect(() => validateAndNormalizeDomain('evil.com"foo'),
-          throwsArgumentError);
+      expect(
+        () => validateAndNormalizeDomain('evil.com -X POST'),
+        throwsArgumentError,
+      );
+      expect(
+        () => validateAndNormalizeDomain('evil.com;rm -rf'),
+        throwsArgumentError,
+      );
+      expect(
+        () => validateAndNormalizeDomain('evil.com"foo'),
+        throwsArgumentError,
+      );
     });
 
     test('rejeita hostnames sem TLD', () {
-      expect(() => validateAndNormalizeDomain('localhost'), throwsArgumentError);
+      expect(
+        () => validateAndNormalizeDomain('localhost'),
+        throwsArgumentError,
+      );
     });
 
     test('rejeita domínios longos demais', () {

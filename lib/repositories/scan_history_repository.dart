@@ -48,16 +48,16 @@ class ScanHistoryRepository {
   }
 
   Future<void> append(ScanRecord record) => _synchronized(() async {
-        final list = await getAll();
-        list.insert(0, record);
-        await saveAll(list);
-      });
+    final list = await getAll();
+    list.insert(0, record);
+    await saveAll(list);
+  });
 
   Future<void> removeById(String id) => _synchronized(() async {
-        final list = await getAll();
-        list.removeWhere((e) => e.id == id);
-        await saveAll(list);
-      });
+    final list = await getAll();
+    list.removeWhere((e) => e.id == id);
+    await saveAll(list);
+  });
 
   Future<void> clear() async {
     final file = await _historyFile();

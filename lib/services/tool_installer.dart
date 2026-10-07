@@ -32,9 +32,10 @@ class UnsupportedPlatformException implements Exception {
 /// baixando-os das releases fixadas no [kToolManifest].
 class ToolInstaller {
   ToolInstaller({String? binDirOverride, HttpClient? httpClient})
-      : _binDirOverride = binDirOverride,
-        _httpClient = httpClient ?? (HttpClient()
-          ..connectionTimeout = const Duration(seconds: 30));
+    : _binDirOverride = binDirOverride,
+      _httpClient =
+          httpClient ??
+          (HttpClient()..connectionTimeout = const Duration(seconds: 30));
 
   final String? _binDirOverride;
   final HttpClient _httpClient;
@@ -47,8 +48,7 @@ class ToolInstaller {
   static const Duration _downloadTimeout = Duration(minutes: 5);
 
   /// Nome do arquivo do binário instalado (com `.exe` no Windows).
-  String _installedName(String tool) =>
-      Platform.isWindows ? '$tool.exe' : tool;
+  String _installedName(String tool) => Platform.isWindows ? '$tool.exe' : tool;
 
   /// Diretório onde os binários ficam, por Abi.
   Future<String> binDir() async {
@@ -119,8 +119,10 @@ class ToolInstaller {
 
     if (!Platform.isWindows) {
       // runInShell: false — convenção do projeto (sem shell em Process).
-      final res =
-          await Process.run('chmod', ['+x', destFile.path], runInShell: false);
+      final res = await Process.run('chmod', [
+        '+x',
+        destFile.path,
+      ], runInShell: false);
       if (res.exitCode != 0) {
         throw Exception('chmod falhou para ${destFile.path}: ${res.stderr}');
       }
@@ -193,10 +195,7 @@ class ToolInstaller {
     final errors = <String, Object>{};
     for (final tool in await missing()) {
       try {
-        await install(
-          tool,
-          onProgress: (r, t) => onProgress?.call(tool, r, t),
-        );
+        await install(tool, onProgress: (r, t) => onProgress?.call(tool, r, t));
       } catch (e) {
         errors[tool] = e;
       }
@@ -213,10 +212,7 @@ class ToolInstaller {
     final errors = <String, Object>{};
     for (final tool in kToolManifest.keys) {
       try {
-        await install(
-          tool,
-          onProgress: (r, t) => onProgress?.call(tool, r, t),
-        );
+        await install(tool, onProgress: (r, t) => onProgress?.call(tool, r, t));
       } catch (e) {
         errors[tool] = e;
       }

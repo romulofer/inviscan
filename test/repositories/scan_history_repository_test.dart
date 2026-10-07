@@ -18,12 +18,12 @@ class _MockPathProvider extends Fake
 }
 
 ScanRecord _record(String id, {String domain = 'example.com'}) => ScanRecord(
-      id: id,
-      domain: domain,
-      startedAt: DateTime(2025),
-      subdomainsFound: 0,
-      status: 'success',
-    );
+  id: id,
+  domain: domain,
+  startedAt: DateTime(2025),
+  subdomainsFound: 0,
+  status: 'success',
+);
 
 void main() {
   late Directory tempDir;

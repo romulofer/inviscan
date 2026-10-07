@@ -4,10 +4,13 @@ import 'package:inviscan/utils/tool_manifest.dart';
 
 void main() {
   test('manifesto cobre as cinco ferramentas', () {
-    expect(
-      kToolManifest.keys.toSet(),
-      {'subfinder', 'assetfinder', 'ffuf', 'httprobe', 'gowitness'},
-    );
+    expect(kToolManifest.keys.toSet(), {
+      'subfinder',
+      'assetfinder',
+      'ffuf',
+      'httprobe',
+      'gowitness',
+    });
   });
 
   test('assetForAbi retorna asset de linuxX64 para subfinder', () {
@@ -25,10 +28,7 @@ void main() {
   });
 
   test('assetfinder não tem asset para linuxArm64', () {
-    expect(
-      kToolManifest['assetfinder']!.assetForAbi(Abi.linuxArm64),
-      isNull,
-    );
+    expect(kToolManifest['assetfinder']!.assetForAbi(Abi.linuxArm64), isNull);
   });
 
   test('downloadUrl monta URL direta da release', () {

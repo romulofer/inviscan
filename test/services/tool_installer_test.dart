@@ -18,8 +18,7 @@ void main() {
   tearDown(() => dest.delete(recursive: true));
 
   Uint8List tarGzWith(String name, List<int> body) {
-    final archive = Archive()
-      ..addFile(ArchiveFile(name, body.length, body));
+    final archive = Archive()..addFile(ArchiveFile(name, body.length, body));
     final tar = TarEncoder().encode(archive);
     return Uint8List.fromList(GZipEncoder().encode(tar));
   }
@@ -39,21 +38,28 @@ void main() {
     expect(p.basename(path), 'mytool');
   });
 
-  test('tarGz: extrai pathInArchive e grava com o nome da ferramenta', () async {
-    final body = Uint8List.fromList('TOOLBODY'.codeUnits);
-    final bytes = tarGzWith('assetfinder', body);
-    final asset = ToolAsset(
-      fileName: 'a.tgz',
-      type: ArchiveType.tarGz,
-      pathInArchive: 'assetfinder',
-      sha256: sha256.convert(bytes).toString(),
-    );
+  test(
+    'tarGz: extrai pathInArchive e grava com o nome da ferramenta',
+    () async {
+      final body = Uint8List.fromList('TOOLBODY'.codeUnits);
+      final bytes = tarGzWith('assetfinder', body);
+      final asset = ToolAsset(
+        fileName: 'a.tgz',
+        type: ArchiveType.tarGz,
+        pathInArchive: 'assetfinder',
+        sha256: sha256.convert(bytes).toString(),
+      );
 
-    final path = await installer.installFromBytes('assetfinder', asset, bytes);
+      final path = await installer.installFromBytes(
+        'assetfinder',
+        asset,
+        bytes,
+      );
 
-    expect(await File(path).readAsBytes(), body);
-    expect(p.basename(path), 'assetfinder');
-  });
+      expect(await File(path).readAsBytes(), body);
+      expect(p.basename(path), 'assetfinder');
+    },
+  );
 
   test('sha256 divergente aborta e não grava binário', () async {
     final body = Uint8List.fromList('BINARY'.codeUnits);

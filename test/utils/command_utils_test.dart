@@ -6,38 +6,39 @@ import 'package:inviscan/utils/command_utils.dart';
 void main() {
   group('tokenizeCommand', () {
     test('separa por espaços simples', () {
-      expect(
-        tokenizeCommand('ffuf -w list.txt -mc 200'),
-        ['ffuf', '-w', 'list.txt', '-mc', '200'],
-      );
+      expect(tokenizeCommand('ffuf -w list.txt -mc 200'), [
+        'ffuf',
+        '-w',
+        'list.txt',
+        '-mc',
+        '200',
+      ]);
     });
 
     test('preserva argumento entre aspas duplas com espaços', () {
-      expect(
-        tokenizeCommand('ffuf -w "my wordlist.txt" -mc 200'),
-        ['ffuf', '-w', 'my wordlist.txt', '-mc', '200'],
-      );
+      expect(tokenizeCommand('ffuf -w "my wordlist.txt" -mc 200'), [
+        'ffuf',
+        '-w',
+        'my wordlist.txt',
+        '-mc',
+        '200',
+      ]);
     });
 
     test('preserva argumento entre aspas simples com espaços', () {
-      expect(
-        tokenizeCommand("cmd -o 'out dir/file.json'"),
-        ['cmd', '-o', 'out dir/file.json'],
-      );
+      expect(tokenizeCommand("cmd -o 'out dir/file.json'"), [
+        'cmd',
+        '-o',
+        'out dir/file.json',
+      ]);
     });
 
     test('aspas simples dentro de aspas duplas são literais', () {
-      expect(
-        tokenizeCommand('cmd "it\'s here"'),
-        ['cmd', "it's here"],
-      );
+      expect(tokenizeCommand('cmd "it\'s here"'), ['cmd', "it's here"]);
     });
 
     test('aspas duplas dentro de aspas simples são literais', () {
-      expect(
-        tokenizeCommand("cmd 'a\"b'"),
-        ['cmd', 'a"b'],
-      );
+      expect(tokenizeCommand("cmd 'a\"b'"), ['cmd', 'a"b']);
     });
 
     test('colapsa múltiplos espaços consecutivos', () {

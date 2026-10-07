@@ -5,15 +5,24 @@ import 'package:inviscan/utils/log_utils.dart';
 void main() {
   group('LogUtils.getLogColor', () {
     test('[+] retorna verde', () {
-      expect(LogUtils.getLogColor('[+] found 5 subdomains'), Colors.green.shade700);
+      expect(
+        LogUtils.getLogColor('[+] found 5 subdomains'),
+        Colors.green.shade700,
+      );
     });
 
     test('[*] retorna azul', () {
-      expect(LogUtils.getLogColor('[*] running subfinder'), Colors.blue.shade700);
+      expect(
+        LogUtils.getLogColor('[*] running subfinder'),
+        Colors.blue.shade700,
+      );
     });
 
     test('[!] retorna laranja', () {
-      expect(LogUtils.getLogColor('[!] rate limit warning'), Colors.orange.shade800);
+      expect(
+        LogUtils.getLogColor('[!] rate limit warning'),
+        Colors.orange.shade800,
+      );
     });
 
     test('[-] retorna vermelho', () {

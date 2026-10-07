@@ -14,9 +14,8 @@ Future<int> runCrtsh({
 }) async {
   // Endpoint JSON é mais estável que raspar o HTML da tabela.
   final prefs = await SharedPreferences.getInstance();
-  var urlStr =
-      (prefs.getString('crtsh_command') ?? _defaultCrtshCommand)
-          .replaceAll('DOMAIN', domain);
+  var urlStr = (prefs.getString('crtsh_command') ?? _defaultCrtshCommand)
+      .replaceAll('DOMAIN', domain);
   // Garante saída JSON, mesmo que o usuário não inclua o parâmetro.
   if (!urlStr.contains('output=json')) {
     urlStr += '${urlStr.contains('?') ? '&' : '?'}output=json';
@@ -25,14 +24,13 @@ Future<int> runCrtsh({
   onLog?.call(l10n.logCrtshQuerying('$url'));
 
   final initialLen = accumulator.length;
-  final client = HttpClient()
-    ..userAgent = 'Mozilla/5.0 (Flutter; Inviscan)'
-    ..connectionTimeout = const Duration(seconds: 30);
+  final client =
+      HttpClient()
+        ..userAgent = 'Mozilla/5.0 (Flutter; Inviscan)'
+        ..connectionTimeout = const Duration(seconds: 30);
 
   try {
-    final req = await client
-        .getUrl(url)
-        .timeout(const Duration(seconds: 30));
+    final req = await client.getUrl(url).timeout(const Duration(seconds: 30));
     final res = await req.close().timeout(const Duration(seconds: 60));
 
     if (res.statusCode != 200) {
