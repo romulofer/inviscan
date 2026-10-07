@@ -1,16 +1,32 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+
 import '../l10n/app_localizations.dart';
 
 class LogUtils {
-  static Color getLogColor(String log) {
-    if (log.startsWith('[+]')) return Colors.green.shade700;
-    if (log.startsWith('[*]')) return Colors.blue.shade700;
-    if (log.startsWith('[!]')) return Colors.orange.shade800;
-    if (log.startsWith('[-]')) return Colors.red.shade700;
-    return Colors.black;
+  /// Cor da linha de log. No tema escuro usa tons mais claros para manter
+  /// o contraste sobre fundo escuro.
+  static Color getLogColor(
+    String log, {
+    Brightness brightness = Brightness.light,
+  }) {
+    final dark = brightness == Brightness.dark;
+    if (log.startsWith('[+]')) {
+      return dark ? Colors.green.shade300 : Colors.green.shade800;
+    }
+    if (log.startsWith('[*]')) {
+      return dark ? Colors.blue.shade300 : Colors.blue.shade700;
+    }
+    if (log.startsWith('[!]')) {
+      return dark ? Colors.orange.shade300 : Colors.deepOrange.shade900;
+    }
+    if (log.startsWith('[-]')) {
+      return dark ? Colors.red.shade300 : Colors.red.shade700;
+    }
+    return dark ? Colors.white : Colors.black;
   }
 
   static Future<void> copyLogs(BuildContext context, List<String> logs) async {

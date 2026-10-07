@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/app_localizations.dart';
 import '../providers/locale_provider.dart';
+import '../providers/theme_provider.dart';
 import '../services/tool_installer.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -202,6 +203,42 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _buildThemeSelector(AppLocalizations l10n) {
+    final current = context.watch<ThemeProvider>().mode;
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            l10n.themeLabel,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+        ),
+        DropdownButton<ThemeMode>(
+          value: current,
+          onChanged: (mode) {
+            if (mode != null) {
+              context.read<ThemeProvider>().setMode(mode);
+            }
+          },
+          items: [
+            DropdownMenuItem(
+              value: ThemeMode.system,
+              child: Text(l10n.themeSystem),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.light,
+              child: Text(l10n.themeLight),
+            ),
+            DropdownMenuItem(
+              value: ThemeMode.dark,
+              child: Text(l10n.themeDark),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -215,6 +252,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: ListView(
                   children: [
                     _buildLanguageSelector(l10n),
+                    const SizedBox(height: 8),
+                    _buildThemeSelector(l10n),
                     const Divider(height: 32),
                     _buildCommandField(
                       label: l10n.ffufCommandLabel,

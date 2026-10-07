@@ -1,5 +1,7 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+
 import '../../l10n/app_localizations.dart';
 
 Future<void> openExternally(BuildContext context, FileSystemEntity e) async {

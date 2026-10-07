@@ -7,7 +7,7 @@ void main() {
     test('[+] retorna verde', () {
       expect(
         LogUtils.getLogColor('[+] found 5 subdomains'),
-        Colors.green.shade700,
+        Colors.green.shade800,
       );
     });
 
@@ -21,7 +21,7 @@ void main() {
     test('[!] retorna laranja', () {
       expect(
         LogUtils.getLogColor('[!] rate limit warning'),
-        Colors.orange.shade800,
+        Colors.deepOrange.shade900,
       );
     });
 

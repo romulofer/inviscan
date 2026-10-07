@@ -1,12 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import '../../l10n/app_localizations.dart';
 import '../../utils/binaries.dart';
 
 Future<Set<String>> runHttprobe({
   required Set<String> subdomains,
   required AppLocalizations l10n,
+  int? concurrency,
   void Function(String log)? onLog,
   void Function()? onStart,
   void Function(int current, int total)? onProgress,
@@ -29,7 +31,11 @@ Future<Set<String>> runHttprobe({
 
   Process process;
   try {
-    process = await Process.start(exec, const [], runInShell: false);
+    process = await Process.start(
+      exec,
+      concurrency == null ? const [] : ['-c', '$concurrency'],
+      runInShell: false,
+    );
   } catch (e) {
     onLog?.call(l10n.logHttprobeStartFailed(e));
     onEnd?.call();

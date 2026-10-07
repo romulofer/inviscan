@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
+
 import '../l10n/app_localizations.dart';
+import '../models/scan_preset.dart';
 import '../services/scan_service.dart';
 
 class ScanViewModel extends ChangeNotifier {
@@ -13,7 +15,11 @@ class ScanViewModel extends ChangeNotifier {
   bool isRunningHttprobe = false;
   double? httprobeProgress;
 
-  Future<void> scan(String domain, AppLocalizations l10n) async {
+  Future<void> scan(
+    String domain,
+    AppLocalizations l10n, {
+    ScanPreset preset = ScanPreset.defaultPreset,
+  }) async {
     // Impede scans concorrentes: o ViewModel é compartilhado pelo app e um
     // segundo scan corromperia o estado e dispararia processos em paralelo.
     if (isLoading) return;
@@ -53,6 +59,7 @@ class ScanViewModel extends ChangeNotifier {
       final (all, activeList) = await _scanService.scanDomainWithProgress(
         domain,
         l10n,
+        preset: preset,
         onLog: handleLog,
         onHttprobeStart: handleHttprobeStart,
         onHttprobeProgress: handleHttprobeProgress,

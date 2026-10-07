@@ -67,147 +67,151 @@ class _PreviousScansListState extends State<PreviousScansList> {
       margin: const EdgeInsets.only(top: 16),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.previousScans,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
+        // Rola se o espaço for pequeno (tela estreita ou texto ampliado).
+        child: SingleChildScrollView(
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.previousScans,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.refresh,
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh),
-                ),
-                IconButton(
-                  tooltip: l10n.clearHistory,
-                  onPressed: () async {
-                    final ok = await showDialog<bool>(
-                      context: context,
-                      builder:
-                          (_) => AlertDialog(
-                            title: Text(l10n.clearHistoryQuestion),
-                            content: Text(l10n.clearHistoryConfirm),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(context, false),
-                                child: Text(l10n.cancel),
-                              ),
-                              ElevatedButton(
-                                onPressed: () => Navigator.pop(context, true),
-                                child: Text(l10n.clearAction),
-                              ),
-                            ],
-                          ),
-                    );
-                    if (ok == true) {
-                      await _repo.clear();
-                      await _refresh();
-                      if (!mounted) return;
-                      // ignore: use_build_context_synchronously
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text(l10n.historyCleared)),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.delete_sweep),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            FutureBuilder<List<ScanRecord>>(
-              future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.all(24),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snap.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(l10n.loadHistoryError(snap.error!)),
-                  );
-                }
-                final items = snap.data ?? [];
-                if (items.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(l10n.noScansYet),
-                  );
-                }
-
-                return SizedBox(
-                  height: widget.maxHeight,
-                  child: ListView.separated(
-                    itemCount: items.length,
-                    separatorBuilder: (_, _) => const Divider(height: 1),
-                    itemBuilder: (context, i) {
-                      final r = items[i];
-                      final started = _fmt.format(r.startedAt);
-                      final finished =
-                          r.finishedAt != null
-                              ? _fmt.format(r.finishedAt!)
-                              : '—';
-                      return ListTile(
-                        leading: const Icon(Icons.search),
-                        title: Text(r.domain),
-                        subtitle: Text(
-                          l10n.scanListSubtitle(
-                            started,
-                            finished,
-                            r.subdomainsFound,
-                          ),
-                        ),
-                        isThreeLine: true,
-                        trailing: _statusChip(r.status),
-                        onTap: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ScanDetailsScreen(record: r),
-                            ),
-                          );
-                        },
-                        onLongPress: () async {
-                          final ok = await showDialog<bool>(
-                            context: context,
-                            builder:
-                                (_) => AlertDialog(
-                                  title: Text(l10n.removeItemQuestion),
-                                  content: Text(l10n.domainLabel(r.domain)),
-                                  actions: [
-                                    TextButton(
-                                      onPressed:
-                                          () => Navigator.pop(context, false),
-                                      child: Text(l10n.cancel),
-                                    ),
-                                    ElevatedButton(
-                                      onPressed:
-                                          () => Navigator.pop(context, true),
-                                      child: Text(l10n.remove),
-                                    ),
-                                  ],
-                                ),
-                          );
-                          if (ok == true) {
-                            await _repo.removeById(r.id);
-                            await _refresh();
-                          }
-                        },
-                      );
-                    },
+                  IconButton(
+                    tooltip: l10n.refresh,
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
                   ),
-                );
-              },
-            ),
-          ],
+                  IconButton(
+                    tooltip: l10n.clearHistory,
+                    onPressed: () async {
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder:
+                            (_) => AlertDialog(
+                              title: Text(l10n.clearHistoryQuestion),
+                              content: Text(l10n.clearHistoryConfirm),
+                              actions: [
+                                TextButton(
+                                  onPressed:
+                                      () => Navigator.pop(context, false),
+                                  child: Text(l10n.cancel),
+                                ),
+                                ElevatedButton(
+                                  onPressed: () => Navigator.pop(context, true),
+                                  child: Text(l10n.clearAction),
+                                ),
+                              ],
+                            ),
+                      );
+                      if (ok == true) {
+                        await _repo.clear();
+                        await _refresh();
+                        if (!mounted) return;
+                        // ignore: use_build_context_synchronously
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.historyCleared)),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.delete_sweep),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              FutureBuilder<List<ScanRecord>>(
+                future: _future,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.loadHistoryError(snap.error!)),
+                    );
+                  }
+                  final items = snap.data ?? [];
+                  if (items.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.noScansYet),
+                    );
+                  }
+
+                  return SizedBox(
+                    height: widget.maxHeight,
+                    child: ListView.separated(
+                      itemCount: items.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, i) {
+                        final r = items[i];
+                        final started = _fmt.format(r.startedAt);
+                        final finished =
+                            r.finishedAt != null
+                                ? _fmt.format(r.finishedAt!)
+                                : '—';
+                        return ListTile(
+                          leading: const Icon(Icons.search),
+                          title: Text(r.domain),
+                          subtitle: Text(
+                            l10n.scanListSubtitle(
+                              started,
+                              finished,
+                              r.subdomainsFound,
+                            ),
+                          ),
+                          isThreeLine: true,
+                          trailing: _statusChip(r.status),
+                          onTap: () {
+                            Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ScanDetailsScreen(record: r),
+                              ),
+                            );
+                          },
+                          onLongPress: () async {
+                            final ok = await showDialog<bool>(
+                              context: context,
+                              builder:
+                                  (_) => AlertDialog(
+                                    title: Text(l10n.removeItemQuestion),
+                                    content: Text(l10n.domainLabel(r.domain)),
+                                    actions: [
+                                      TextButton(
+                                        onPressed:
+                                            () => Navigator.pop(context, false),
+                                        child: Text(l10n.cancel),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed:
+                                            () => Navigator.pop(context, true),
+                                        child: Text(l10n.remove),
+                                      ),
+                                    ],
+                                  ),
+                            );
+                            if (ok == true) {
+                              await _repo.removeById(r.id);
+                              await _refresh();
+                            }
+                          },
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

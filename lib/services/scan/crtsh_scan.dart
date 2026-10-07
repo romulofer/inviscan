@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../l10n/app_localizations.dart';
 
 const _defaultCrtshCommand = 'https://crt.sh/?q=%25.DOMAIN&exclude=expired';

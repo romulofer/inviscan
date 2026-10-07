@@ -1,10 +1,12 @@
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
 import '../utils/binaries.dart';
 import '../utils/tool_manifest.dart';
 
@@ -190,10 +192,12 @@ class ToolInstaller {
 
   /// Instala todas as ferramentas faltantes. Retorna erros por ferramenta.
   Future<Map<String, Object>> installMissing({
+    Set<String>? only,
     void Function(String tool, int received, int total)? onProgress,
   }) async {
     final errors = <String, Object>{};
     for (final tool in await missing()) {
+      if (only != null && !only.contains(tool)) continue;
       try {
         await install(tool, onProgress: (r, t) => onProgress?.call(tool, r, t));
       } catch (e) {

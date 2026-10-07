@@ -1,548 +1,324 @@
 # InviScan 🔍
 
+[![CI](https://github.com/romulofer/inviscan/actions/workflows/ci.yml/badge.svg)](https://github.com/romulofer/inviscan/actions/workflows/ci.yml)
 [![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20A%20Coffee-legendaryredfox-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/legendaryredfox)
 
+🇧🇷 Português · [🇺🇸 English](#inviscan--english)
 
-**InviScan** é uma aplicação Flutter para reconhecimento de subdomínios que integra múltiplas ferramentas de pentesting em uma interface intuitiva e moderna. Desenvolvido para profissionais de segurança cibernética e pesquisadores em bug bounty.
+**InviScan descobre quais endereços (subdomínios) uma empresa tem na internet, sem você precisar saber usar o terminal.**
 
-## 📋 Funcionalidades
+Você digita um domínio, clica em **Escanear** e recebe uma lista organizada do que foi encontrado: quais endereços estão no ar, como eles são por fora (screenshots) e quais parecem mais interessantes para investigar.
 
-- **Descoberta de Subdomínios**: Integração com múltiplas ferramentas
+Foi feito para quem está começando em segurança, bug bounty ou pentest e não quer montar um monte de ferramentas de linha de comando antes de ver o primeiro resultado.
 
-  - `subfinder` - Descoberta passiva de subdomínios
-  - `assetfinder` - Busca em fontes públicas
-  - `crt.sh` - Consulta em certificados SSL
-  - `ffuf` - Fuzzing de subdomínios com wordlists customizáveis
+## O que é um subdomínio, e por que isso importa?
 
-- **Verificação de Status**: Validação de subdomínios ativos com `httprobe`
-- **Screenshots**: Captura automática de telas com `gowitness`
-- **Juicy Targets**: Identificação automática de alvos interessantes
-- **Interface Intuitiva**: UI moderna com logs em tempo real
-- **Configurações Personalizáveis**: Comandos customizáveis para ffuf
-- **Salvamento Automático**: Resultados organizados por diretórios com timestamp
+Uma empresa raramente tem só `empresa.com`. Ela costuma ter também `login.empresa.com`, `api.empresa.com`, `teste.empresa.com` e muitos outros. Cada um é um ponto de entrada possível, e os esquecidos (um servidor de testes, um painel antigo) costumam ser os mais frágeis. Mapear esses endereços é o primeiro passo de qualquer análise de segurança. Esse passo se chama **reconhecimento** (recon).
 
-## 🛠️ Pré-requisitos
+## ✅ O que o InviScan faz por você
 
-### Ferramentas de Sistema
+- **Descobre subdomínios** combinando várias fontes de uma vez: `subfinder`, `assetfinder`, certificados públicos (`crt.sh`) e tentativa por lista de nomes (`ffuf`, com uma lista de mais de 114 mil nomes já inclusa).
+- **Descobre o que está no ar**, filtrando os endereços que realmente respondem (`httprobe`).
+- **Tira screenshots** dos sites encontrados (`gowitness`).
+- **Destaca os "juicy targets"**: endereços com nomes que costumam merecer atenção, como `dev`, `staging`, `admin`, `login`, `jenkins` ou `backup`.
+- **Mostra o progresso em tempo real**, com um log que você pode copiar ou salvar.
+- **Guarda o histórico** dos seus scans e salva tudo em arquivos.
+- **Instala as ferramentas sozinho** na primeira execução, com versões fixas e verificação de integridade (sha256). Você não precisa instalar Go nem mexer no PATH.
+- Disponível em **português e inglês**.
 
-Certifique-se de ter as seguintes ferramentas instaladas no seu sistema:
+## 📥 Instalação
+
+Baixe o arquivo do seu sistema na [página de releases](https://github.com/romulofer/inviscan/releases/latest):
+
+| Sistema | Arquivo |
+|---|---|
+| Windows | `InviScan-…-windows-x64.zip` (extraia e abra o executável) |
+| macOS | `InviScan-…-macos.zip` (extraia e abra o app) |
+| Linux (Debian, Ubuntu e derivados) | `inviscan_…_amd64.deb` ou `…_arm64.deb` |
+| Linux (qualquer distro) | `InviScan-…-x86_64.AppImage` ou `…-aarch64.AppImage` |
+| Android | `InviScan-…-android.apk` |
+
+No Linux com AppImage, dê permissão de execução antes de abrir:
 
 ```bash
-# Instalação das ferramentas via Go
-go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-go install github.com/tomnomnom/assetfinder@latest
-go install github.com/tomnomnom/httprobe@latest
-go install github.com/ffuf/ffuf@latest
-go install github.com/sensepost/gowitness@latest
+chmod +x InviScan-*.AppImage
+./InviScan-*.AppImage
 ```
 
-**Nota**: Certifique-se de que o diretório `$GOPATH/bin` (geralmente `~/go/bin`) esteja no seu `PATH`.
+> Os arquivos de cada release têm checksums em `SHA256SUMS.txt`, caso você queira conferir a integridade do download.
 
-### Ambiente de Desenvolvimento
+## 🚀 Como usar
 
-- **Flutter SDK** (3.7.2 ou superior)
-- **Dart SDK** (incluído com Flutter)
-- **Android Studio** / **VS Code** (recomendado)
+1. **Abra o InviScan** e digite o domínio no campo (por exemplo `example.com`). Pode colar com `https://`, que o app limpa para você.
+2. **Escolha o tipo de scan** (veja a tabela abaixo). Se estiver na dúvida, deixe o **Rápido**.
+3. **Clique em Escanear.** Se o tipo escolhido contata o alvo, o app pede que você confirme que tem autorização. Na primeira vez, o app também baixa as ferramentas necessárias. Isso leva alguns instantes e aparece no log.
+4. **Acompanhe o log** enquanto cada etapa roda. Ao final, a tela de resultados abre sozinha.
+5. **Leia os resultados**:
+   - **Subdomínios encontrados**: tudo o que foi descoberto.
+   - **Subdomínios ativos**: os que realmente respondem.
+   - **Juicy Targets**: os que merecem olhar primeiro.
+   - **Screenshots**: como cada site aparece por fora.
+6. **Exporte** em JSON ou abra a pasta do scan para ver os arquivos.
 
-## 📦 Instalação
+Scans anteriores ficam na tela inicial, em *Scans anteriores*.
 
-### 1. Clone o Repositório
+### Tipos de scan
+
+| Tipo | O que faz | Contata o alvo? |
+|---|---|---|
+| **Passivo** | Só consulta fontes públicas (`subfinder`, `assetfinder`, `crt.sh`) | Não |
+| **Rápido** (padrão) | Passivo, mais a verificação de quais endereços respondem | Sim, pouco |
+| **Completo** | Rápido, mais tentativa de nomes (`ffuf`) e screenshots | Sim, bastante |
+| **Discreto** | Como o Rápido, com poucas conexões simultâneas | Sim, pouco |
+| **Personalizado** | Você escolhe as etapas | Depende |
+
+O InviScan lembra o último tipo que você usou. O tema (claro, escuro ou do sistema) e o idioma ficam em ⚙️ Configurações.
+
+## 📁 Onde ficam os resultados
+
+Cada scan cria uma pasta com data e hora dentro de `inviscan`, na sua pasta de **Documentos**:
+
+```
+Documentos/inviscan/
+└── [data-e-hora]/
+    ├── subdominios_unicos.txt          # todos os subdomínios, sem repetição
+    ├── subdominios_unicos_ativos.txt   # os que responderam
+    ├── juicy_targets.txt               # os que merecem atenção
+    └── gowitness/                      # screenshots
+```
+
+## ⚙️ Para quem quer ir além
+
+Nada aqui é necessário para o primeiro scan. Quando estiver confortável, o ícone ⚙️ abre as configurações, onde você pode:
+
+- Editar o comando de cada ferramenta (`ffuf`, `subfinder`, `assetfinder`, `gowitness`) e a URL do `crt.sh`.
+- Usar os marcadores `DOMAIN` (o alvo) e `FUZZ` (onde entram os nomes da lista, só no `ffuf`).
+- Restaurar o padrão a qualquer momento.
+- Trocar a lista de nomes por outra sua.
+
+Comando padrão do `ffuf`, como exemplo:
+
+```bash
+ffuf -w lib/wordlists/ffuf/wordlist.txt -u http://FUZZ.DOMAIN -mc 200 -of json -o /tmp/ffuf_output.json
+```
+
+## 🧠 Glossário rápido
+
+| Termo | Significa |
+|---|---|
+| Recon | Reconhecimento: mapear o que existe antes de testar qualquer coisa |
+| Subdomínio | Um endereço dentro de um domínio, como `api.empresa.com` |
+| Bug bounty | Programas em que empresas pagam por falhas encontradas e reportadas |
+| Passivo | Coleta em fontes públicas, sem enviar tráfego ao alvo |
+| Fuzzing | Testar muitos nomes até achar os que existem |
+| Wordlist | A lista de nomes usada no fuzzing |
+| Juicy target | Alvo com nome que costuma indicar algo sensível ou esquecido |
+
+## ⚠️ Aviso legal: leia antes de usar
+
+Use o InviScan **somente em domínios seus ou em alvos que você tem autorização por escrito para testar** (por exemplo, programas de bug bounty cujas regras permitam o escopo). Parte das etapas, como o `ffuf` e o `httprobe`, **envia tráfego direto ao alvo**. Fazer isso sem permissão pode violar leis locais e internacionais.
+
+A ferramenta é para fins educacionais e testes de segurança autorizados. Quem usa é responsável pelo que faz com ela.
+
+## ℹ️ Limitações
+
+- O InviScan **faz reconhecimento**. Ele não procura nem explora vulnerabilidades: ele mostra onde olhar.
+- No Android, as ferramentas `subfinder`, `assetfinder`, `ffuf` e `httprobe` estão disponíveis. O `gowitness` (screenshots) não, porque depende de um Chrome headless.
+- A qualidade do resultado depende das fontes públicas e da lista de nomes.
+
+## 🛠️ Para desenvolvedores
+
+Requisitos: Flutter SDK 3.7.2 ou superior.
 
 ```bash
 git clone https://github.com/romulofer/inviscan.git
 cd inviscan
-```
-
-### 2. Instale as Dependências
-
-```bash
 flutter pub get
+flutter run -d linux     # ou macos, windows, android
+flutter test
 ```
 
-### 3. Verifique a Instalação
+Builds de release:
 
 ```bash
-flutter doctor
+flutter build linux --release     # ou macos, windows
+flutter build apk --release
 ```
 
-## 🚀 Executando a Aplicação
+As ferramentas externas são baixadas em runtime das releases com versão fixada e sha256 declarados em `lib/utils/tool_manifest.dart`. Se já estiverem no `PATH`, ou em uma pasta empacotada com o app, o InviScan usa essas.
 
-### Desktop (Linux/macOS/Windows)
-
-```bash
-flutter run -d linux    # Para Linux
-flutter run -d macos    # Para macOS
-flutter run -d windows  # Para Windows
-```
-
-### Mobile
-
-```bash
-flutter run -d android  # Para Android
-flutter run -d ios      # Para iOS
-```
-
-### Web
-
-```bash
-flutter run -d chrome   # Para navegador
-```
-
-## 📱 Como Usar
-
-1. **Iniciar Scan**:
-
-   - Abra a aplicação
-   - Digite o domínio alvo no campo de entrada (ex: `example.com`)
-   - Clique em "Escanear"
-
-2. **Acompanhar Progresso**:
-
-   - Visualize logs em tempo real durante a execução
-   - Acompanhe o progresso do httprobe com barra de progresso
-   - Veja o resumo final com estatísticas detalhadas
-
-3. **Configurações**:
-
-   - Acesse o menu de configurações (ícone ⚙️)
-   - Personalize comandos de todas as ferramentas:
-     - FFUF (fuzzing de subdomínios)
-     - Subfinder (descoberta passiva)
-     - Assetfinder (busca em fontes públicas)
-     - Gowitness (captura de screenshots)
-     - CRT.sh (consulta de certificados)
-   - Restaure configurações padrão quando necessário
-
-4. **Visualizar Resultados**:
-   - Tela de resultados com listas organizadas
-   - Exportação em formato JSON
-   - Arquivos salvos automaticamente em `~/inviscan_dart/`
-
-## 📁 Estrutura de Resultados
-
-```
-~/inviscan_dart/
-└── [timestamp]/
-    ├── subdominios_totais.txt      # Todos os subdomínios encontrados
-    ├── subdominios_unicos.txt      # Lista única de subdomínios
-    ├── subdominios_unicos_ativos.txt # Subdomínios ativos (verificados)
-    └── screenshots/                # Capturas de tela do gowitness
-        ├── subdomain1.png
-        └── subdomain2.png
-```
-
-**Nota**: Os resultados também podem ser exportados como JSON através da tela de resultados.
-
-## ⚙️ Configuração Avançada
-
-### Customização de Comandos
-
-O InviScan permite personalizar completamente os comandos de todas as ferramentas através da tela de configurações:
-
-#### FFUF (Fuzzing de Subdomínios)
-
-```bash
-# Comando padrão
-ffuf -w lib/wordlists/ffuf/wordlist.txt -u http://FUZZ.DOMAIN -mc 200 -of json -o /tmp/ffuf_output.json
-
-# Exemplo customizado
-ffuf -w /custom/path/wordlist.txt -u https://FUZZ.DOMAIN -mc 200,301,302 -of json -o /tmp/ffuf_output.json
-```
-
-#### Subfinder (Descoberta Passiva)
-
-```bash
-# Comando padrão
-subfinder -d DOMAIN -silent -all -o /tmp/subfinder_subs.txt
-```
-
-#### Assetfinder (Fontes Públicas)
-
-```bash
-# Comando padrão
-assetfinder --subs-only DOMAIN
-```
-
-#### Gowitness (Screenshots)
-
-```bash
-# Comando padrão
-gowitness file -s urls.txt -d screenshots --db screenshots.db
-```
-
-#### CRT.sh (Certificados SSL)
-
-```bash
-# URL padrão
-https://crt.sh/?q=%25.DOMAIN&exclude=expired
-```
-
-**Variáveis disponíveis**:
-
-- `DOMAIN`: Será substituído pelo domínio alvo
-- `FUZZ`: Posição onde as palavras da wordlist serão inseridas (apenas FFUF)
-
-### Wordlists
-
-A aplicação inclui uma wordlist com **114.443 entradas** em `lib/wordlists/ffuf/wordlist.txt`. Inclui:
-
-- Subdomínios comuns (www, mail, ftp, etc.)
-- Ambientes de desenvolvimento (dev, test, staging, etc.)
-- Serviços e aplicações típicas
-- Variações numéricas e regionais
-
-Você pode:
-
-- Substituir por suas próprias wordlists
-- Usar wordlists externas via configuração do ffuf
-- Combinar múltiplas wordlists
-
-### Juicy Targets
-
-O sistema identifica automaticamente alvos interessantes baseado em palavras-chave como:
-
-- **Desenvolvimento**: dev, test, staging, qa, uat, beta, alpha
-- **Autenticação**: login, auth, sso, oauth, admin
-- **Infraestrutura**: vpn, jenkins, git, docker, api
-- **Bancos de dados**: db, mysql, postgres, mongo
-- **Monitoramento**: grafana, kibana, logs, metrics
-- **Backups/Temporários**: backup, temp, old, archive
-
-## 🔧 Compilação
-
-### Para Desktop
-
-```bash
-flutter build linux --release   # Linux
-flutter build macos --release   # macOS
-flutter build windows --release # Windows
-```
-
-### Para Mobile
-
-```bash
-flutter build apk --release     # Android APK
-flutter build ios --release     # iOS
-```
-
-### Para Web
-
-```bash
-flutter build web --release
-```
-
-## 🐛 Troubleshooting
-
-### Ferramentas não encontradas
-
-```bash
-# Verifique se as ferramentas estão no PATH
-which subfinder
-which assetfinder
-which httprobe
-which ffuf
-which gowitness
-
-# Se não estiverem, adicione ao PATH:
-export PATH=$PATH:~/go/bin
-```
-
-### Problemas de Permissão
-
-```bash
-# Linux/macOS - certifique-se de que as ferramentas são executáveis
-chmod +x ~/go/bin/*
-```
-
-### Erro de Dependências
-
-```bash
-# Limpe e reinstale dependências
-flutter clean
-flutter pub get
-```
-
-## 📄 Licença
-
-Este projeto está licenciado sob a MIT License - veja o arquivo [LICENSE](LICENSE) para detalhes.
+Estrutura em camadas: `screens/ → viewmodels/ → services/ → repositories/ → models/`. Há um wrapper por ferramenta em `lib/services/scan/`.
 
 ## 🤝 Contribuindo
 
 1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/AmazingFeature`)
-3. Commit suas mudanças (`git commit -m 'Add some AmazingFeature'`)
-4. Push para a branch (`git push origin feature/AmazingFeature`)
-5. Abra um Pull Request
+2. Crie uma branch (`git checkout -b feature/minha-ideia`)
+3. Faça commit das mudanças
+4. Envie a branch e abra um Pull Request
 
-## ⚠️ Aviso Legal
+Bugs e sugestões: [GitHub Issues](https://github.com/romulofer/inviscan/issues).
 
-Esta ferramenta foi desenvolvida apenas para fins educacionais e testes de segurança autorizados. Os usuários são responsáveis por garantir que tenham permissão adequada antes de realizar testes em qualquer sistema ou rede. O uso inadequado desta ferramenta pode violar leis locais ou internacionais.
+## 📄 Licença
 
-## 📞 Suporte
-
-- 🐛 **Issues**: [GitHub Issues](https://github.com/romulofer/inviscan/issues)
-- 📚 **Documentação**: Este README e comentários no código
-
----
-
-**Desenvolvido com ❤️ usando Flutter**
+MIT. Veja o arquivo [LICENSE](LICENSE).
 
 ---
 
 # InviScan 🔍 (English)
 
-**InviScan** is a Flutter application for subdomain reconnaissance that integrates multiple pentesting tools into an intuitive and modern interface. Developed for cybersecurity professionals and bug bounty researchers.
+**InviScan finds which addresses (subdomains) a company has on the internet, with no command line knowledge required.**
 
-## 📋 Features
+You type a domain, click **Scan** (*Escanear* in the pt-BR interface) and get an organized list of what was found: which addresses are live, what they look like from the outside (screenshots), and which ones look most worth investigating.
 
-- **Subdomain Discovery**: Integration with multiple tools
+It is built for people starting out in security, bug bounty or pentesting who do not want to set up a pile of command line tools before seeing their first result.
 
-  - `subfinder` - Passive subdomain discovery
-  - `assetfinder` - Public sources search
-  - `crt.sh` - SSL certificate queries
-  - `ffuf` - Subdomain fuzzing with customizable wordlists
+## What is a subdomain, and why does it matter?
 
-- **Status Verification**: Active subdomain validation with `httprobe`
-- **Screenshots**: Automatic screen capture with `gowitness`
-- **Juicy Targets**: Automatic identification of interesting targets
-- **Intuitive Interface**: Modern UI with real-time logs
-- **Customizable Settings**: Customizable commands for all tools
-- **Automatic Saving**: Results organized by timestamp directories
+A company rarely has just `company.com`. It usually also has `login.company.com`, `api.company.com`, `test.company.com` and many more. Each one is a possible entry point, and the forgotten ones (a test server, an old dashboard) tend to be the weakest. Mapping these addresses is the first step of any security assessment. That step is called **reconnaissance** (recon).
 
-## 🛠️ Prerequisites
+## ✅ What InviScan does for you
 
-### System Tools
+- **Finds subdomains** by combining several sources at once: `subfinder`, `assetfinder`, public certificates (`crt.sh`) and name guessing (`ffuf`, with a bundled list of over 114,000 names).
+- **Finds what is live**, filtering for addresses that actually respond (`httprobe`).
+- **Takes screenshots** of the sites it finds (`gowitness`).
+- **Highlights "juicy targets"**: addresses with names that usually deserve attention, such as `dev`, `staging`, `admin`, `login`, `jenkins` or `backup`.
+- **Shows real-time progress**, with a log you can copy or save.
+- **Keeps a history** of your scans and saves everything to files.
+- **Installs the tools by itself** on first run, with pinned versions and integrity checks (sha256). You do not need to install Go or touch your PATH.
+- Available in **Portuguese and English**.
 
-Make sure you have the following tools installed on your system:
+## 📥 Installation
+
+Download the file for your system from the [releases page](https://github.com/romulofer/inviscan/releases/latest):
+
+| System | File |
+|---|---|
+| Windows | `InviScan-…-windows-x64.zip` (extract and run the executable) |
+| macOS | `InviScan-…-macos.zip` (extract and open the app) |
+| Linux (Debian, Ubuntu and derivatives) | `inviscan_…_amd64.deb` or `…_arm64.deb` |
+| Linux (any distro) | `InviScan-…-x86_64.AppImage` or `…-aarch64.AppImage` |
+| Android | `InviScan-…-android.apk` |
+
+On Linux with an AppImage, make it executable first:
 
 ```bash
-# Install tools via Go
-go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest
-go install github.com/tomnomnom/assetfinder@latest
-go install github.com/tomnomnom/httprobe@latest
-go install github.com/ffuf/ffuf@latest
-go install github.com/sensepost/gowitness@latest
+chmod +x InviScan-*.AppImage
+./InviScan-*.AppImage
 ```
 
-**Note**: Make sure the `$GOPATH/bin` directory (usually `~/go/bin`) is in your `PATH`.
+> Each release ships checksums in `SHA256SUMS.txt` so you can verify your download.
 
-### Development Environment
+## 🚀 How to use
 
-- **Flutter SDK** (3.7.2 or higher)
-- **Dart SDK** (included with Flutter)
-- **Android Studio** / **VS Code** (recommended)
+1. **Open InviScan** and type the domain in the field (for example `example.com`). You can paste it with `https://`, and the app cleans it up.
+2. **Pick the scan type** (see the table below). If unsure, keep **Quick**.
+3. **Click Scan.** If the chosen type contacts the target, the app asks you to confirm you have authorization. On the first run the app also downloads the tools it needs. This takes a few moments and shows in the log.
+4. **Follow the log** while each step runs. When it finishes, the results screen opens by itself.
+5. **Read the results**:
+   - **Subdomains found**: everything that was discovered.
+   - **Active subdomains**: the ones that actually respond.
+   - **Juicy Targets**: the ones worth looking at first.
+   - **Screenshots**: how each site looks from the outside.
+6. **Export** to JSON or open the scan folder to see the files.
 
-## 📦 Installation
+Previous scans stay on the home screen under *Previous scans*.
 
-### 1. Clone the Repository
+### Scan types
+
+| Type | What it does | Contacts the target? |
+|---|---|---|
+| **Passive** | Only queries public sources (`subfinder`, `assetfinder`, `crt.sh`) | No |
+| **Quick** (default) | Passive, plus a check of which addresses respond | Yes, lightly |
+| **Complete** | Quick, plus name guessing (`ffuf`) and screenshots | Yes, heavily |
+| **Discreet** | Like Quick, with few simultaneous connections | Yes, lightly |
+| **Custom** | You choose the steps | Depends |
+
+InviScan remembers the last type you used. Theme (light, dark or system) and language are in ⚙️ Settings.
+
+## 📁 Where results are saved
+
+Each scan creates a timestamped folder inside `inviscan`, in your **Documents** folder:
+
+```
+Documents/inviscan/
+└── [timestamp]/
+    ├── subdominios_unicos.txt          # all subdomains, deduplicated
+    ├── subdominios_unicos_ativos.txt   # the ones that responded
+    ├── juicy_targets.txt               # the ones worth attention
+    └── gowitness/                      # screenshots
+```
+
+## ⚙️ Going further
+
+None of this is needed for your first scan. When you are comfortable, the ⚙️ icon opens settings, where you can:
+
+- Edit each tool's command (`ffuf`, `subfinder`, `assetfinder`, `gowitness`) and the `crt.sh` URL.
+- Use the `DOMAIN` (the target) and `FUZZ` (where wordlist names go, `ffuf` only) placeholders.
+- Restore the defaults at any time.
+- Swap the name list for your own.
+
+Default `ffuf` command, as an example:
+
+```bash
+ffuf -w lib/wordlists/ffuf/wordlist.txt -u http://FUZZ.DOMAIN -mc 200 -of json -o /tmp/ffuf_output.json
+```
+
+## 🧠 Quick glossary
+
+| Term | Meaning |
+|---|---|
+| Recon | Reconnaissance: mapping what exists before testing anything |
+| Subdomain | An address inside a domain, like `api.company.com` |
+| Bug bounty | Programs where companies pay for reported security flaws |
+| Passive | Collecting from public sources without sending traffic to the target |
+| Fuzzing | Trying many names until finding the ones that exist |
+| Wordlist | The list of names used for fuzzing |
+| Juicy target | A target whose name usually hints at something sensitive or forgotten |
+
+## ⚠️ Legal notice: read before use
+
+Use InviScan **only on domains you own or targets you have written authorization to test** (for example, bug bounty programs whose rules cover the scope). Some steps, such as `ffuf` and `httprobe`, **send traffic directly to the target**. Doing that without permission may break local and international law.
+
+This tool is for educational purposes and authorized security testing. Users are responsible for what they do with it.
+
+## ℹ️ Limitations
+
+- InviScan **does reconnaissance**. It does not look for or exploit vulnerabilities: it shows you where to look.
+- On Android, `subfinder`, `assetfinder`, `ffuf` and `httprobe` are available. `gowitness` (screenshots) is not, because it depends on headless Chrome.
+- Result quality depends on public sources and on the name list.
+
+## 🛠️ For developers
+
+Requirements: Flutter SDK 3.7.2 or higher.
 
 ```bash
 git clone https://github.com/romulofer/inviscan.git
 cd inviscan
-```
-
-### 2. Install Dependencies
-
-```bash
 flutter pub get
+flutter run -d linux     # or macos, windows, android
+flutter test
 ```
 
-### 3. Verify Installation
+Release builds:
 
 ```bash
-flutter doctor
+flutter build linux --release     # or macos, windows
+flutter build apk --release
 ```
 
-## 🚀 Running the Application
+External tools are downloaded at runtime from pinned releases, with sha256 declared in `lib/utils/tool_manifest.dart`. If they are already on your `PATH`, or in a folder bundled with the app, InviScan uses those.
 
-### Desktop (Linux/macOS/Windows)
-
-```bash
-flutter run -d linux    # For Linux
-flutter run -d macos    # For macOS
-flutter run -d windows  # For Windows
-```
-
-### Mobile
-
-```bash
-flutter run -d android  # For Android
-flutter run -d ios      # For iOS
-```
-
-### Web
-
-```bash
-flutter run -d chrome   # For browser
-```
-
-## 📱 How to Use
-
-1. **Start Scan**:
-
-   - Open the application
-   - Enter the target domain in the input field (e.g., `example.com`)
-   - Click "Escanear" (Scan)
-
-2. **Monitor Progress**:
-
-   - View real-time logs during execution
-   - Track httprobe progress with progress bar
-   - See detailed final summary with statistics
-
-3. **Settings**:
-
-   - Access the settings menu (⚙️ icon)
-   - Customize commands for all tools:
-     - FFUF (subdomain fuzzing)
-     - Subfinder (passive discovery)
-     - Assetfinder (public sources search)
-     - Gowitness (screenshot capture)
-     - CRT.sh (certificate queries)
-   - Restore default settings when needed
-
-4. **View Results**:
-   - Results screen with organized lists
-   - JSON format export
-   - Files automatically saved to `~/inviscan_dart/`
-
-## 📁 Results Structure
-
-```
-~/inviscan_dart/
-└── [timestamp]/
-    ├── subdominios_totais.txt      # All found subdomains
-    ├── subdominios_unicos.txt      # Unique subdomain list
-    ├── subdominios_unicos_ativos.txt # Active subdomains (verified)
-    └── screenshots/                # Gowitness screenshots
-        ├── subdomain1.png
-        └── subdomain2.png
-```
-
-**Note**: Results can also be exported as JSON through the results screen.
-
-## ⚙️ Advanced Configuration
-
-### Command Customization
-
-InviScan allows complete customization of all tool commands through the settings screen:
-
-#### FFUF (Subdomain Fuzzing)
-
-```bash
-# Default command
-ffuf -w lib/wordlists/ffuf/wordlist.txt -u http://FUZZ.DOMAIN -mc 200 -of json -o /tmp/ffuf_output.json
-
-# Custom example
-ffuf -w /custom/path/wordlist.txt -u https://FUZZ.DOMAIN -mc 200,301,302 -of json -o /tmp/ffuf_output.json
-```
-
-**Available variables**:
-
-- `DOMAIN`: Will be replaced with the target domain
-- `FUZZ`: Position where wordlist words will be inserted (FFUF only)
-
-### Wordlists
-
-The application includes a wordlist with **114,443 entries** at `lib/wordlists/ffuf/wordlist.txt`. Includes:
-
-- Common subdomains (www, mail, ftp, etc.)
-- Development environments (dev, test, staging, etc.)
-- Typical services and applications
-- Numeric and regional variations
-
-You can:
-
-- Replace with your own wordlists
-- Use external wordlists via ffuf configuration
-- Combine multiple wordlists
-
-### Juicy Targets
-
-The system automatically identifies interesting targets based on keywords like:
-
-- **Development**: dev, test, staging, qa, uat, beta, alpha
-- **Authentication**: login, auth, sso, oauth, admin
-- **Infrastructure**: vpn, jenkins, git, docker, api
-- **Databases**: db, mysql, postgres, mongo
-- **Monitoring**: grafana, kibana, logs, metrics
-- **Backups/Temporary**: backup, temp, old, archive
-
-## 🔧 Building
-
-### For Desktop
-
-```bash
-flutter build linux --release   # Linux
-flutter build macos --release   # macOS
-flutter build windows --release # Windows
-```
-
-### For Mobile
-
-```bash
-flutter build apk --release     # Android APK
-flutter build ios --release     # iOS
-```
-
-### For Web
-
-```bash
-flutter build web --release
-```
-
-## 🐛 Troubleshooting
-
-### Tools not found
-
-```bash
-# Check if tools are in PATH
-which subfinder
-which assetfinder
-which httprobe
-which ffuf
-which gowitness
-
-# If not, add to PATH:
-export PATH=$PATH:~/go/bin
-```
-
-### Permission Issues
-
-```bash
-# Linux/macOS - ensure tools are executable
-chmod +x ~/go/bin/*
-```
-
-### Dependency Errors
-
-```bash
-# Clean and reinstall dependencies
-flutter clean
-flutter pub get
-```
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+Layered structure: `screens/ → viewmodels/ → services/ → repositories/ → models/`. There is one wrapper per tool in `lib/services/scan/`.
 
 ## 🤝 Contributing
 
 1. Fork the project
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+2. Create a branch (`git checkout -b feature/my-idea`)
+3. Commit your changes
+4. Push the branch and open a Pull Request
 
-## ⚠️ Legal Notice
+Bugs and suggestions: [GitHub Issues](https://github.com/romulofer/inviscan/issues).
 
-This tool was developed for educational purposes and authorized security testing only. Users are responsible for ensuring they have proper permission before performing tests on any system or network. Improper use of this tool may violate local or international laws.
+## 📄 License
 
-## 📞 Support
-
-- 🐛 **Issues**: [GitHub Issues](https://github.com/romulofer/inviscan/issues)
-- 📚 **Documentation**: This README and code comments
-
----
-
-**Developed with ❤️ using Flutter**
+MIT. See [LICENSE](LICENSE).

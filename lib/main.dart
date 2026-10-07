@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import 'l10n/app_localizations.dart';
 import 'providers/locale_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/home_screen.dart';
 import 'services/tool_installer.dart';
 import 'utils/android_native.dart';
@@ -20,16 +22,29 @@ void main() async {
   await ToolInstaller().registerBinDir();
   final localeProvider = LocaleProvider();
   await localeProvider.load();
+  final themeProvider = ThemeProvider();
+  await themeProvider.load();
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => ScanViewModel()),
         ChangeNotifierProvider.value(value: localeProvider),
+        ChangeNotifierProvider.value(value: themeProvider),
       ],
       child: const MyApp(),
     ),
   );
 }
+
+const _seedColor = Colors.deepPurple;
+
+ThemeData _buildTheme(Brightness brightness) => ThemeData(
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: _seedColor,
+    brightness: brightness,
+  ),
+);
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
@@ -37,7 +52,11 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleProvider>().locale;
+    final themeMode = context.watch<ThemeProvider>().mode;
     return MaterialApp(
+      themeMode: themeMode,
+      theme: _buildTheme(Brightness.light),
+      darkTheme: _buildTheme(Brightness.dark),
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

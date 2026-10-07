@@ -1,12 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../models/scan_preset.dart';
 import '../viewmodels/scan_viewmodel.dart';
 import '../utils/log_utils.dart';
 
 class ScanScreen extends StatefulWidget {
   final String domain;
-  const ScanScreen({super.key, required this.domain});
+  final ScanPreset preset;
+  const ScanScreen({
+    super.key,
+    required this.domain,
+    this.preset = ScanPreset.defaultPreset,
+  });
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -22,6 +28,7 @@ class _ScanScreenState extends State<ScanScreen> {
         context.read<ScanViewModel>().scan(
           widget.domain,
           AppLocalizations.of(context),
+          preset: widget.preset,
         );
       }
     });
@@ -31,11 +38,10 @@ class _ScanScreenState extends State<ScanScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
       appBar: AppBar(
         title: Text(l10n.scanSubdomainsTitle, overflow: TextOverflow.ellipsis),
-        backgroundColor: Colors.deepPurple,
-        foregroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
       ),
       body: Consumer<ScanViewModel>(
         builder: (context, model, _) {
@@ -68,10 +74,6 @@ class _ScanScreenState extends State<ScanScreen> {
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
                     value: model.httprobeProgress!,
-                    backgroundColor: Colors.grey.shade300,
-                    valueColor: const AlwaysStoppedAnimation<Color>(
-                      Colors.deepPurple,
-                    ),
                     minHeight: 8,
                   ),
                   const SizedBox(height: 24),
@@ -120,9 +122,11 @@ class _ScanScreenState extends State<ScanScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.surface,
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.grey.shade300),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: ListView.builder(
                       itemCount: model.logs.length,
@@ -136,7 +140,10 @@ class _ScanScreenState extends State<ScanScreen> {
                               fontFamily: 'monospace',
                               fontWeight: FontWeight.bold,
                               fontSize: 18,
-                              color: LogUtils.getLogColor(log),
+                              color: LogUtils.getLogColor(
+                                log,
+                                brightness: Theme.of(context).brightness,
+                              ),
                             ),
                           ),
                         );

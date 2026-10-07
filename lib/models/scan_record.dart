@@ -9,6 +9,10 @@ class ScanRecord {
   final String status;
   final String? outputDir;
 
+  /// Preset usado no scan (`passive`, `quick`, `complete`, `discreet`,
+  /// `custom`). Nulo em registros anteriores aos presets.
+  final String? preset;
+
   ScanRecord({
     required this.id,
     required this.domain,
@@ -17,6 +21,7 @@ class ScanRecord {
     required this.subdomainsFound,
     required this.status,
     this.outputDir,
+    this.preset,
   });
 
   factory ScanRecord.fromMap(Map<String, dynamic> m) => ScanRecord(
@@ -28,6 +33,7 @@ class ScanRecord {
     subdomainsFound: (m['subdomainsFound'] ?? 0) as int,
     status: m['status'] as String? ?? 'success',
     outputDir: m['outputDir'] as String?,
+    preset: m['preset'] as String?,
   );
 
   Map<String, dynamic> toMap() => {
@@ -38,6 +44,7 @@ class ScanRecord {
     'subdomainsFound': subdomainsFound,
     'status': status,
     'outputDir': outputDir,
+    'preset': preset,
   };
 
   static List<ScanRecord> listFromJson(String jsonStr) {
