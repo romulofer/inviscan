@@ -6,10 +6,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/command_utils.dart';
+import '../../utils/profile_args.dart';
 
 Future<Set<String>> runFfufSubdomainScan(
   String domain, {
   required AppLocalizations l10n,
+  ToolExtras extras = ToolExtras.none,
   void Function(String log)? onLog,
 }) async {
   final Set<String> foundSubdomains = {};
@@ -54,6 +56,10 @@ Future<Set<String>> runFfufSubdomainScan(
 
   final args = <String>[];
   args.addAll(parts.skip(1));
+  // Cabeçalhos e taxa do perfil entram como itens separados da lista, depois
+  // de tokenizar o comando, então valores com espaços não quebram nem injetam
+  // opções.
+  args.addAll(extras.args);
 
   // Locate the -o argument so we know where to read the JSON output from.
   String? outputPath;
@@ -71,7 +77,9 @@ Future<Set<String>> runFfufSubdomainScan(
     args.addAll(['-of', 'json', '-o', outputPath]);
   }
 
-  onLog?.call(l10n.logFfufRunning('$ffufExec ${args.join(' ')}'));
+  onLog?.call(
+    l10n.logFfufRunning(extras.redact('$ffufExec ${args.join(' ')}')),
+  );
 
   late ProcessResult proc;
   try {

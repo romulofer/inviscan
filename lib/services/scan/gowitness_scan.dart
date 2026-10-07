@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../utils/command_utils.dart';
+import '../../utils/profile_args.dart';
 
 /// Placeholders `TARGETS` (arquivo de alvos) e `SCREENSHOTS` (diretório de
 /// saída) são injetados em runtime — o app controla esses caminhos.
@@ -17,6 +18,7 @@ Future<void> runGowitness({
   required List<String> activeSubdomains,
   required Directory scanDirectory,
   required AppLocalizations l10n,
+  ToolExtras extras = ToolExtras.none,
   void Function(String log)? onLog,
 }) async {
   if (activeSubdomains.isEmpty) {
@@ -45,9 +47,11 @@ Future<void> runGowitness({
   }
 
   final gowitnessExec = resolveExec(parts.first, 'gowitness');
-  final args = parts.skip(1).toList();
+  final args = [...parts.skip(1), ...extras.args];
 
-  onLog?.call(l10n.logGowitnessRunning('$gowitnessExec ${args.join(' ')}'));
+  onLog?.call(
+    l10n.logGowitnessRunning(extras.redact('$gowitnessExec ${args.join(' ')}')),
+  );
 
   try {
     final process = await Process.start(

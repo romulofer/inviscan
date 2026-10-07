@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../../utils/command_utils.dart';
+import '../../utils/profile_args.dart';
 
 const _defaultSubfinderCommand = 'subfinder -d DOMAIN -silent -all';
 
@@ -13,6 +14,7 @@ Future<int> runSubfinder({
   required String domain,
   required Set<String> accumulator,
   required AppLocalizations l10n,
+  ToolExtras extras = ToolExtras.none,
   void Function(String log)? onLog,
 }) async {
   final prefs = await SharedPreferences.getInstance();
@@ -22,8 +24,10 @@ Future<int> runSubfinder({
   if (parts.isEmpty) return 0;
 
   final exec = resolveExec(parts.first, 'subfinder');
-  final args = parts.skip(1).toList();
-  onLog?.call(l10n.logSubfinderRunning('$exec ${args.join(' ')}'));
+  final args = [...parts.skip(1), ...extras.args];
+  onLog?.call(
+    l10n.logSubfinderRunning(extras.redact('$exec ${args.join(' ')}')),
+  );
 
   final initialLen = accumulator.length;
 
