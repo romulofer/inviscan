@@ -116,7 +116,7 @@ and notifies for new hosts only.
 2. **Stages and parsers (L).** One stage per tool, command builders that carry scope, rate limit and profile
    headers, output parsers into `HostRecord` and `Finding`. nuclei uses the tag allowlist from the spec.
 3. **Authorization and presets (S).** Dialog text for the new active stages, noise levels, opt-in in custom.
-4. **Release (M).** Manifest and CI updates; bundle size check for installers and the APK.
+4. **Release (M).** Manifest and release workflow updates; bundle size check for installers and the APK.
 
 Exit criteria: parsers pass on recorded outputs; commands tested for scope and rate flags; refusal path
 tested when a tool cannot express the profile.
@@ -127,8 +127,7 @@ tested when a tool cannot express the profile.
   fake clock (`TimeSource`) and fake notifier.
 - Recorded fixtures under `commonTest/resources` for each source, tool output and fingerprint.
 - Large-data tests (100k hosts) kept to pure functions with a time budget, not UI.
-- CI (`ci.yml`) runs `desktopTest` on every push; add `assembleDebug` to catch Android breakage once the
-  Android SDK step is cached.
+- No CI for now (the test workflow was removed); run `./gradlew :composeApp:desktopTest` locally before each commit.
 
 ## Risks
 
