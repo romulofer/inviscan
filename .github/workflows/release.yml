@@ -1,0 +1,78 @@
+name: release
+
+# Instaladores desktop (.deb, .msi, .dmg) anexados à release da tag.
+# O APK precisa dos secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD. Sem ANDROID_KEYSTORE_BASE64 o job é pulado.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag do release (ex.: v1.0.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            task: packageDeb
+            files: composeApp/build/compose/binaries/main/deb/*.deb
+          - os: windows-latest
+            task: packageMsi
+            files: composeApp/build/compose/binaries/main/msi/*.msi
+          - os: macos-latest
+            task: packageDmg
+            files: composeApp/build/compose/binaries/main/dmg/*.dmg
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :composeApp:${{ matrix.task }}
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: ${{ matrix.files }}
+
+  android:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Binários das ferramentas (jniLibs)
+        if: env.HAS_KEYSTORE == 'true'
+        run: tool/fetch_android_tools.sh
+      - name: APK assinado
+        if: env.HAS_KEYSTORE == 'true'
+        env:
+          INVISCAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          INVISCAN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          INVISCAN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          export INVISCAN_KEYSTORE="$RUNNER_TEMP/release.jks"
+          ./gradlew :composeApp:assembleRelease
+          ver="${{ github.event.inputs.tag || github.ref_name }}"
+          cp composeApp/build/outputs/apk/release/composeApp-release.apk "InviScan-${ver#v}-android-arm64.apk"
+      - uses: softprops/action-gh-release@v3
+        if: env.HAS_KEYSTORE == 'true'
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          files: InviScan-*-android-arm64.apk

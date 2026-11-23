@@ -73,8 +73,23 @@ android {
     }
     // Wordlist do ffuf (appResources/common/wordlists/ffuf/wordlist.txt) vai como asset e é copiada no 1º uso.
     sourceSets["main"].assets.srcDir("appResources/common")
+    // Assinatura do release via ambiente (CI); sem as variáveis o APK sai sem assinar.
+    val keystorePath = System.getenv("INVISCAN_KEYSTORE")
+    if (keystorePath != null) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("INVISCAN_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("INVISCAN_KEY_ALIAS")
+                keyPassword = System.getenv("INVISCAN_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
-        release { isMinifyEnabled = false }
+        release {
+            isMinifyEnabled = false
+            if (keystorePath != null) signingConfig = signingConfigs.getByName("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -91,6 +106,8 @@ compose.desktop {
             packageVersion = appVersion
             description = "Subdomain reconnaissance GUI for pentests and bug bounty."
             modules("java.prefs")
+            // appResources/common/** vai para compose.application.resources.dir (wordlist do ffuf).
+            appResourcesRootDir.set(project.layout.projectDirectory.dir("appResources"))
         }
     }
 }

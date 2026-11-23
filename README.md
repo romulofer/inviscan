@@ -28,4 +28,4 @@ Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fet
 
 Pending:
 - Run the APK on a device/emulator (arm64) and check the scan end to end.
-- Release workflow (desktop installers, signed APK): the Flutter one was removed with the rewrite; `.github/workflows/ci.yml` only runs the tests.
+- Release: `.github/workflows/release.yml` builds .deb/.msi/.dmg on `v*` tags (untested on CI). The `android` job builds a signed APK when the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` exist (locally: set `INVISCAN_KEYSTORE*` env vars and run `assembleRelease`).

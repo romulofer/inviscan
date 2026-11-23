@@ -1,0 +1,303 @@
+# InviScan: feature specification
+
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. Nothing here is implemented yet.
+The implementation order and sizing are in `PLAN.md`.
+
+## 1. Context and invariants
+
+Today the scan is a single function, `ScanService.scanDomainWithProgress`, that runs a fixed set of stages
+(`ScanStage`: subfinder, assetfinder, crt.sh, ffuf, httprobe, gowitness) and returns
+`ScanOutcome(subdomains, active)`. Results are files in a per-scan folder (`subdominios_unicos.txt`,
+`subdominios_unicos_ativos.txt`, `probe.json`, `juicy_targets.txt`, `meta.json`, `fora_do_escopo.txt`).
+The history (`ScanRecord`) only stores counts and the output folder.
+
+Every new feature must keep these rules, which already hold today:
+
+1. **Passive vs active.** A stage is passive only if it sends no traffic to the target. Passive stages run
+   without the authorization dialog. Anything that contacts the target (HTTP, TLS, port connect, templates)
+   is active and must appear in the authorization dialog and in the preset's noise level.
+2. **Scope first.** Active stages only touch hosts accepted by `ScopeMatcher`. Passive stages may discover
+   out-of-scope names, but those go to `fora_do_escopo.txt` and are never contacted.
+3. **Profile applies.** Active HTTP requests use the profile headers, User-Agent and rate limit. A tool
+   that cannot honor the rate limit or the headers is not used when the profile sets them (as httprobe today).
+4. **Secrets never persist or leak.** Sensitive header values stay session-only and are masked in logs,
+   exports and audit records. API keys for data sources are secrets too (see 3.2).
+5. **Testable without network.** Every stage sits behind an interface with a fake (`StageRunners`,
+   `HttpTransport`, `FileSystem`, `ProcessRunner`), and every feature ships with unit tests on fakes.
+6. **Android parity unless stated.** Desktop and Android arm64 are both supported. A feature that cannot
+   run on Android says so and is hidden there.
+
+## 2. Foundations (required by several features)
+
+### 2.1 Host record
+
+Introduce `HostRecord`, persisted per scan as `hosts.json` (alongside the existing text files, which stay for
+compatibility):
+
+| Field | Meaning |
+| --- | --- |
+| `host` | Normalized lowercase name. |
+| `sources` | Stages or data sources that found it (`subfinder`, `crtsh`, `wayback`, `ffuf`, ...). |
+| `inScope` | Result of `ScopeMatcher` at scan time. |
+| `dns` | `DnsInfo`: A/AAAA, CNAME chain, resolves yes/no, wildcard flag (see F5). |
+| `probe` | Existing `ProbeResult` fields, plus `tech` and `tls` details (see F4). |
+| `findings` | List of `Finding` (takeover, nuclei, exposure), each with severity, evidence and source. |
+| `tags` | Free labels (`juicy`, `ghost`, `wildcard`, `new`). |
+| `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. |
+
+`ScanRecord` gains optional `hostCount`, `activeCount`, `findingCount`, `schemaVersion`. All new fields are
+nullable or defaulted so old history files still load (`ignoreUnknownKeys` is already on).
+
+### 2.2 Stage pipeline
+
+`ScanService` becomes an ordered list of `Stage` objects sharing a `ScanContext` (domain, profile, scope, host
+table, logger, clock, cancellation). Each stage declares: id, `isActive`, required tools, dependencies,
+`run(ctx)`, and the host fields it fills. Existing stages are wrapped without behavior change first; new
+stages are added after. `ScanStage` keeps its stored names so presets and history stay valid. A stage
+reports start and end times, which feeds per-stage timing (F7) and the audit record (U6).
+
+### 2.3 DNS resolver (decision Q2)
+
+New `DnsResolver` interface in `platform/` with `resolve(host): DnsInfo`. The default implementation uses
+DNS-over-HTTPS JSON (`HttpTransport`) because the JVM cannot query CNAME or TXT records and the same code then
+works on Android. The default endpoint is Cloudflare (`https://cloudflare-dns.com/dns-query`, JSON format);
+Google (`https://dns.google/resolve`) and Quad9 are selectable, and a custom URL is allowed. DNS queries
+count as passive, since they go to the resolver, not to the target; the UI says so. A system-resolver
+fallback gives A/AAAA only.
+
+### 2.4 Annotations store
+
+Favorites and notes belong to a host across scans, so they live in `annotations.json` keyed by
+`domain` + `host`, not in a scan folder. Same atomic-write approach as `ScanHistoryRepository`.
+
+### 2.5 Credentials for data sources (decision Q1)
+
+API keys (SecurityTrails, Shodan, VirusTotal) need persistence, unlike profile header values. The app manages
+them itself, with no dependency on the OS keychain:
+
+- Keys are typed in Settings and kept in `source_keys.enc` in the app support directory (private app storage
+  on Android), owner-only permissions on desktop.
+- The file is encrypted with AES-256-GCM using a random key generated on first use and kept in a separate
+  owner-only file. Limits, stated in the UI help: this protects against accidental disclosure (backups, copying
+  the data folder alone, screenshots), not against malware running as the same user.
+- Keys never appear in exports, logs, audit records or the Markdown report. A "session only" toggle keeps a key
+  in memory without writing it.
+- Deleting a key overwrites the entry and rewrites the file.
+
+### 2.6 Headless entry point
+
+Scheduling (F1) and queues (F7) need to run a scan without the UI: a `ScanRunner` in `commonMain` that
+`AppState`, a desktop CLI (`--scan <domain> --profile <id>`) and an Android worker all call.
+
+## 3. Traditional features
+
+### F1. Scheduled scans and monitoring
+
+- **Behavior:** A `Monitor` is (domain, profile, preset, interval, notify rule). On each run it scans and
+  compares with the previous run of the same monitor; hosts with no earlier `firstSeen` are "new".
+- **Notify rule:** new host, new live host, new finding (default), or any change.
+- **Android:** WorkManager periodic work (minimum 15 min), network-required constraint, a notification with
+  the count and a deep link to the scan. **Desktop:** in-app scheduler while the app runs; optional CLI mode
+  for use from systemd timer, cron or launchd. System tray notification through AWT where supported.
+- **Rules:** scheduled runs use the same authorization: the dialog acknowledgement is stored per monitor when
+  created, with its text and time (feeds U6). Active presets need that explicit acknowledgement. U5 windows
+  apply.
+- **UI:** Monitors screen (list, create, pause, run now, last result), a badge on the history list.
+- **Acceptance:** with a fake clock and fake runners, a monitor fires once per interval, never overlaps with
+  itself, skips outside its window, and notifies exactly for the hosts that are new.
+
+### F2. More passive sources
+
+- **Sources:** extra Certificate Transparency endpoints, Wayback Machine CDX, CommonCrawl index, and keyed
+  APIs (SecurityTrails, Shodan, VirusTotal). Each is a `PassiveSource` stage with its own id.
+- **Behavior:** query the source for the base domain, extract hostnames ending in the domain, add to the host
+  table with `sources` set. Failures of one source never fail the scan; the log says which source failed and why.
+- **Rules:** passive. Pagination and rate limits per source documented in code. Keyed sources are off until a
+  key exists; keys come from 2.5.
+- **UI:** a "Sources" section in Settings with an on/off switch and key field per source; the custom preset
+  lists them as stages.
+- **Acceptance:** recorded-response fixtures per source parse to the expected hosts; a 429 or timeout is
+  logged and skipped.
+
+### F3. Subdomain takeover detection
+
+- **Behavior:** for each host with a CNAME (from F5), compare the CNAME target and the HTTP response body
+  against a fingerprint list (provider, CNAME pattern, body signature, whether verification needs
+  unclaimed-resource evidence). Output a `Finding` of kind `takeover` with provider, CNAME and the matching
+  evidence. Dangling CNAME (target does not resolve, NXDOMAIN) with a known provider is `high`, signature
+  match on a live page is `medium`, everything else is informational.
+- **Rules:** DNS part is passive. The HTTP check is active, in scope only, rate limited, one request per host.
+  The app never tries to claim the resource.
+- **Data (decision Q3):** fingerprints ship inside the app as a versioned resource file (`takeover_fingerprints.json`,
+  with a `version` field shown in Settings and written to the audit record). No download at runtime, so there
+  is no network trust to manage and scans stay reproducible. The user can import an override file; an imported
+  file is validated against the schema and its sha256 is recorded in the audit record.
+- **Acceptance:** fixtures for at least S3, GitHub Pages, Heroku, Azure and Fastly produce the expected
+  severity; a healthy CNAME produces nothing.
+
+### F4. Live-host enrichment
+
+- **Behavior:** extend the native prober output. Keep `title`, `server`, `poweredBy`, `cookieNames`,
+  `tlsInvalid`, and add `tech` (header and body based fingerprints), certificate subject, issuer, SAN list,
+  validity dates and SHA-256 fingerprint, resolved IPs, ASN and organization.
+- **Rules:** the prober is already the path used with a profile; this feature makes it the default for
+  enrichment even without a profile (httprobe stays available for plain liveness). IP to ASN uses Team Cymru's
+  DNS service (`origin.asn.cymru.com` and `asn.cymru.com` TXT records) through the DoH resolver (decision Q4):
+  no database to bundle or update, no new service to configure, and passive. Results are cached per scan, and a
+  setting turns ASN lookup off. TLS details need a transport that exposes the
+  peer certificate (JVM `HttpsURLConnection` does).
+- **UI:** columns in the results list, and a host detail sheet.
+- **Acceptance:** fixtures for headers and bodies produce the expected `tech`; certificate fields round-trip
+  through `hosts.json`.
+
+### F5. DNS resolution and wildcard handling
+
+- **Behavior:** resolve every discovered host (A, AAAA, CNAME) through 2.3. Wildcard detection: query two
+  random labels under the base domain (and under each parent that looks like a wildcard zone); if they resolve,
+  record the wildcard answer set and flag hosts whose answers are a subset as `wildcard`. ffuf results that
+  match the wildcard answer are dropped, and the log reports how many.
+- **Rules:** passive classification, with a concurrency and rate limit of its own so a public resolver is not
+  hammered. Unresolvable hosts are kept with `dns.resolves = false` (they feed U2).
+- **Acceptance:** with a fake resolver, a wildcard zone removes brute-force noise and keeps a real,
+  differently-answering host.
+
+### F6. More pipeline tools
+
+- **Tools:** httpx (richer probing), naabu (port scan), nuclei (templates). Added to `toolManifest` with
+  pinned versions and sha256, like the current tools, and to `build_android_tools.sh` where Android builds are
+  viable.
+- **Android (decision Q6):** yes, with a gate. httpx and nuclei are Go and build with the same NDK flow as the
+  current tools. Phase 6 starts with a spike: build both for arm64 with stripped symbols, measure the APK growth
+  and run a template on a device. nuclei ships on Android only if the APK grows by 40 MB or less and it runs
+  with the profile flags; otherwise it is hidden on Android and documented. Android cannot execute downloaded
+  binaries, so there is no download fallback. naabu stays desktop only (connect scan on a short port list; no
+  raw sockets on Android).
+- **Policy:** naabu runs a connect scan on a short, configurable port list. nuclei runs only an allowlist of template tags (`tech`, `exposure`, `misconfig`, `takeover`) and
+  never intrusive, fuzzing or denial-of-service tags; severity and tags are shown in the authorization dialog.
+  Both obey scope, rate limit and profile headers through the tool's own flags, and are skipped (with a log
+  line) if the flags cannot express the profile.
+- **Output:** parsed into `HostRecord` (open ports, findings), raw output kept in the scan folder.
+- **Acceptance:** parsers tested on recorded tool output; command construction tested for scope and rate flags.
+
+### F7. Operations
+
+- **Resume:** each stage writes a checkpoint (stage id, status, host table snapshot) at the end. An
+  interrupted scan (app killed, crash, cancel) is listed as `interrupted`; "Resume" reruns from the first
+  incomplete stage with the saved host table. A resumed run keeps the same output folder and records it in the
+  audit trail.
+- **Queue:** a FIFO of (domain, profile, preset) jobs run one at a time, persisted, with per-job status and
+  cancel. Used by F1 and U5.
+- **Timing:** `meta.json` gets `stages: [{id, startedAt, finishedAt, status, hostsAdded}]`; the scan detail
+  screen shows it, and the Markdown report includes it.
+- **Acceptance:** cancelling mid-stage then resuming produces the same host set as an uninterrupted run (fake
+  runners); the queue survives restart.
+
+### F8. Import and export formats
+
+- **Export:** from a scan or a filtered view: TXT (one host or URL per line), CSV (host, status, title, tech,
+  IPs, tags, findings), JSON (existing, extended), Markdown report (summary, timing, scope applied, tables of
+  live hosts and findings, notes). Sensitive values never appear.
+- **Import scope:** parse HackerOne and Bugcrowd scope exports (CSV and JSON) into a profile's include and
+  exclude rules, with a preview and a per-row accept before saving. The existing `ScopeImport` is the base.
+- **Acceptance:** golden-file tests for each format; scope import fixtures for both platforms.
+
+### F9. Search, filter, favorites and notes
+
+- **Filter:** by status code class, tech, tag, source, finding severity, in-scope, favorite, and free text
+  (host, title). Combinable, with the filter shown as chips. Sort by host, status, first seen.
+- **Favorites and notes:** star a host, add a text note; both persist via 2.4 and show in later scans of the
+  same domain.
+- **Scale:** in-memory filtering over `hosts.json`; must stay responsive at 100,000 hosts (lazy list, indexed
+  lowercase text). Q5 covers when to move to SQLite.
+- **Acceptance:** filter logic tested on a generated 100k-host list within a time budget.
+
+## 4. Unconventional features
+
+### U1. Naming-convention candidates
+
+- **Behavior:** from discovered hosts, split labels on `-`, `_`, `.`, and digits; learn token frequency and
+  position patterns (for example `<role>-<env>-<region>`); generate candidates by recombining observed tokens
+  and filling known environment and region vocabularies. Cap the list (default 5,000), dedupe against known
+  hosts, rank by pattern frequency.
+- **Execution:** candidates feed the existing ffuf stage as a per-scan wordlist, or the DNS resolver (F5)
+  directly, which is passive and quieter. The scan log shows which patterns produced hits.
+- **Acceptance:** from a fixed set of hosts the generator produces a known, deterministic candidate list.
+
+### U2. Ghost hosts
+
+- **Behavior:** a host is a ghost if some source reported it (crt.sh, Wayback, an earlier scan) and DNS now
+  returns NXDOMAIN or no address. Ghosts with a CNAME to a known provider are handed to F3.
+- **Output:** tag `ghost`, with the source and the last time it resolved.
+- **Needs:** F5 and F2 (Wayback). Uses `lastSeen` from earlier scans.
+- **Acceptance:** fixtures with a historical host and a failing resolution produce the tag.
+
+### U3. Environment fingerprint
+
+- **Behavior:** group hosts whose labels share a base name and differ in an environment token (`dev`, `stg`,
+  `staging`, `qa`, `uat`, `prod`, `test`). For each group compare status, `server`, `poweredBy`, tech, cookie
+  names, response-header set and error-page title; output a diff table and flag risky differences (a non-prod
+  host exposing a debug header, a stack trace title, or no authentication redirect where prod has one).
+- **Rules:** uses data already collected by F4, no new traffic.
+- **Acceptance:** fixtures for a dev/prod pair produce the expected differences and flags.
+
+### U4. Related assets by certificate, favicon and analytics ID
+
+- **Behavior:** collect three keys per live host: certificate fingerprint and SAN names (F4), favicon hash
+  (fetch `/favicon.ico` or the declared icon, compute MurmurHash3 in the same convention used by other tools),
+  and Google Analytics, Tag Manager or similar IDs found in the page body. Hosts on other registrable domains
+  that share a key are "related assets".
+- **Rules:** the favicon and page fetch are active and in scope only. Related assets found on other domains are
+  shown as suggestions, never scanned automatically; the user decides, with a prompt to check the program's
+  scope first (this is also the "scope hygiene" case).
+- **Acceptance:** fixtures with two domains sharing a certificate or analytics ID are linked; unrelated ones are not.
+
+### U5. Maintenance windows
+
+- **Behavior:** a window is a weekly schedule with a time zone (for example, Tue to Sat, 01:00 to 05:00,
+  `America/Sao_Paulo`), per profile or per monitor. A scan started outside the window asks to wait (queued until
+  the window opens) or override with a confirmation that is logged in the audit record. Windows also pause a
+  running scan at the end of the window and mark it `interrupted` so it can resume (F7).
+- **Needs:** F7 (queue, resume), F1 (monitors).
+- **Acceptance:** with a fake clock and time zone, the queue starts, pauses and resumes exactly at the edges,
+  including a daylight-saving change.
+
+### U6. Replay and audit
+
+- **Behavior:** each scan writes `audit.json`: app version, tool names, versions and sha256, the exact
+  commands with secrets masked, preset, profile snapshot (names of headers only, scope rules, rate limit),
+  window and override info, authorization acknowledgement (text version and time), stage timings, and the
+  sha256 of every output file. A hash chain links each scan's audit record to the previous one for the same
+  domain so edits are detectable.
+- **Replay:** "Repeat this scan" recreates the configuration from the record (not the results) and warns where
+  tool versions differ.
+- **Rules:** no secret values and no raw response bodies.
+- **Acceptance:** tampering with an output file or a previous record fails verification; replay builds the
+  same configuration object.
+
+## 5. Cross-cutting requirements
+
+- **Strings:** every new user-visible text goes to `Strings`, `StringsPt` and `StringsEn`.
+- **Authorization dialog:** lists new active stages by name; `ScanNoise` is recomputed from stages.
+- **Presets:** new stages are opt-in in the custom preset; built-in presets change only when stated here.
+- **Compatibility:** old scan folders and history files keep opening; absent `hosts.json` is rebuilt from the
+  text files on read.
+- **Performance:** DNS and HTTP stages use bounded concurrency; memory stays flat on 100k hosts.
+- **Privacy:** no telemetry. Third-party sources only receive the base domain being scanned, and the UI lists
+  which source gets it.
+
+## 6. Decisions and open questions
+
+Decided on 2026-11-23:
+
+- **Q1 keys:** app-managed encrypted file, no OS keychain (see 2.5).
+- **Q2 DNS resolver:** Cloudflare DoH by default, Google, Quad9 or custom selectable (see 2.3).
+- **Q3 takeover fingerprints:** bundled with the app, versioned, optional user override (see F3).
+- **Q4 ASN lookup:** Team Cymru DNS through the DoH resolver, can be turned off (see F4).
+- **Q6 nuclei on Android:** yes, behind a size and run gate decided by a spike (see F6).
+
+Open, with the default that will be used unless changed:
+
+- **Q5 persistence:** stay with JSON files. Revisit SQLite if filtering 100,000 hosts misses its time budget or
+  monitoring history grows past a few thousand scans.
+- **Q7 desktop scheduling:** in-app scheduler while the app is open, plus the CLI mode for systemd, cron and
+  launchd. No installable system service.
