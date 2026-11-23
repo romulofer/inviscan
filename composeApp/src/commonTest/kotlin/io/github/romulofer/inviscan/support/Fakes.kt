@@ -1,0 +1,111 @@
+package io.github.romulofer.inviscan.support
+
+import io.github.romulofer.inviscan.platform.FileSystem
+import io.github.romulofer.inviscan.platform.HttpResponse
+import io.github.romulofer.inviscan.platform.HttpTransport
+import io.github.romulofer.inviscan.platform.Os
+import io.github.romulofer.inviscan.platform.PlatformEnv
+import io.github.romulofer.inviscan.platform.ProcessRunner
+import io.github.romulofer.inviscan.util.Abi
+
+class FakeEnv(
+    override val os: Os = Os.Linux,
+    override val abi: Abi = Abi.LinuxX64,
+    override val documentsDir: String = "/docs",
+    override val supportDir: String = "/support",
+    override val tempDir: String = "/tmp",
+    override val executableDir: String? = null,
+    override val workingDir: String = "/cwd",
+    override val androidNativeLibDir: String? = null,
+) : PlatformEnv
+
+/** Sistema de arquivos em memória. Diretórios são implícitos pelos caminhos dos arquivos e por [mkdirs]. */
+class FakeFileSystem : FileSystem {
+    val files = mutableMapOf<String, ByteArray>()
+    private val dirs = mutableSetOf<String>()
+    val executables = mutableSetOf<String>()
+
+    private fun norm(p: String) = p.trimEnd('/')
+
+    override fun exists(path: String) = norm(path) in files || isDirectory(path)
+    override fun isFile(path: String) = norm(path) in files
+    override fun isDirectory(path: String): Boolean {
+        val p = norm(path)
+        return p in dirs || files.keys.any { it.startsWith("$p/") }
+    }
+
+    override fun readText(path: String) = (files[norm(path)] ?: error("não existe: $path")).decodeToString()
+    override fun writeText(path: String, text: String) = writeBytes(path, text.encodeToByteArray())
+    override fun readBytes(path: String) = files[norm(path)] ?: error("não existe: $path")
+    override fun writeBytes(path: String, bytes: ByteArray) { files[norm(path)] = bytes }
+    override fun mkdirs(path: String) { dirs += norm(path) }
+    override fun delete(path: String) {
+        val p = norm(path)
+        files.keys.removeAll { it == p || it.startsWith("$p/") }
+        dirs.removeAll { it == p || it.startsWith("$p/") }
+    }
+
+    override fun list(dir: String): List<String> {
+        val p = norm(dir) + "/"
+        return (files.keys + dirs).filter { it.startsWith(p) }.map { it.removePrefix(p).substringBefore('/') }.distinct().sorted()
+    }
+
+    override fun size(path: String) = files[norm(path)]?.size?.toLong() ?: -1
+    override fun setExecutable(path: String) { executables += norm(path) }
+}
+
+/** Registra execuções e devolve respostas programadas por executável. */
+class FakeProcessRunner : ProcessRunner {
+    class Call(val exec: String, val args: List<String>, val workingDir: String?, val stdin: List<String>?)
+
+    class Response(val code: Int = 0, val stdout: List<String> = emptyList(), val stderr: List<String> = emptyList(), val failToStart: Throwable? = null)
+
+    val calls = mutableListOf<Call>()
+    var responder: (Call) -> Response = { Response() }
+
+    override suspend fun run(
+        exec: String,
+        args: List<String>,
+        workingDir: String?,
+        stdin: List<String>?,
+        onStdinWritten: (Int) -> Unit,
+        onStdout: (String) -> Unit,
+        onStderr: (String) -> Unit,
+    ): Int {
+        val call = Call(exec, args, workingDir, stdin)
+        calls += call
+        val r = responder(call)
+        r.failToStart?.let { throw it }
+        stdin?.forEachIndexed { i, _ -> onStdinWritten(i + 1) }
+        r.stdout.forEach(onStdout)
+        r.stderr.forEach(onStderr)
+        return r.code
+    }
+}
+
+class FakeHttpTransport : HttpTransport {
+    class Request(val url: String, val headers: List<Pair<String, String>>, val userAgent: String?)
+
+    val requests = mutableListOf<Request>()
+    var responder: (Request) -> HttpResponse = { throw java.io.IOException("sem rota para ${it.url}") }
+
+    override suspend fun get(
+        url: String,
+        headers: List<Pair<String, String>>,
+        userAgent: String?,
+        timeoutMs: Int,
+        maxBodyBytes: Int,
+        allowInvalidTls: Boolean,
+    ): HttpResponse {
+        val r = Request(url, headers, userAgent)
+        requests += r
+        return responder(r)
+    }
+}
+
+fun response(
+    status: Int = 200,
+    body: String = "",
+    headers: Map<String, List<String>> = emptyMap(),
+    tlsInvalid: Boolean = false,
+) = HttpResponse(status, headers.mapKeys { it.key.lowercase() }, body.encodeToByteArray(), tlsInvalid)

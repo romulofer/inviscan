@@ -1,0 +1,140 @@
+package io.github.romulofer.inviscan.service
+
+import io.github.romulofer.inviscan.platform.FileSystem
+import io.github.romulofer.inviscan.platform.PlatformEnv
+import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.platform.isAndroid
+import io.github.romulofer.inviscan.platform.isWindows
+import io.github.romulofer.inviscan.platform.joinPath
+import io.github.romulofer.inviscan.util.Abi
+import io.github.romulofer.inviscan.util.Binaries
+import io.github.romulofer.inviscan.util.ToolAsset
+import io.github.romulofer.inviscan.util.androidUnsupportedTools
+import io.github.romulofer.inviscan.util.toolManifest
+
+/** Lançada quando o sha256 do asset baixado não confere. */
+class ChecksumMismatchException(val tool: String, val expected: String, val actual: String) :
+    Exception("Checksum inválido para $tool: esperado $expected, obtido $actual")
+
+/** Lançada quando não há asset para a plataforma+arquitetura atual. */
+class UnsupportedPlatformException(val tool: String, val abi: Abi) :
+    Exception("Ferramenta $tool indisponível para $abi")
+
+/**
+ * Garante que os binários das ferramentas estejam instalados no disco,
+ * baixando-os das releases fixadas no [toolManifest].
+ */
+class ToolInstaller(
+    private val env: PlatformEnv,
+    private val fs: FileSystem,
+    private val platform: ToolPlatform,
+    private val binaries: Binaries,
+    private val binDirOverride: String? = null,
+) {
+    /** Nome do arquivo do binário instalado (com `.exe` no Windows). */
+    private fun installedName(tool: String) = if (env.isWindows) "$tool.exe" else tool
+
+    /** Diretório onde os binários ficam, por Abi. */
+    fun binDir(): String {
+        binDirOverride?.let { return it }
+        val dir = joinPath(env.supportDir, "binaries", env.abi.toString())
+        if (!fs.exists(dir)) fs.mkdirs(dir)
+        return dir
+    }
+
+    /**
+     * Path do binário se já instalado, senão `null`. No Android, as ferramentas
+     * vêm empacotadas no APK (nativeLibraryDir); não há download.
+     */
+    fun resolve(tool: String): String? {
+        if (env.isAndroid) return binaries.androidBundledPath(tool)
+        val path = joinPath(binDir(), installedName(tool))
+        return path.takeIf { fs.exists(it) }
+    }
+
+    /**
+     * Ferramentas do manifesto ainda não instaladas. No Android só considera as
+     * empacotáveis: [androidUnsupportedTools] (ex.: gowitness) são ignoradas.
+     */
+    fun missing(): List<String> = toolManifest.keys.filter { tool ->
+        !(env.isAndroid && tool in androidUnsupportedTools) && resolve(tool) == null
+    }
+
+    /** Baixa e instala [tool]. Lança em erro de rede, checksum ou plataforma. */
+    suspend fun install(tool: String, onProgress: (received: Long, total: Long) -> Unit = { _, _ -> }): String {
+        val spec = requireNotNull(toolManifest[tool]) { "Ferramenta desconhecida: $tool" }
+        val asset = spec.assetForAbi(env.abi) ?: throw UnsupportedPlatformException(tool, env.abi)
+        val bytes = platform.download(spec.downloadUrl(asset), MAX_DOWNLOAD_BYTES, DOWNLOAD_TIMEOUT_MS, onProgress)
+        return installFromBytes(tool, asset, bytes)
+    }
+
+    /**
+     * Instala [tool] a partir de bytes já em memória. Verifica sha256, extrai
+     * conforme [ToolAsset.type], grava o binário e marca executável.
+     *
+     * Separado de [install] para ser testável sem rede.
+     */
+    fun installFromBytes(tool: String, asset: ToolAsset, bytes: ByteArray): String {
+        val actual = platform.sha256Hex(bytes)
+        if (actual != asset.sha256) throw ChecksumMismatchException(tool, asset.sha256, actual)
+
+        val binary = platform.extract(asset.type, bytes, asset.pathInArchive)
+        val dest = joinPath(binDir(), installedName(tool))
+        fs.writeBytes(dest, binary)
+        fs.setExecutable(dest)
+        return dest
+    }
+
+    /** Instala todas as ferramentas faltantes. Retorna erros por ferramenta. */
+    suspend fun installMissing(
+        only: Set<String>? = null,
+        onProgress: (tool: String, received: Long, total: Long) -> Unit = { _, _, _ -> },
+    ): Map<String, Throwable> {
+        val errors = mutableMapOf<String, Throwable>()
+        for (tool in missing()) {
+            if (only != null && tool !in only) continue
+            try {
+                install(tool) { r, t -> onProgress(tool, r, t) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors[tool] = e
+            }
+        }
+        return errors
+    }
+
+    /**
+     * Re-baixa todas as ferramentas (item "Ferramentas" das Configurações). No
+     * Android não há o que baixar: as ferramentas vêm empacotadas no APK.
+     */
+    suspend fun installAll(
+        onProgress: (tool: String, received: Long, total: Long) -> Unit = { _, _, _ -> },
+    ): Map<String, Throwable> {
+        if (env.isAndroid) return emptyMap()
+        val errors = mutableMapOf<String, Throwable>()
+        for (tool in toolManifest.keys) {
+            try {
+                install(tool) { r, t -> onProgress(tool, r, t) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors[tool] = e
+            }
+        }
+        return errors
+    }
+
+    /** Injeta o diretório resolvido em [Binaries] (chamar no startup). */
+    fun registerBinDir() {
+        binaries.downloadedBinDir = binDir()
+    }
+
+    private companion object {
+        /** Teto de tamanho do download. Protege contra respostas gigantes (o corpo é acumulado em memória). */
+        const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
+
+        /** Tempo máximo total para baixar um asset. */
+        const val DOWNLOAD_TIMEOUT_MS = 5L * 60 * 1000
+    }
+}

@@ -1,0 +1,220 @@
+package io.github.romulofer.inviscan.service.probe
+
+import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.platform.HttpTransport
+import io.github.romulofer.inviscan.util.RateLimiter
+import io.github.romulofer.inviscan.util.ScopeMatcher
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Serializable
+
+/** Resultado do teste de um host em um esquema (`http` ou `https`). */
+@Serializable
+data class ProbeResult(
+    val host: String,
+    /** URL testada (`https://host`), no mesmo formato da saída do httprobe. */
+    val url: String,
+    val statusCode: Int,
+    /** URL da última resposta, depois dos redirecionamentos seguidos. */
+    val finalUrl: String,
+    val title: String? = null,
+    val server: String? = null,
+    val poweredBy: String? = null,
+    val contentType: String? = null,
+    /** Somente os nomes dos cookies, nunca os valores. */
+    val cookieNames: List<String> = emptyList(),
+    /** Certificado inválido (autoassinado, expirado, nome divergente). */
+    val tlsInvalid: Boolean = false,
+    /**
+     * Um redirecionamento foi interrompido porque o destino estava fora da
+     * política (outro host fora do escopo). Os cabeçalhos do perfil não foram
+     * enviados a ele.
+     */
+    val redirectBlocked: Boolean = false,
+    val durationMs: Long = 0,
+)
+
+/** Alvo normalizado de uma URL: esquema, host e porta efetiva. */
+internal data class ParsedUrl(val scheme: String, val host: String, val port: Int, val raw: String) {
+    val origin: String get() = "$scheme://$host:$port"
+
+    companion object {
+        fun parse(url: String): ParsedUrl? {
+            val m = Regex("^([a-zA-Z][a-zA-Z0-9+.\\-]*)://([^/?#]+)").find(url) ?: return null
+            val scheme = m.groupValues[1].lowercase()
+            val authority = m.groupValues[2].substringAfterLast('@')
+            val host = authority.substringBeforeLast(':', authority).lowercase()
+            val port = authority.substringAfterLast(':', "").toIntOrNull()
+                ?: if (scheme == "https") 443 else 80
+            return ParsedUrl(scheme, host, port, url)
+        }
+    }
+}
+
+/** Resolve [location] contra [base] (absoluta, relativa à raiz, ao caminho ou de mesmo esquema). */
+internal fun resolveLocation(base: String, location: String): String {
+    val loc = location.trim()
+    if (Regex("^[a-zA-Z][a-zA-Z0-9+.\\-]*://").containsMatchIn(loc)) return loc
+    val p = ParsedUrl.parse(base) ?: return loc
+    val hostPart = base.substringBefore("://") + "://" + base.removePrefix(p.scheme + "://").substringBefore('/').substringBefore('?').substringBefore('#')
+    return when {
+        loc.startsWith("//") -> "${p.scheme}:$loc"
+        loc.startsWith("/") -> hostPart + loc
+        loc.startsWith("?") || loc.startsWith("#") -> base.substringBefore('#').substringBefore('?') + loc
+        else -> {
+            val path = base.removePrefix(hostPart).substringBefore('?').substringBefore('#')
+            val dir = path.substringBeforeLast('/', "")
+            "$hostPart$dir/$loc"
+        }
+    }
+}
+
+/**
+ * Testa quais hosts respondem por HTTP/HTTPS, coletando metadados.
+ *
+ * Substitui o httprobe quando é preciso enviar cabeçalhos do perfil de
+ * programa, limitar a taxa ou coletar status/título/tecnologias.
+ */
+class HttpProber(
+    private val transport: HttpTransport,
+    /** Cabeçalhos enviados em toda requisição ao alvo. */
+    private val headers: List<HttpHeader> = emptyList(),
+    private val userAgent: String? = null,
+    /**
+     * Escopo do programa. Usado para decidir se um redirecionamento para outro
+     * host pode ser seguido (e receber os cabeçalhos).
+     */
+    private val scope: ScopeMatcher? = null,
+    private val concurrency: Int = 20,
+    requestsPerSecond: Int? = null,
+    private val timeoutMs: Int = 8_000,
+    private val maxRedirects: Int = 5,
+    private val maxBodyBytes: Int = 64 * 1024,
+) {
+    init {
+        require(concurrency > 0)
+    }
+
+    private val limiter = requestsPerSecond?.takeIf { it > 0 }?.let { RateLimiter(it) }
+
+    /**
+     * Testa [hosts] em `https` e `http`. Devolve um resultado por esquema que
+     * respondeu, na ordem dos hosts (https antes de http).
+     */
+    suspend fun probe(
+        hosts: Iterable<String>,
+        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): List<ProbeResult> {
+        val targets = hosts.flatMap { listOf(it to "https", it to "http") }
+        val results = arrayOfNulls<ProbeResult>(targets.size)
+        val counter = Mutex()
+        var next = 0
+        var done = 0
+
+        coroutineScope {
+            repeat(minOf(concurrency, targets.size)) {
+                launch {
+                    while (true) {
+                        ensureActive()
+                        val i = counter.withLock { if (next < targets.size) next++ else -1 }
+                        if (i < 0) return@launch
+                        val (host, scheme) = targets[i]
+                        try {
+                            results[i] = probeOne(host, scheme)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            // Sem resposta (recusou, timeout, TLS impossível): host não ativo neste esquema.
+                        }
+                        val d = counter.withLock { ++done }
+                        onProgress(d, targets.size)
+                    }
+                }
+            }
+        }
+        return results.filterNotNull()
+    }
+
+    private suspend fun probeOne(host: String, scheme: String): ProbeResult? {
+        val started = kotlin.time.TimeSource.Monotonic.markNow()
+        val startUrl = "$scheme://$host"
+        val start = ParsedUrl.parse(startUrl) ?: return null
+        var url = startUrl
+        var redirectBlocked = false
+        var response: io.github.romulofer.inviscan.platform.HttpResponse? = null
+
+        for (hop in 0..maxRedirects) {
+            limiter?.acquire()
+            val sent = transport.get(
+                url = url,
+                headers = headers.filter { it.name.isNotBlank() && it.value.isNotEmpty() }.map { it.name.trim() to it.value },
+                userAgent = userAgent?.takeIf { it.isNotEmpty() },
+                timeoutMs = timeoutMs,
+                maxBodyBytes = maxBodyBytes,
+                allowInvalidTls = true,
+            )
+            response = sent
+
+            val location = sent.header("location")
+            val isRedirect = sent.statusCode in 300..399 && location != null
+            if (!isRedirect) break
+
+            val target = resolveLocation(url, location!!)
+            if (!mayFollow(start, target)) {
+                redirectBlocked = true
+                break
+            }
+            if (hop == maxRedirects) break
+            url = target
+        }
+
+        val r = response ?: return null
+        val mime = r.header("content-type")?.substringBefore(';')?.trim()?.lowercase()
+        return ProbeResult(
+            host = host,
+            url = startUrl,
+            statusCode = r.statusCode,
+            finalUrl = url,
+            title = if (mime == "text/html") extractTitle(r.body) else null,
+            server = r.header("server"),
+            poweredBy = r.header("x-powered-by"),
+            contentType = mime,
+            cookieNames = cookieNames(r.headers["set-cookie"]),
+            tlsInvalid = r.tlsInvalid,
+            redirectBlocked = redirectBlocked,
+            durationMs = started.elapsedNow().inWholeMilliseconds,
+        )
+    }
+
+    /**
+     * Um redirecionamento só é seguido (e só recebe os cabeçalhos do perfil) se
+     * o destino for o mesmo host ou estiver explicitamente no escopo.
+     */
+    private fun mayFollow(origin: ParsedUrl, targetUrl: String): Boolean {
+        val target = ParsedUrl.parse(targetUrl) ?: return false
+        if (target.scheme != "http" && target.scheme != "https") return false
+        if (target.host == origin.host && target.port == origin.port) return true
+        val s = scope
+        return s != null && s.hasIncludeRules && s.isInScope(target.host)
+    }
+
+    internal companion object {
+        private val titleRegex = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        private val spaces = Regex("\\s+")
+
+        fun extractTitle(body: ByteArray): String? {
+            val text = body.decodeToString()
+            val m = titleRegex.find(text) ?: return null
+            val t = m.groupValues[1].replace(spaces, " ").trim()
+            if (t.isEmpty()) return null
+            return if (t.length > 256) t.substring(0, 256) else t
+        }
+
+        fun cookieNames(setCookies: List<String>?): List<String> =
+            setCookies.orEmpty().filter { '=' in it }.map { it.substringBefore('=').trim() }
+    }
+}

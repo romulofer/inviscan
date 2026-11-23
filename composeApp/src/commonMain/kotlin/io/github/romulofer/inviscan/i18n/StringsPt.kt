@@ -1,0 +1,526 @@
+package io.github.romulofer.inviscan.i18n
+
+object StringsPt : Strings {
+    override val appTitle: String =
+        "Inviscan"
+    override val homeTitle: String =
+        "Escanear"
+    override val scanUrlLabel: String =
+        "Digite a url para iniciar o scan"
+    override val clearField: String =
+        "Limpar"
+    override val scanButton: String =
+        "Escanear"
+    override val settingsTitle: String =
+        "Configurações"
+    override val previousScans: String =
+        "Scans anteriores"
+    override val refresh: String =
+        "Atualizar"
+    override val clearHistory: String =
+        "Limpar histórico"
+    override val clearHistoryQuestion: String =
+        "Limpar histórico?"
+    override val clearHistoryConfirm: String =
+        "Isso removerá todos os registros locais."
+    override val cancel: String =
+        "Cancelar"
+    override val clearAction: String =
+        "Limpar"
+    override val historyCleared: String =
+        "Histórico limpo."
+    override fun loadHistoryError(error: Any): String =
+        "Erro ao carregar histórico: ${error}"
+    override val noScansYet: String =
+        "Nenhum scan registrado ainda."
+    override val removeItemQuestion: String =
+        "Remover este item?"
+    override fun domainLabel(domain: String): String =
+        "Domínio: ${domain}"
+    override val remove: String =
+        "Remover"
+    override fun scanListSubtitle(started: String, finished: String, count: Int): String =
+        "Início: ${started}  •  Fim: ${finished}\nSubdomínios: ${count}"
+    override val scanSubdomainsTitle: String =
+        "Scan de subdomínios"
+    override val scanning: String =
+        "Escaneando..."
+    override val verifyingHttprobe: String =
+        "Verificando com httprobe..."
+    override val executionLog: String =
+        "Log de execução:"
+    override val copyLogs: String =
+        "Copiar logs"
+    override val saveLogsToFile: String =
+        "Salvar logs em arquivo"
+    override val logsCopied: String =
+        "Logs copiados para a área de transferência"
+    override val noLogsToSave: String =
+        "Sem logs para salvar"
+    override fun logsSavedAt(path: String): String =
+        "Logs salvos em: ${path}"
+    override fun saveLogsFailed(error: Any): String =
+        "Falha ao salvar logs: ${error}"
+    override val resultsTitle: String =
+        "Resultados do Scan"
+    override val exportJson: String =
+        "Exportar resultados como JSON"
+    override fun resultsExportedTo(path: String): String =
+        "Resultados exportados para: ${path}"
+    override fun exportResultsError(error: Any): String =
+        "Erro ao exportar resultados: ${error}"
+    override fun sectionWithCount(title: String, count: Int): String =
+        "${title} (${count})"
+    override val subdomainsFoundSection: String =
+        "Subdomínios encontrados"
+    override val activeSubdomainsSection: String =
+        "Subdomínios ativos"
+    override val juicyTargetsSection: String =
+        "Juicy Targets"
+    override val scanDetailsTitle: String =
+        "Detalhes do scan"
+    override val openFolder: String =
+        "Abrir pasta"
+    override val noOutputDir: String =
+        "Sem diretório de saída para este scan."
+    override fun statusChip(status: String): String =
+        "Status: ${status}"
+    override fun startedChip(value: String): String =
+        "Início: ${value}"
+    override fun finishedChip(value: String): String =
+        "Fim: ${value}"
+    override fun subdomainsChip(count: Int): String =
+        "Subdomínios: ${count}"
+    override fun directoryLabel(value: String): String =
+        "Diretório: ${value}"
+    override val juicyTargetsTitle: String =
+        "Juicy Targets"
+    override fun foundCount(count: Int): String =
+        "${count} encontrados"
+    override val noJuicyTargets: String =
+        "Nenhum alvo suculento identificado."
+    override val openScanFolder: String =
+        "Abrir pasta do scan"
+    override val juicyTargetDialogTitle: String =
+        "Juicy Target"
+    override val close: String =
+        "Fechar"
+    override val screenshotsTitle: String =
+        "Screenshots (Gowitness)"
+    override val noScreenshots: String =
+        "Nenhuma captura encontrada em /gowitness."
+    override val openScreenshotsFolder: String =
+        "Abrir pasta de screenshots"
+    override val textJsonFiles: String =
+        "Arquivos de texto/JSON"
+    override val otherArtifacts: String =
+        "Outros artefatos"
+    override fun largeFile(bytes: Int): String =
+        "Arquivo grande (${bytes} bytes). Abra externamente."
+    override val openManually: String =
+        "Abra manualmente pelo gerenciador de arquivos."
+    override fun couldNotOpen(error: Any): String =
+        "Não foi possível abrir: ${error}"
+    override val commandsSaved: String =
+        "Comandos salvos."
+    override val restoreDefault: String =
+        "Restaurar padrão"
+    override val ffufCommandLabel: String =
+        "Comando do FFUF"
+    override val subfinderCommandLabel: String =
+        "Comando do Subfinder"
+    override val assetfinderCommandLabel: String =
+        "Comando do Assetfinder"
+    override val gowitnessCommandLabel: String =
+        "Comando do Gowitness"
+    override val crtshCommandLabel: String =
+        "URL do CRT.sh"
+    override val ffufCommandHelper: String =
+        "Placeholders: FUZZ (posição do subdomínio) e DOMAIN (alvo)."
+    override val domainPlaceholderHelper: String =
+        "Placeholder: DOMAIN (alvo)."
+    override val assetfinderCommandHelper: String =
+        "Placeholder: DOMAIN (alvo). Não possui -o nativo; use redireção (> arquivo) se quiser salvar."
+    override val crtshCommandHelper: String =
+        "Placeholder: DOMAIN (alvo). Use %25 para o caractere %."
+    override val saveAllButton: String =
+        "Salvar tudo"
+    override val languageLabel: String =
+        "Idioma"
+    override val languagePortuguese: String =
+        "Português"
+    override val languageEnglish: String =
+        "English"
+    override val themeLabel: String =
+        "Tema"
+    override val themeSystem: String =
+        "Sistema"
+    override val themeLight: String =
+        "Claro"
+    override val themeDark: String =
+        "Escuro"
+    override val presetSectionTitle: String =
+        "Tipo de scan"
+    override val presetPassive: String =
+        "Passivo"
+    override val presetPassiveDesc: String =
+        "Só consulta fontes públicas. Não envia tráfego ao alvo."
+    override val presetQuick: String =
+        "Rápido"
+    override val presetQuickDesc: String =
+        "Fontes públicas mais a verificação de quais endereços respondem."
+    override val presetComplete: String =
+        "Completo"
+    override val presetCompleteDesc: String =
+        "Tudo: tentativa de nomes (ffuf), verificação e screenshots. Mais lento e mais ruidoso."
+    override val presetDiscreet: String =
+        "Discreto"
+    override val presetDiscreetDesc: String =
+        "Como o Rápido, com poucas conexões simultâneas para chamar menos atenção."
+    override val presetCustom: String =
+        "Personalizado"
+    override val presetCustomDesc: String =
+        "Você escolhe as etapas."
+    override val noiseNone: String =
+        "Ruído no alvo: nenhum"
+    override val noiseLow: String =
+        "Ruído no alvo: baixo"
+    override val noiseHigh: String =
+        "Ruído no alvo: alto"
+    override val stageSubfinder: String =
+        "subfinder: fontes públicas"
+    override val stageAssetfinder: String =
+        "assetfinder: fontes públicas"
+    override val stageCrtsh: String =
+        "crt.sh: certificados SSL"
+    override val stageFfuf: String =
+        "ffuf: tentativa de nomes"
+    override val stageHttprobe: String =
+        "httprobe: verifica quais respondem"
+    override val stageGowitness: String =
+        "gowitness: screenshots"
+    override val stagePassiveTag: String =
+        "passiva"
+    override val stageActiveTag: String =
+        "ativa"
+    override val customNeedsHttprobe: String =
+        "Screenshots exigem a verificação de ativos (httprobe)."
+    override val customNoStages: String =
+        "Escolha ao menos uma etapa."
+    override val authDialogTitle: String =
+        "Confirmar autorização"
+    override fun authDialogIntro(domain: String): String =
+        "Este scan vai enviar tráfego direto para ${domain} nas etapas abaixo:"
+    override val authDialogCheckbox: String =
+        "Tenho autorização para testar este alvo"
+    override val authDialogLegal: String =
+        "Testar sistemas sem permissão pode violar a lei. Veja o aviso legal no README."
+    override val authDialogStart: String =
+        "Iniciar scan"
+    override val homeProgramsTooltip: String =
+        "Programas"
+    override val programProfileLabel: String =
+        "Programa"
+    override val programNoProfile: String =
+        "Sem perfil"
+    override val programsTitle: String =
+        "Programas"
+    override val programsEmpty: String =
+        "Nenhum programa cadastrado. Crie um perfil para enviar cabeçalhos de identificação, respeitar o escopo e limitar a taxa de requisições."
+    override val programsAdd: String =
+        "Novo programa"
+    override val programActive: String =
+        "Ativo"
+    override fun programSummaryLine(headers: Int, scope: Int): String =
+        "${headers} cabeçalho(s), ${scope} regra(s) de escopo"
+    override val programDeleteQuestion: String =
+        "Excluir este programa?"
+    override val programDeleteConfirm: String =
+        "O perfil e os valores sensíveis da sessão serão removidos."
+    override val programNewTitle: String =
+        "Novo programa"
+    override val programEditTitle: String =
+        "Editar programa"
+    override val programNameLabel: String =
+        "Nome do programa"
+    override val programNameRequired: String =
+        "Informe um nome."
+    override val programPlatformLabel: String =
+        "Plataforma"
+    override val platformOther: String =
+        "Outra"
+    override val programUsernameLabel: String =
+        "Seu usuário na plataforma"
+    override val programUsernameHelper: String =
+        "Usado nos modelos de cabeçalho."
+    override val programTemplateButton: String =
+        "Aplicar modelo de cabeçalho"
+    override val programTemplateNote: String =
+        "Exemplo. O cabeçalho exigido varia por programa: confirme no brief."
+    override val programTemplateNone: String =
+        "Esta plataforma não tem modelo fixo. Leia o brief do programa e adicione o cabeçalho pedido."
+    override val programTemplateNeedsUser: String =
+        "Informe seu usuário para aplicar o modelo."
+    override val headersSection: String =
+        "Cabeçalhos HTTP"
+    override val headersHelp: String =
+        "Enviados em requisições ao alvo (ffuf, prober nativo e, com restrições, gowitness)."
+    override val headerNameLabel: String =
+        "Nome"
+    override val headerValueLabel: String =
+        "Valor"
+    override val headerSensitiveLabel: String =
+        "Sensível"
+    override val headerSensitiveHelp: String =
+        "Não é salvo em disco: precisa ser informado de novo ao reabrir o app."
+    override val headerAdd: String =
+        "Adicionar cabeçalho"
+    override val headerRemove: String =
+        "Remover cabeçalho"
+    override fun headerLimit(max: Int): String =
+        "Limite de ${max} cabeçalhos."
+    override val headerErrorEmptyName: String =
+        "Informe o nome."
+    override val headerErrorInvalidName: String =
+        "Nome inválido."
+    override val headerErrorForbidden: String =
+        "Este cabeçalho controla o protocolo e não pode ser definido."
+    override val headerErrorInvalidValue: String =
+        "O valor não pode ter quebra de linha."
+    override fun headerErrorTooLong(max: Int): String =
+        "Valor muito longo (máx. ${max})."
+    override val headerErrorDuplicate: String =
+        "Cabeçalho repetido."
+    override val userAgentLabel: String =
+        "User-Agent (opcional)"
+    override val screenshotsHeadersLabel: String =
+        "Enviar cabeçalhos também nos screenshots"
+    override val screenshotsHeadersHelp: String =
+        "O navegador do gowitness envia os cabeçalhos a todos os recursos da página, inclusive de terceiros. Cabeçalhos sensíveis nunca são enviados."
+    override val scopeSection: String =
+        "Escopo"
+    override val scopeIncludeLabel: String =
+        "Dentro do escopo (um por linha)"
+    override val scopeExcludeLabel: String =
+        "Fora do escopo (um por linha)"
+    override val scopeHelp: String =
+        "Exemplos: example.com, *.example.com, 10.0.0.0/24. Fora do escopo vence."
+    override val scopeImport: String =
+        "Importar lista"
+    override val scopeImportHint: String =
+        "Cole uma lista (um por linha) ou um CSV com coluna identifier ou asset."
+    override val scopeImportToInclude: String =
+        "Adicionar ao escopo"
+    override val scopeImportToExclude: String =
+        "Adicionar à exclusão"
+    override fun scopeImportPreview(valid: Int, invalid: Int): String =
+        "${valid} válida(s), ${invalid} ignorada(s)"
+    override fun scopeInvalidEntries(entries: String): String =
+        "Entradas inválidas: ${entries}"
+    override val rateSection: String =
+        "Limites de requisição"
+    override val rateRpsLabel: String =
+        "Requisições por segundo"
+    override val rateConcurrencyLabel: String =
+        "Conexões simultâneas"
+    override val rateHelp: String =
+        "Vazio usa o padrão de cada ferramenta. Onde a ferramenta não controla a taxa, ela não é aplicada."
+    override val rateInvalid: String =
+        "Informe um número inteiro positivo."
+    override val notesLabel: String =
+        "Notas"
+    override val profileSave: String =
+        "Salvar"
+    override val profileSaved: String =
+        "Programa salvo."
+    override val summaryTitle: String =
+        "O que será aplicado"
+    override fun summaryHeadersLine(names: String): String =
+        "Cabeçalhos: ${names}"
+    override val summaryNoHeaders: String =
+        "Nenhum cabeçalho será enviado."
+    override val summaryAffected: String =
+        "Enviam cabeçalhos: ffuf, prober nativo e gowitness (sem os sensíveis)."
+    override val summaryNotAffected: String =
+        "Não enviam cabeçalhos: subfinder, assetfinder, crt.sh (consultas públicas), httprobe e nmap."
+    override fun summaryScope(include: Int, exclude: Int): String =
+        "Escopo: ${include} regra(s) dentro, ${exclude} fora."
+    override val summaryNoScope: String =
+        "Escopo não informado: nada será bloqueado."
+    override fun summaryRate(rps: String, conc: String): String =
+        "Limites: ${rps} req/s, ${conc} conexões."
+    override val summaryRateDefault: String =
+        "padrão"
+    override fun scopeBlockedSnack(domain: String, name: String): String =
+        "${domain} está fora do escopo de ${name}."
+    override fun authDialogProfile(name: String): String =
+        "Programa: ${name}"
+    override fun sensitiveMissingNote(names: String): String =
+        "Cabeçalhos sensíveis sem valor nesta sessão: ${names}. Edite o programa para informá-los."
+    override fun errorGeneric(error: Any): String =
+        "[-] Erro: ${error}"
+    override fun logSubfinderRunning(command: String): String =
+        "[*] Executando subfinder: ${command}"
+    override fun logSubfinderError(code: Int): String =
+        "[-] subfinder terminou com erro (código ${code})."
+    override fun logSubfinderFailed(error: Any): String =
+        "[-] Falha ao executar subfinder: ${error}"
+    override fun logSubfinderFound(count: Int): String =
+        "[+] subfinder encontrou ${count} subdomínios."
+    override fun logAssetfinderRunning(command: String): String =
+        "[*] Executando assetfinder: ${command}"
+    override fun logAssetfinderError(code: Int): String =
+        "[-] assetfinder terminou com erro (código ${code})."
+    override fun logAssetfinderFailed(error: Any): String =
+        "[-] Falha ao executar assetfinder: ${error}"
+    override fun logAssetfinderFound(count: Int): String =
+        "[+] assetfinder encontrou ${count} subdomínios."
+    override fun logCrtshQuerying(url: String): String =
+        "[*] Consultando crt.sh: ${url}"
+    override fun logCrtshStatus(status: Int): String =
+        "[-] crt.sh respondeu com status ${status}."
+    override val logCrtshBadJson: String =
+        "[-] crt.sh: resposta JSON inesperada."
+    override val logCrtshTimeout: String =
+        "[-] crt.sh: timeout ao conectar ou receber dados."
+    override fun logCrtshError(error: Any): String =
+        "[-] Erro ao consultar/parsing crt.sh: ${error}"
+    override fun logCrtshAdded(count: Int): String =
+        "[+] crt.sh adicionou ${count} subdomínios."
+    override val logFfufEmpty: String =
+        "[-] Comando do FFUF vazio."
+    override fun logFfufRunning(command: String): String =
+        "[*] Executando FFUF com o comando: ${command}"
+    override fun logFfufStartFailed(error: Any): String =
+        "[-] Falha ao iniciar FFUF: ${error}"
+    override fun logFfufError(code: Int): String =
+        "[-] FFUF terminou com erro (code ${code})."
+    override fun logFfufOutputNotFound(path: String): String =
+        "[-] Arquivo de saída do FFUF não encontrado em: ${path}"
+    override fun logFfufFound(count: Int): String =
+        "[+] FFUF encontrou ${count} subdomínios."
+    override fun logFfufJsonError(error: Any): String =
+        "[-] Erro ao processar JSON do FFUF: ${error}"
+    override fun logFfufAdded(count: Int): String =
+        "[+] ffuf adicionou ${count} subdomínios."
+    override val logHttprobeNone: String =
+        "[*] Nenhum subdomínio para verificar com httprobe."
+    override fun logHttprobeStarting(count: Int): String =
+        "[*] Iniciando verificação com httprobe… (${count} hosts)"
+    override fun logHttprobeStartFailed(error: Any): String =
+        "[-] Falha ao iniciar httprobe: ${error}"
+    override fun logHttprobeDone(active: Int, total: Int): String =
+        "[+] httprobe finalizado. Ativos: ${active}/${total}."
+    override fun logHttprobeError(code: Int): String =
+        "[-] httprobe terminou com erro (code ${code})."
+    override val logGowitnessNone: String =
+        "[*] Nenhum subdomínio ativo para capturar com gowitness."
+    override fun logGowitnessTargetsSaved(path: String): String =
+        "[+] URLs ativas salvas em ${path}"
+    override fun logGowitnessRunning(command: String): String =
+        "[*] Executando gowitness: ${command}"
+    override val logGowitnessSuccess: String =
+        "[+] gowitness capturou screenshots com sucesso."
+    override fun logGowitnessError(code: Int): String =
+        "[-] gowitness terminou com erro (code ${code})."
+    override fun logGowitnessFailed(error: Any): String =
+        "[-] Falha ao executar gowitness: ${error}"
+    override fun logBaseDirCreated(path: String): String =
+        "[+] Criado diretório base: ${path}"
+    override fun logScanDirCreated(path: String): String =
+        "[+] Criado diretório do scan: ${path}"
+    override fun logUniqueSaved(path: String): String =
+        "[+] Subdomínios únicos salvos em: ${path}"
+    override fun logActiveSaved(path: String): String =
+        "[+] Subdomínios ativos salvos em: ${path}"
+    override fun logTotalUnique(count: Int): String =
+        "[+] Total de subdomínios únicos encontrados: ${count}"
+    override fun logJuicySaved(path: String): String =
+        "[+] Juicy targets salvos em: ${path}"
+    override fun logJuicySaveFailed(error: Any): String =
+        "[-] Falha ao salvar juicy targets: ${error}"
+    override val logSummaryHeader: String =
+        "[Resumo das descobertas]"
+    override fun logSummaryUnique(count: Int): String =
+        "→ Subdomínios únicos encontrados: ${count}"
+    override fun logSummaryActive(count: Int): String =
+        "→ Subdomínios ativos identificados: ${count}"
+    override fun logSummaryJuicy(count: Int): String =
+        "→ Juicy Targets encontrados: ${count}"
+    override fun logSummaryScreenshots(value: String): String =
+        "→ Screenshots salvos: ${value}"
+    override fun logSummaryDir(path: String): String =
+        "→ Diretório do scan: ${path}"
+    override val logNone: String =
+        "nenhum"
+    override fun logProfileApplied(name: String, headers: String): String =
+        "[*] Perfil do programa: ${name}. Cabeçalhos enviados ao alvo: ${headers}"
+    override fun logMissingSecret(name: String): String =
+        "[!] O cabeçalho sensível ${name} está sem valor nesta sessão e não será enviado."
+    override val logScreenshotHeadersNote: String =
+        "[!] O navegador do gowitness envia os cabeçalhos do perfil a todos os recursos das páginas, inclusive de terceiros. Cabeçalhos sensíveis não são enviados."
+    override fun logScopeBlocked(domain: String, name: String): String =
+        "[!] ${domain} está fora do escopo do programa ${name}. Scan cancelado."
+    override fun logOutOfScope(count: Int): String =
+        "[!] ${count} subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas."
+    override fun logFfufSkippedScope(domain: String): String =
+        "[!] ffuf ignorado: o escopo do programa não cobre todos os subdomínios de ${domain}, e o ffuf testa nomes em massa."
+    override fun logProberStarting(count: Int): String =
+        "[*] Verificando com o prober nativo… (${count} hosts)"
+    override fun logProberFound(count: Int): String =
+        "[+] ${count} endereços responderam."
+    override val yes: String =
+        "Sim"
+    override val no: String =
+        "Não"
+    override val logHistoryUpdated: String =
+        "[✓] Histórico atualizado."
+    override fun logHistoryFailed(error: Any): String =
+        "[-] Falha ao atualizar histórico: ${error}"
+    override fun logDownloadingTools(tools: String): String =
+        "[*] Baixando ferramentas: ${tools}"
+    override fun logToolDownloaded(tool: String): String =
+        "[+] ${tool} baixado."
+    override fun logToolDownloadFailed(tool: String, error: Any): String =
+        "[-] Falha ao baixar ${tool}: ${error}"
+    override val toolsSectionTitle: String =
+        "Ferramentas"
+    override val downloadToolsSubtitle: String =
+        "Baixar/atualizar binários das releases"
+    override val downloadToolsStarting: String =
+        "Iniciando..."
+    override fun downloadToolProgress(tool: String, percent: String): String =
+        "${tool}: ${percent}%"
+    override val downloadToolsDone: String =
+        "Todas as ferramentas instaladas."
+    override fun downloadToolsFailures(tools: String): String =
+        "Falhas: ${tools}"
+    override val scanDetailTitle: String =
+        "Detalhes do scan"
+    override val screenshotsSection: String =
+        "Capturas de tela"
+    override val scanArtifactsMissing: String =
+        "Nenhum resultado salvo encontrado para este scan."
+    override val copyList: String =
+        "Copiar"
+    override val toolStatusInstalled: String =
+        "Instalada"
+    override val toolStatusMissing: String =
+        "Ausente"
+    override val toolStatusBundled: String =
+        "Empacotada no app"
+    override val toolStatusUnsupported: String =
+        "Não suportada no Android"
+    override val toolInstallAction: String =
+        "Instalar"
+    override val toolInstallMissingAction: String =
+        "Instalar ausentes"
+    override val toolsAndroidBundledNote: String =
+        "No Android as ferramentas vêm dentro do app; nada é baixado."
+    override fun toolErrorChecksum(tool: String): String =
+        "${tool}: o arquivo baixado falhou na verificação de integridade (checksum divergente). Instalação cancelada."
+    override fun toolErrorUnsupported(tool: String, platform: String): String =
+        "${tool}: indisponível para esta plataforma (${platform})."
+    override fun toolErrorGeneric(tool: String, error: Any): String =
+        "${tool}: falha na instalação (${error})."
+}

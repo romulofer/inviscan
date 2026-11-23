@@ -1,0 +1,96 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.composeMultiplatform)
+    alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.kotlinSerialization)
+}
+
+val appVersion = "1.0.0"
+val appVersionCode = 1
+
+kotlin {
+    androidTarget {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    jvm("desktop") {
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+
+    compilerOptions {
+        optIn.addAll("kotlin.time.ExperimentalTime", "kotlin.uuid.ExperimentalUuidApi")
+    }
+
+    sourceSets {
+        val desktopMain by getting
+        // Código JVM (processos, arquivos, HTTP) compartilhado entre Android e desktop.
+        val jvmCommon by creating { dependsOn(commonMain.get()) }
+        androidMain.get().dependsOn(jvmCommon)
+        desktopMain.dependsOn(jvmCommon)
+
+        commonMain.dependencies {
+            implementation(compose.runtime)
+            implementation(compose.foundation)
+            implementation(compose.material3)
+            implementation(libs.material.icons.extended)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.datetime)
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+        }
+        androidMain.dependencies {
+            implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.core.ktx)
+        }
+        desktopMain.dependencies {
+            implementation(compose.desktop.currentOs)
+            implementation(libs.kotlinx.coroutines.swing)
+        }
+    }
+}
+
+android {
+    namespace = "io.github.romulofer.inviscan"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "io.github.romulofer.inviscan"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = appVersionCode
+        versionName = appVersion
+    }
+    packaging {
+        resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        // As ferramentas são executadas a partir de nativeLibraryDir: as .so precisam ser extraídas do APK.
+        jniLibs.useLegacyPackaging = true
+    }
+    // Wordlist do ffuf (appResources/common/wordlists/ffuf/wordlist.txt) vai como asset e é copiada no 1º uso.
+    sourceSets["main"].assets.srcDir("appResources/common")
+    buildTypes {
+        release { isMinifyEnabled = false }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+compose.desktop {
+    application {
+        mainClass = "io.github.romulofer.inviscan.MainKt"
+        nativeDistributions {
+            targetFormats(TargetFormat.Deb, TargetFormat.Msi, TargetFormat.Dmg)
+            packageName = "inviscan"
+            packageVersion = appVersion
+            description = "Subdomain reconnaissance GUI for pentests and bug bounty."
+            modules("java.prefs")
+        }
+    }
+}

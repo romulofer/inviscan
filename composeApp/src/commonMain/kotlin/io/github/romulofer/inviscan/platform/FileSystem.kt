@@ -1,0 +1,23 @@
+package io.github.romulofer.inviscan.platform
+
+/** Acesso a arquivos. Operações bloqueantes: chame fora da thread de UI. */
+interface FileSystem {
+    fun exists(path: String): Boolean
+    fun isFile(path: String): Boolean
+    fun isDirectory(path: String): Boolean
+    fun readText(path: String): String
+    fun writeText(path: String, text: String)
+    fun readBytes(path: String): ByteArray
+    fun writeBytes(path: String, bytes: ByteArray)
+    fun mkdirs(path: String)
+    fun delete(path: String)
+
+    /** Nomes (não caminhos) dos filhos diretos de [dir], ordenados. */
+    fun list(dir: String): List<String>
+
+    /** Tamanho em bytes, ou -1 se não existir. */
+    fun size(path: String): Long
+
+    /** Marca o arquivo como executável (no-op no Windows). */
+    fun setExecutable(path: String)
+}

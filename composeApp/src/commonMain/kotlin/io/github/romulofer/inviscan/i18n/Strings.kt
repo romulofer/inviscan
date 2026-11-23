@@ -1,0 +1,266 @@
+package io.github.romulofer.inviscan.i18n
+
+/** Textos da interface. Uma implementação por idioma (pt-BR e en). */
+interface Strings {
+    val appTitle: String
+    val homeTitle: String
+    val scanUrlLabel: String
+    val clearField: String
+    val scanButton: String
+    val settingsTitle: String
+    val previousScans: String
+    val refresh: String
+    val clearHistory: String
+    val clearHistoryQuestion: String
+    val clearHistoryConfirm: String
+    val cancel: String
+    val clearAction: String
+    val historyCleared: String
+    fun loadHistoryError(error: Any): String
+    val noScansYet: String
+    val removeItemQuestion: String
+    fun domainLabel(domain: String): String
+    val remove: String
+    fun scanListSubtitle(started: String, finished: String, count: Int): String
+    val scanSubdomainsTitle: String
+    val scanning: String
+    val verifyingHttprobe: String
+    val executionLog: String
+    val copyLogs: String
+    val saveLogsToFile: String
+    val logsCopied: String
+    val noLogsToSave: String
+    fun logsSavedAt(path: String): String
+    fun saveLogsFailed(error: Any): String
+    val resultsTitle: String
+    val exportJson: String
+    fun resultsExportedTo(path: String): String
+    fun exportResultsError(error: Any): String
+    fun sectionWithCount(title: String, count: Int): String
+    val subdomainsFoundSection: String
+    val activeSubdomainsSection: String
+    val juicyTargetsSection: String
+    val scanDetailsTitle: String
+    val openFolder: String
+    val noOutputDir: String
+    fun statusChip(status: String): String
+    fun startedChip(value: String): String
+    fun finishedChip(value: String): String
+    fun subdomainsChip(count: Int): String
+    fun directoryLabel(value: String): String
+    val juicyTargetsTitle: String
+    fun foundCount(count: Int): String
+    val noJuicyTargets: String
+    val openScanFolder: String
+    val juicyTargetDialogTitle: String
+    val close: String
+    val screenshotsTitle: String
+    val noScreenshots: String
+    val openScreenshotsFolder: String
+    val textJsonFiles: String
+    val otherArtifacts: String
+    fun largeFile(bytes: Int): String
+    val openManually: String
+    fun couldNotOpen(error: Any): String
+    val commandsSaved: String
+    val restoreDefault: String
+    val ffufCommandLabel: String
+    val subfinderCommandLabel: String
+    val assetfinderCommandLabel: String
+    val gowitnessCommandLabel: String
+    val crtshCommandLabel: String
+    val ffufCommandHelper: String
+    val domainPlaceholderHelper: String
+    val assetfinderCommandHelper: String
+    val crtshCommandHelper: String
+    val saveAllButton: String
+    val languageLabel: String
+    val languagePortuguese: String
+    val languageEnglish: String
+    val themeLabel: String
+    val themeSystem: String
+    val themeLight: String
+    val themeDark: String
+    val presetSectionTitle: String
+    val presetPassive: String
+    val presetPassiveDesc: String
+    val presetQuick: String
+    val presetQuickDesc: String
+    val presetComplete: String
+    val presetCompleteDesc: String
+    val presetDiscreet: String
+    val presetDiscreetDesc: String
+    val presetCustom: String
+    val presetCustomDesc: String
+    val noiseNone: String
+    val noiseLow: String
+    val noiseHigh: String
+    val stageSubfinder: String
+    val stageAssetfinder: String
+    val stageCrtsh: String
+    val stageFfuf: String
+    val stageHttprobe: String
+    val stageGowitness: String
+    val stagePassiveTag: String
+    val stageActiveTag: String
+    val customNeedsHttprobe: String
+    val customNoStages: String
+    val authDialogTitle: String
+    fun authDialogIntro(domain: String): String
+    val authDialogCheckbox: String
+    val authDialogLegal: String
+    val authDialogStart: String
+    val homeProgramsTooltip: String
+    val programProfileLabel: String
+    val programNoProfile: String
+    val programsTitle: String
+    val programsEmpty: String
+    val programsAdd: String
+    val programActive: String
+    fun programSummaryLine(headers: Int, scope: Int): String
+    val programDeleteQuestion: String
+    val programDeleteConfirm: String
+    val programNewTitle: String
+    val programEditTitle: String
+    val programNameLabel: String
+    val programNameRequired: String
+    val programPlatformLabel: String
+    val platformOther: String
+    val programUsernameLabel: String
+    val programUsernameHelper: String
+    val programTemplateButton: String
+    val programTemplateNote: String
+    val programTemplateNone: String
+    val programTemplateNeedsUser: String
+    val headersSection: String
+    val headersHelp: String
+    val headerNameLabel: String
+    val headerValueLabel: String
+    val headerSensitiveLabel: String
+    val headerSensitiveHelp: String
+    val headerAdd: String
+    val headerRemove: String
+    fun headerLimit(max: Int): String
+    val headerErrorEmptyName: String
+    val headerErrorInvalidName: String
+    val headerErrorForbidden: String
+    val headerErrorInvalidValue: String
+    fun headerErrorTooLong(max: Int): String
+    val headerErrorDuplicate: String
+    val userAgentLabel: String
+    val screenshotsHeadersLabel: String
+    val screenshotsHeadersHelp: String
+    val scopeSection: String
+    val scopeIncludeLabel: String
+    val scopeExcludeLabel: String
+    val scopeHelp: String
+    val scopeImport: String
+    val scopeImportHint: String
+    val scopeImportToInclude: String
+    val scopeImportToExclude: String
+    fun scopeImportPreview(valid: Int, invalid: Int): String
+    fun scopeInvalidEntries(entries: String): String
+    val rateSection: String
+    val rateRpsLabel: String
+    val rateConcurrencyLabel: String
+    val rateHelp: String
+    val rateInvalid: String
+    val notesLabel: String
+    val profileSave: String
+    val profileSaved: String
+    val summaryTitle: String
+    fun summaryHeadersLine(names: String): String
+    val summaryNoHeaders: String
+    val summaryAffected: String
+    val summaryNotAffected: String
+    fun summaryScope(include: Int, exclude: Int): String
+    val summaryNoScope: String
+    fun summaryRate(rps: String, conc: String): String
+    val summaryRateDefault: String
+    fun scopeBlockedSnack(domain: String, name: String): String
+    fun authDialogProfile(name: String): String
+    fun sensitiveMissingNote(names: String): String
+    fun errorGeneric(error: Any): String
+    fun logSubfinderRunning(command: String): String
+    fun logSubfinderError(code: Int): String
+    fun logSubfinderFailed(error: Any): String
+    fun logSubfinderFound(count: Int): String
+    fun logAssetfinderRunning(command: String): String
+    fun logAssetfinderError(code: Int): String
+    fun logAssetfinderFailed(error: Any): String
+    fun logAssetfinderFound(count: Int): String
+    fun logCrtshQuerying(url: String): String
+    fun logCrtshStatus(status: Int): String
+    val logCrtshBadJson: String
+    val logCrtshTimeout: String
+    fun logCrtshError(error: Any): String
+    fun logCrtshAdded(count: Int): String
+    val logFfufEmpty: String
+    fun logFfufRunning(command: String): String
+    fun logFfufStartFailed(error: Any): String
+    fun logFfufError(code: Int): String
+    fun logFfufOutputNotFound(path: String): String
+    fun logFfufFound(count: Int): String
+    fun logFfufJsonError(error: Any): String
+    fun logFfufAdded(count: Int): String
+    val logHttprobeNone: String
+    fun logHttprobeStarting(count: Int): String
+    fun logHttprobeStartFailed(error: Any): String
+    fun logHttprobeDone(active: Int, total: Int): String
+    fun logHttprobeError(code: Int): String
+    val logGowitnessNone: String
+    fun logGowitnessTargetsSaved(path: String): String
+    fun logGowitnessRunning(command: String): String
+    val logGowitnessSuccess: String
+    fun logGowitnessError(code: Int): String
+    fun logGowitnessFailed(error: Any): String
+    fun logBaseDirCreated(path: String): String
+    fun logScanDirCreated(path: String): String
+    fun logUniqueSaved(path: String): String
+    fun logActiveSaved(path: String): String
+    fun logTotalUnique(count: Int): String
+    fun logJuicySaved(path: String): String
+    fun logJuicySaveFailed(error: Any): String
+    val logSummaryHeader: String
+    fun logSummaryUnique(count: Int): String
+    fun logSummaryActive(count: Int): String
+    fun logSummaryJuicy(count: Int): String
+    fun logSummaryScreenshots(value: String): String
+    fun logSummaryDir(path: String): String
+    val logNone: String
+    fun logProfileApplied(name: String, headers: String): String
+    fun logMissingSecret(name: String): String
+    val logScreenshotHeadersNote: String
+    fun logScopeBlocked(domain: String, name: String): String
+    fun logOutOfScope(count: Int): String
+    fun logFfufSkippedScope(domain: String): String
+    fun logProberStarting(count: Int): String
+    fun logProberFound(count: Int): String
+    val yes: String
+    val no: String
+    val logHistoryUpdated: String
+    fun logHistoryFailed(error: Any): String
+    fun logDownloadingTools(tools: String): String
+    fun logToolDownloaded(tool: String): String
+    fun logToolDownloadFailed(tool: String, error: Any): String
+    val toolsSectionTitle: String
+    val downloadToolsSubtitle: String
+    val downloadToolsStarting: String
+    fun downloadToolProgress(tool: String, percent: String): String
+    val downloadToolsDone: String
+    fun downloadToolsFailures(tools: String): String
+    val scanDetailTitle: String
+    val screenshotsSection: String
+    val scanArtifactsMissing: String
+    val copyList: String
+    val toolStatusInstalled: String
+    val toolStatusMissing: String
+    val toolStatusBundled: String
+    val toolStatusUnsupported: String
+    val toolInstallAction: String
+    val toolInstallMissingAction: String
+    val toolsAndroidBundledNote: String
+    fun toolErrorChecksum(tool: String): String
+    fun toolErrorUnsupported(tool: String, platform: String): String
+    fun toolErrorGeneric(tool: String, error: Any): String
+}

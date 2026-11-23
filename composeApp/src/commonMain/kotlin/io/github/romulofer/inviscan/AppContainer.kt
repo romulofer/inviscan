@@ -1,0 +1,46 @@
+package io.github.romulofer.inviscan
+
+import io.github.romulofer.inviscan.platform.FileSystem
+import io.github.romulofer.inviscan.platform.HttpTransport
+import io.github.romulofer.inviscan.platform.KeyValueStore
+import io.github.romulofer.inviscan.platform.PlatformEnv
+import io.github.romulofer.inviscan.platform.ProcessRunner
+import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.ProfileRepository
+import io.github.romulofer.inviscan.repository.ScanHistoryRepository
+import io.github.romulofer.inviscan.repository.ScanPresetRepository
+import io.github.romulofer.inviscan.service.DefaultStageRunners
+import io.github.romulofer.inviscan.service.ScanService
+import io.github.romulofer.inviscan.service.ToolInstaller
+import io.github.romulofer.inviscan.service.scan.CrtshStage
+import io.github.romulofer.inviscan.service.scan.SubprocessStages
+import io.github.romulofer.inviscan.util.Binaries
+
+/** Dependências do app, montadas uma vez pelo ponto de entrada de cada plataforma. */
+class AppContainer(
+    val env: PlatformEnv,
+    val fs: FileSystem,
+    val processes: ProcessRunner,
+    val http: HttpTransport,
+    toolPlatform: ToolPlatform,
+    val prefs: KeyValueStore,
+) {
+    val binaries = Binaries(env, fs)
+    val installer = ToolInstaller(env, fs, toolPlatform, binaries)
+    val history = ScanHistoryRepository(env, fs)
+    val profiles = ProfileRepository(prefs)
+    val presets = ScanPresetRepository(prefs)
+
+    private val subprocess = SubprocessStages(env, fs, processes, prefs, binaries)
+    val subprocessStages: SubprocessStages get() = subprocess
+
+    val scanService = ScanService(
+        env, fs,
+        DefaultStageRunners(subprocess, CrtshStage(http, prefs), http),
+        installer, history,
+    )
+
+    init {
+        installer.registerBinDir()
+    }
+}

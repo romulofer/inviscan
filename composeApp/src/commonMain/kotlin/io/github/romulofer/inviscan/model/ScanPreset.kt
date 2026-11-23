@@ -1,0 +1,92 @@
+package io.github.romulofer.inviscan.model
+
+/** Quanto tráfego/ruído o preset gera no alvo. */
+enum class ScanNoise { None, Low, High }
+
+/** Conjunto de etapas pré-definido para o scan de subdomínios. */
+data class ScanPreset(
+    /** Identificador estável (persistido no histórico e nas preferências). */
+    val id: String,
+    val stages: Set<ScanStage>,
+    val noise: ScanNoise,
+    /** Conexões simultâneas do httprobe (`-c`). `null` usa o padrão da ferramenta. */
+    val httprobeConcurrency: Int? = null,
+) {
+    /** Etapas que contatam o alvo diretamente. */
+    val activeStages: Set<ScanStage> get() = stages.filter { it.isActive }.toSet()
+
+    /** `true` se nenhuma etapa envia tráfego ao alvo. */
+    val isPassiveOnly: Boolean get() = activeStages.isEmpty()
+
+    companion object {
+        val Passive = ScanPreset(
+            id = "passive",
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh),
+            noise = ScanNoise.None,
+        )
+
+        val Quick = ScanPreset(
+            id = "quick",
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Httprobe),
+            noise = ScanNoise.Low,
+        )
+
+        val Complete = ScanPreset(
+            id = "complete",
+            stages = setOf(
+                ScanStage.Subfinder,
+                ScanStage.Assetfinder,
+                ScanStage.Crtsh,
+                ScanStage.Ffuf,
+                ScanStage.Httprobe,
+                ScanStage.Gowitness,
+            ),
+            noise = ScanNoise.High,
+        )
+
+        /** Como o Rápido, com poucas conexões simultâneas. */
+        val Discreet = ScanPreset(
+            id = "discreet",
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Httprobe),
+            noise = ScanNoise.Low,
+            httprobeConcurrency = 5,
+        )
+
+        const val CustomId = "custom"
+
+        /** Presets selecionáveis, na ordem de exibição. */
+        val BuiltIn = listOf(Passive, Quick, Complete, Discreet)
+
+        val Default = Quick
+
+        /**
+         * Preset personalizado com as etapas escolhidas. Remove etapas cujas
+         * dependências não estão presentes (ex.: gowitness sem httprobe).
+         */
+        fun custom(chosen: Set<ScanStage>): ScanPreset {
+            val stages = normalize(chosen)
+            val hasActive = stages.any { it.isActive }
+            return ScanPreset(
+                id = CustomId,
+                stages = stages,
+                noise = when {
+                    ScanStage.Ffuf in stages -> ScanNoise.High
+                    hasActive -> ScanNoise.Low
+                    else -> ScanNoise.None
+                },
+            )
+        }
+
+        /** Remove etapas sem suas dependências, repetindo até estabilizar. */
+        fun normalize(stages: Set<ScanStage>): Set<ScanStage> {
+            var current = stages.toSet()
+            while (true) {
+                val next = current.filter { s -> s.requires.all { it in current } }.toSet()
+                if (next.size == current.size) return next
+                current = next
+            }
+        }
+
+        fun byId(id: String?): ScanPreset? = BuiltIn.firstOrNull { it.id == id }
+    }
+}

@@ -1,0 +1,284 @@
+package io.github.romulofer.inviscan.util
+
+/** Formato do asset publicado na release. */
+enum class ArchiveType { TarGz, Zip, Raw }
+
+/** Combinação plataforma+arquitetura para a qual há um asset. */
+enum class Abi { LinuxX64, LinuxArm64, MacosX64, MacosArm64, WindowsX64, WindowsArm64, AndroidArm64 }
+
+/** Um asset específico para uma combinação plataforma+arquitetura. */
+data class ToolAsset(
+    /** Nome do arquivo na release (usado para montar a URL de download). */
+    val fileName: String,
+    /** Como descompactar. [ArchiveType.Raw] = o próprio asset já é o binário. */
+    val type: ArchiveType,
+    /** sha256 esperado do asset baixado (hex minúsculo, 64 chars). */
+    val sha256: String,
+    /** Caminho do binário dentro do arquivo. Nulo quando [type] é raw. */
+    val pathInArchive: String? = null,
+    /**
+     * Sobrescreve o `owner/name` do [ToolSpec]. Usado quando o asset é hospedado
+     * num repositório diferente do upstream (ex.: binários android compilados por
+     * nós e publicados no release do InviScan).
+     */
+    val repo: String? = null,
+    /** Sobrescreve a tag do [ToolSpec]. Ver [repo]. */
+    val tag: String? = null,
+)
+
+/** Especificação de download de uma ferramenta, com versão fixada. */
+data class ToolSpec(
+    /** `owner/name` no GitHub. */
+    val repo: String,
+    /** Tag da release fixada (ex.: `v2.16.0`). */
+    val tag: String,
+    /** Asset por Abi. Abis ausentes = ferramenta indisponível naquela plataforma. */
+    val assets: Map<Abi, ToolAsset>,
+) {
+    fun assetForAbi(abi: Abi): ToolAsset? = assets[abi]
+
+    fun downloadUrl(asset: ToolAsset): String {
+        val r = asset.repo ?: repo
+        val t = asset.tag ?: tag
+        return "https://github.com/$r/releases/download/$t/${asset.fileName}"
+    }
+}
+
+/**
+ * Ferramentas sem suporte no Android. No Android as ferramentas são
+ * empacotadas no APK (jniLibs), não baixadas; gowitness fica de fora por
+ * depender de Chrome headless.
+ */
+val androidUnsupportedTools = setOf("gowitness")
+
+/** Repositório que hospeda os binários android compilados por nós. */
+private const val ANDROID_HOST_REPO = "romulofer/inviscan"
+
+/** Tag do release do InviScan que hospeda os binários android. */
+private const val ANDROID_HOST_TAG = "v1.0.0"
+
+/**
+ * Versões fixadas, com sha256 de cada asset. Os binários android são
+ * compilados por nós (`tool/build_android_tools.sh` no app Flutter) e
+ * publicados no release do InviScan, então sua versão só muda quando forem
+ * recompilados e republicados; podem ficar atrás das versões desktop.
+ *
+ * Notas de arquitetura:
+ * - assetfinder v0.1.1 e httprobe v0.2 não publicam builds arm64; macOS arm64
+ *   usa o binário darwin amd64 (requer Rosetta em Apple Silicon) e linux arm64
+ *   fica sem asset.
+ * - Nenhuma das ferramentas publica build android upstream. Os assets
+ *   `Abi.AndroidArm64` são compilados por nós (NDK, bionic PIE) e hospedados no
+ *   release do InviScan. gowitness fica de fora do android (depende de Chrome
+ *   headless).
+ */
+val toolManifest: Map<String, ToolSpec> = mapOf(
+    "subfinder" to ToolSpec(
+        repo = "projectdiscovery/subfinder",
+        tag = "v2.17.0",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "subfinder_2.17.0_linux_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "a39c3e5c7a26ef3c430915c4d6cbf7716a00f26769a75e9405aba796142eba37",
+                pathInArchive = "subfinder",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "subfinder_2.17.0_linux_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "24913d49dddc1d3a5e99a4a7580da5be980959b9415b96f52c4f7f4124392190",
+                pathInArchive = "subfinder",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "subfinder_2.17.0_macOS_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "75bf5990b409c6fd1116c81cd64fbdfd2cfd5bfb1f43542035b42344cb9fdffa",
+                pathInArchive = "subfinder",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "subfinder_2.17.0_macOS_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "012d6ff91ef932ac6d1a321fb5735cf1412168d163e6adbc6cbe5fc42fe03c3b",
+                pathInArchive = "subfinder",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "subfinder_2.17.0_windows_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "a3fd612928d591fb31c1e59a2e06055e364421ba32251e553073f5673a2d3103",
+                pathInArchive = "subfinder.exe",
+            ),
+            Abi.WindowsArm64 to ToolAsset(
+                fileName = "subfinder_2.17.0_windows_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "579f8dc7b5bb3da01672fb8b48ba1c232002fe20d1f22d3ddf4b952790f65fe9",
+                pathInArchive = "subfinder.exe",
+            ),
+            Abi.AndroidArm64 to ToolAsset(
+                fileName = "subfinder-android-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "5913e1dc07655bd03b8b169bea9a4da96086c8261d6b2c3e3b8a2edf33904145",
+                repo = ANDROID_HOST_REPO,
+                tag = ANDROID_HOST_TAG,
+            ),
+        ),
+    ),
+    "assetfinder" to ToolSpec(
+        repo = "tomnomnom/assetfinder",
+        tag = "v0.1.1",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "assetfinder-linux-amd64-0.1.1.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "a7c61fe7b8ac16b35b94c1967dfabe0a536efd04283a3764226b30ff75472b20",
+                pathInArchive = "assetfinder",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "assetfinder-darwin-amd64-0.1.1.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "881279aa0edbd2983c2b8dc55e761afd871f19137e552c371adbc4624cf0effc",
+                pathInArchive = "assetfinder",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "assetfinder-darwin-amd64-0.1.1.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "881279aa0edbd2983c2b8dc55e761afd871f19137e552c371adbc4624cf0effc",
+                pathInArchive = "assetfinder",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "assetfinder-windows-amd64-0.1.1.zip",
+                type = ArchiveType.Zip,
+                sha256 = "39ce07c5e86995af83ddc36ed6bd4f7d2bf40497a85cc08ed8b94a6cad566cd3",
+                pathInArchive = "assetfinder.exe",
+            ),
+            Abi.AndroidArm64 to ToolAsset(
+                fileName = "assetfinder-android-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "75089f645ba46997c26e8ec7c95077565af8c1d42a7678255218d0f0472afa73",
+                repo = ANDROID_HOST_REPO,
+                tag = ANDROID_HOST_TAG,
+            ),
+        ),
+    ),
+    "ffuf" to ToolSpec(
+        repo = "ffuf/ffuf",
+        tag = "v2.3.0",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "ffuf_2.3.0_linux_amd64.tar.gz",
+                type = ArchiveType.TarGz,
+                sha256 = "b2a3c725fcb9da175159682f54d6e9149f2905b00d84d155e7efc5d599975ceb",
+                pathInArchive = "ffuf",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "ffuf_2.3.0_linux_arm64.tar.gz",
+                type = ArchiveType.TarGz,
+                sha256 = "e2d712615d53da797ee929006e41f2df5a7960a5353133db9c150ddaa22ae4e8",
+                pathInArchive = "ffuf",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "ffuf_2.3.0_macOS_amd64.tar.gz",
+                type = ArchiveType.TarGz,
+                sha256 = "c1d1a0320b299d2c7f3a62163b336fe861954ea865bab13b9e80f128eb985997",
+                pathInArchive = "ffuf",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "ffuf_2.3.0_macOS_arm64.tar.gz",
+                type = ArchiveType.TarGz,
+                sha256 = "891e6358f7c72c951ce6fcef82a3736e91b34034e95edbd305505c9d31cfff13",
+                pathInArchive = "ffuf",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "ffuf_2.3.0_windows_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "091c8a22d0c7fbe07d343b3ae2c213dbd37b38a8a2ed40631fcd3128ea1764fb",
+                pathInArchive = "ffuf.exe",
+            ),
+            Abi.WindowsArm64 to ToolAsset(
+                fileName = "ffuf_2.3.0_windows_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "8b119b5ba25c8ac0a8c029fbf62f9e92ed3ec80d4ecb8275703892c8574ce15c",
+                pathInArchive = "ffuf.exe",
+            ),
+            Abi.AndroidArm64 to ToolAsset(
+                fileName = "ffuf-android-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "870d5d247fe3a8d4422eaf7c9eada5399eb0a367a543f07464b7e24c5aeae3a8",
+                repo = ANDROID_HOST_REPO,
+                tag = ANDROID_HOST_TAG,
+            ),
+        ),
+    ),
+    "httprobe" to ToolSpec(
+        repo = "tomnomnom/httprobe",
+        tag = "v0.2",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "httprobe-linux-amd64-0.2.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "4a43ae3cb355c698b811f4ddf1da117ad215984a1187997deb41f89a5c5fff40",
+                pathInArchive = "httprobe",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "httprobe-darwin-amd64-0.2.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "316369f0d109aa086eb1a9c9ac4bf17e1a7e53118a5774eb88a2872b8946276a",
+                pathInArchive = "httprobe",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "httprobe-darwin-amd64-0.2.tgz",
+                type = ArchiveType.TarGz,
+                sha256 = "316369f0d109aa086eb1a9c9ac4bf17e1a7e53118a5774eb88a2872b8946276a",
+                pathInArchive = "httprobe",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "httprobe-windows-amd64-0.2.zip",
+                type = ArchiveType.Zip,
+                sha256 = "f16baf121e6ac00584eb740da2e8179590ca9beb8970c4e3374224405c6b5989",
+                pathInArchive = "httprobe.exe",
+            ),
+            Abi.AndroidArm64 to ToolAsset(
+                fileName = "httprobe-android-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "5c7714b3b9c8e94a9bef8f979377191128257f822fc1c3ed0b7eddcd9d8bf24b",
+                repo = ANDROID_HOST_REPO,
+                tag = ANDROID_HOST_TAG,
+            ),
+        ),
+    ),
+    "gowitness" to ToolSpec(
+        repo = "sensepost/gowitness",
+        tag = "3.2.2",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "gowitness-3.2.2-linux-amd64",
+                type = ArchiveType.Raw,
+                sha256 = "063ac21063ec96992a9bd7216bf05b3e96afa01a05e1a908490a2b42f573a12a",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "gowitness-3.2.2-linux-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "207f4abd2e6129f601346e44a3768e0549dd39a4498ee8602b1774b1a100c477",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "gowitness-3.2.2-darwin-amd64",
+                type = ArchiveType.Raw,
+                sha256 = "c0edefd545c27b0bf187f7c72165e9cd7a829a7145cfd5a9c2a03ad18ab8540c",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "gowitness-3.2.2-darwin-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "493652e8c19698284d3b91107147f76b3c8b68fdf455ade9b5684aa5b88246b1",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "gowitness-3.2.2-windows-amd64.exe",
+                type = ArchiveType.Raw,
+                sha256 = "081edf246f12964b9e449698a1746642f61244710b24ca5d0df9edf1e1102d5b",
+            ),
+            Abi.WindowsArm64 to ToolAsset(
+                fileName = "gowitness-3.2.2-windows-arm64.exe",
+                type = ArchiveType.Raw,
+                sha256 = "b67168766447c9f67ec2205449275d88f6e16f547d16b444c80c49eaa392e0f0",
+            ),
+        ),
+    ),
+)

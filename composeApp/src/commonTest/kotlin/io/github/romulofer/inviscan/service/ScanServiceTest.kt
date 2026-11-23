@@ -1,0 +1,156 @@
+package io.github.romulofer.inviscan.service
+
+import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.ProgramProfile
+import io.github.romulofer.inviscan.model.RateLimit
+import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.ScopeRules
+import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.ScanHistoryRepository
+import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.support.FakeEnv
+import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.util.ArchiveType
+import io.github.romulofer.inviscan.util.Binaries
+import io.github.romulofer.inviscan.util.ScopeMatcher
+import io.github.romulofer.inviscan.util.TimeSource
+import io.github.romulofer.inviscan.util.ToolExtras
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+private class NoNetworkPlatform : ToolPlatform {
+    override fun sha256Hex(bytes: ByteArray) = ""
+    override fun extract(type: ArchiveType, bytes: ByteArray, wanted: String?) = bytes
+    override suspend fun download(url: String, maxBytes: Long, timeoutMs: Long, onProgress: (Long, Long) -> Unit): ByteArray =
+        throw java.io.IOException("sem rede")
+}
+
+private class FakeRunners : StageRunners {
+    val ran = mutableListOf<String>()
+    var sub = setOf("a.example.com", "dev.example.com", "x.other.com")
+    var active = setOf("https://dev.example.com")
+    var proberHeaders: List<HttpHeader>? = null
+    var proberHosts: List<String>? = null
+    var ffufCalled = false
+
+    override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
+        ran += "subfinder"; accumulator += sub; return sub.size
+    }
+
+    override suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "assetfinder"; return 0 }
+    override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "crtsh"; return 0 }
+    override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
+    override suspend fun httprobe(
+        subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
+        onStart: () -> Unit, onProgress: (Int, Int) -> Unit, onEnd: () -> Unit,
+    ): Set<String> { ran += "httprobe"; proberHosts = subdomains.toList(); return active }
+
+    override suspend fun prober(
+        hosts: Collection<String>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?,
+        concurrency: Int, requestsPerSecond: Int?, onProgress: (Int, Int) -> Unit,
+    ): List<ProbeResult> {
+        ran += "prober"; proberHeaders = headers; proberHosts = hosts.toList()
+        return hosts.map { ProbeResult(host = it, url = "https://$it", statusCode = 200, finalUrl = "https://$it") }
+    }
+
+    override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) { ran += "gowitness" }
+}
+
+class ScanServiceTest {
+    private val fs = FakeFileSystem()
+    private val env = FakeEnv()
+    private val runners = FakeRunners()
+    private val history = ScanHistoryRepository(env, fs)
+    private val time = TimeSource { LocalDateTime(2026, 1, 2, 3, 4, 5) }
+    private val installer = ToolInstaller(env, fs, NoNetworkPlatform(), Binaries(env, fs))
+    private val service = ScanService(env, fs, runners, installer, history, time)
+    private val logs = mutableListOf<String>()
+
+    private suspend fun scan(preset: ScanPreset, profile: ProgramProfile? = null, domain: String = "https://Example.com/x") =
+        service.scanDomainWithProgress(domain, StringsPt, preset, profile, onLog = { logs += it })
+
+    private val dir = "/docs/inviscan/02012026_030405"
+
+    @Test
+    fun scanPassivoGravaListasJuicyMetaEHistorico() = runTest {
+        val out = scan(ScanPreset.Passive)
+        assertEquals(setOf("a.example.com", "dev.example.com", "x.other.com"), out.subdomains)
+        assertTrue(out.active.isEmpty())
+        assertEquals(listOf("subfinder", "assetfinder", "crtsh"), runners.ran)
+        assertTrue(fs.exists("$dir/subdominios_unicos.txt"))
+        assertEquals("dev.example.com", fs.readText("$dir/juicy_targets.txt"))
+        assertTrue(fs.readText("$dir/meta.json").contains("\"domain\": \"example.com\""))
+        val rec = history.getAll().single()
+        assertEquals("example.com", rec.domain)
+        assertEquals("passive", rec.preset)
+        assertEquals(3, rec.subdomainsFound)
+    }
+
+    @Test
+    fun presetRapidoUsaHttprobeEFiltraAtivos() = runTest {
+        val out = scan(ScanPreset.Quick)
+        assertEquals(listOf("https://dev.example.com"), out.active)
+        assertTrue("httprobe" in runners.ran)
+        assertFalse("gowitness" in runners.ran)
+        assertEquals("https://dev.example.com", fs.readText("$dir/subdominios_unicos_ativos.txt"))
+    }
+
+    @Test
+    fun presetCompletoRodaGowitnessComAtivos() = runTest {
+        scan(ScanPreset.Complete)
+        assertTrue(runners.ffufCalled)
+        assertTrue("gowitness" in runners.ran)
+    }
+
+    @Test
+    fun escopoBloqueiaDominioForaDele() = runTest {
+        val profile = ProgramProfile(id = "p", name = "Prog", scope = ScopeRules(include = listOf("*.other.org")))
+        val out = scan(ScanPreset.Quick, profile)
+        assertTrue(out.subdomains.isEmpty())
+        assertTrue(runners.ran.isEmpty())
+        assertTrue(history.getAll().isEmpty())
+    }
+
+    @Test
+    fun escopoFiltraHostsNasEtapasAtivasEIgnoraFfufQuandoNaoCobreTudo() = runTest {
+        val profile = ProgramProfile(id = "p", name = "Prog", scope = ScopeRules(include = listOf("dev.example.com", "a.example.com")))
+        scan(ScanPreset.Complete, profile)
+        assertFalse(runners.ffufCalled)
+        assertEquals(setOf("a.example.com", "dev.example.com"), runners.proberHosts!!.toSet())
+        assertEquals("x.other.com", fs.readText("$dir/fora_do_escopo.txt"))
+        assertTrue(fs.readText("$dir/meta.json").contains("ffuf"))
+    }
+
+    @Test
+    fun perfilComCabecalhosUsaProberNativoEGravaProbeJson() = runTest {
+        val profile = ProgramProfile(
+            id = "p", name = "Prog",
+            headers = listOf(HttpHeader("X-Bug-Bounty", "me"), HttpHeader("Authorization", "segredo", sensitive = true)),
+            rateLimit = RateLimit(requestsPerSecond = 5),
+        )
+        scan(ScanPreset.Quick, profile)
+        assertTrue("prober" in runners.ran)
+        assertFalse("httprobe" in runners.ran)
+        assertEquals(listOf("X-Bug-Bounty", "Authorization"), runners.proberHeaders!!.map { it.name })
+        assertTrue(fs.exists("$dir/probe.json"))
+        // O valor sensível nunca vai a disco nem ao log.
+        assertTrue(fs.files.values.none { it.decodeToString().contains("segredo") })
+        assertTrue(logs.none { it.contains("segredo") })
+        assertTrue(fs.readText("$dir/meta.json").contains("\"usedNativeProber\": true"))
+    }
+
+    @Test
+    fun dominioInvalidoLancaErro() = runTest {
+        var failed = false
+        try { scan(ScanPreset.Passive, domain = "evil.com -X POST") } catch (e: IllegalArgumentException) { failed = true }
+        assertTrue(failed)
+    }
+}

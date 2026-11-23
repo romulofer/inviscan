@@ -1,0 +1,265 @@
+package io.github.romulofer.inviscan.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.romulofer.inviscan.AppContainer
+import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.StringsEn
+import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.ProgramProfile
+import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.platform.isAndroid
+import io.github.romulofer.inviscan.service.ChecksumMismatchException
+import io.github.romulofer.inviscan.service.UnsupportedPlatformException
+import io.github.romulofer.inviscan.util.androidUnsupportedTools
+import io.github.romulofer.inviscan.util.identifyJuicyTargets
+import io.github.romulofer.inviscan.util.toolManifest
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class ToolState { Installed, Missing, Bundled, Unsupported }
+
+/** Estado de uma ferramenta de scan para a tela de Configurações. */
+class ToolStatus(val name: String, val state: ToolState)
+
+enum class ThemeChoice { System, Light, Dark }
+
+enum class Lang(val code: String) { Pt("pt"), En("en") }
+
+/** Resultado do último scan, mostrado ao terminar. */
+class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>)
+
+/** Estado da UI: preferências, scan em andamento e histórico. */
+class AppState(val container: AppContainer, private val scope: CoroutineScope) {
+    private val prefs = container.prefs
+
+    var lang by mutableStateOf(if (prefs.getString("locale") == "en") Lang.En else Lang.Pt)
+        private set
+    var theme by mutableStateOf(
+        ThemeChoice.entries.firstOrNull { it.name == prefs.getString("theme_mode") } ?: ThemeChoice.System,
+    )
+        private set
+
+    val strings: Strings get() = if (lang == Lang.En) StringsEn else StringsPt
+
+    fun changeLang(value: Lang) {
+        lang = value
+        prefs.putString("locale", value.code)
+    }
+
+    fun changeTheme(value: ThemeChoice) {
+        theme = value
+        prefs.putString("theme_mode", value.name)
+    }
+
+    // Preset e perfil
+    var preset by mutableStateOf(container.presets.load())
+        private set
+    var customStages by mutableStateOf(
+        if (preset.id == ScanPreset.CustomId) preset.stages else ScanPreset.Quick.stages,
+    )
+        private set
+    var profiles by mutableStateOf(container.profiles.getAll())
+        private set
+    var activeProfileId by mutableStateOf(container.profiles.activeId())
+        private set
+
+    val activeProfile: ProgramProfile? get() = container.profiles.getActive()
+
+    fun selectPreset(p: ScanPreset) {
+        preset = p
+        container.presets.save(p)
+    }
+
+    fun changeCustomStages(stages: Set<ScanStage>) {
+        customStages = stages
+        selectPreset(ScanPreset.custom(stages))
+    }
+
+    fun setActiveProfile(id: String?) {
+        container.profiles.setActive(id)
+        activeProfileId = id
+    }
+
+    /** Perfil para edição, com os valores sensíveis da sessão preenchidos. */
+    fun profileForEdit(id: String): ProgramProfile? =
+        container.profiles.getAll().firstOrNull { it.id == id }?.let(container.profiles::withSecrets)
+
+    fun addProfile(profile: ProgramProfile) {
+        container.profiles.save(profile)
+        profiles = container.profiles.getAll()
+    }
+
+    fun updateProfile(profile: ProgramProfile) = addProfile(profile)
+
+    fun deleteProfile(id: String) {
+        container.profiles.delete(id)
+        profiles = container.profiles.getAll()
+        activeProfileId = container.profiles.activeId()
+    }
+
+    // Histórico
+    var history by mutableStateOf<List<ScanRecord>>(emptyList())
+        private set
+
+    fun reloadHistory() {
+        scope.launch {
+            history = withContext(Dispatchers.IO) { runCatching { container.history.getAll() }.getOrDefault(emptyList()) }
+        }
+    }
+
+    fun removeRecord(id: String) = scope.launch {
+        withContext(Dispatchers.IO) { container.history.removeById(id) }
+        reloadHistory()
+    }
+
+    fun clearHistory() = scope.launch {
+        withContext(Dispatchers.IO) { container.history.clear() }
+        reloadHistory()
+    }
+
+    var selectedRecord by mutableStateOf<ScanRecord?>(null)
+        private set
+    var selectedArtifacts by mutableStateOf<ScanArtifacts?>(null)
+        private set
+
+    /** Seleciona [record] e carrega seus artefatos fora da thread principal. */
+    fun selectRecord(record: ScanRecord) {
+        selectedRecord = record
+        selectedArtifacts = null
+        scope.launch {
+            val loaded = withContext(Dispatchers.IO) { loadScanArtifacts(container.fs, record) }
+            if (selectedRecord?.id == record.id) selectedArtifacts = loaded
+        }
+    }
+
+    fun clearSelectedRecord() {
+        selectedRecord = null
+        selectedArtifacts = null
+    }
+
+    // Scan
+    var isScanning by mutableStateOf(false)
+        private set
+    var logs by mutableStateOf<List<String>>(emptyList())
+        private set
+    var probeProgress by mutableStateOf<Float?>(null)
+        private set
+    var result by mutableStateOf<ScanResult?>(null)
+        private set
+    /** Domínio do último scan iniciado (nome dos arquivos de log exportados). */
+    var scanDomain by mutableStateOf<String?>(null)
+        private set
+    private var job: Job? = null
+
+    fun startScan(domain: String) {
+        if (isScanning) return
+        val s = strings
+        val p = preset
+        val profile = activeProfile
+        isScanning = true
+        scanDomain = domain
+        logs = emptyList()
+        result = null
+        probeProgress = null
+        job = scope.launch(Dispatchers.Default) {
+            try {
+                val outcome = container.scanService.scanDomainWithProgress(
+                    domain, s, preset = p, profile = profile,
+                    onLog = { line -> logs = logs + line },
+                    onHttprobeStart = { probeProgress = 0f },
+                    onHttprobeProgress = { cur, total -> probeProgress = if (total == 0) 0f else cur.toFloat() / total },
+                    onHttprobeEnd = { probeProgress = null },
+                )
+                val sorted = outcome.subdomains.sorted()
+                result = ScanResult(sorted, outcome.active.sorted(), identifyJuicyTargets(outcome.active).sorted())
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logs = logs + s.errorGeneric(e)
+            } finally {
+                isScanning = false
+                probeProgress = null
+                reloadHistory()
+            }
+        }
+    }
+
+    fun cancelScan() {
+        job?.cancel()
+    }
+
+    // Ferramentas
+    var tools by mutableStateOf<List<ToolStatus>>(emptyList())
+        private set
+    var toolProgress by mutableStateOf<Map<String, Float?>>(emptyMap())
+        private set
+    var toolErrors by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+    var isInstallingTools by mutableStateOf(false)
+        private set
+
+    private val onAndroid get() = container.env.isAndroid
+
+    fun refreshTools() {
+        val installer = container.installer
+        tools = toolManifest.keys.map { name ->
+            val unsupported = onAndroid && name in androidUnsupportedTools
+            val installed = !unsupported && runCatching { installer.resolve(name) != null }.getOrDefault(false)
+            ToolStatus(
+                name,
+                when {
+                    unsupported -> ToolState.Unsupported
+                    installed && onAndroid -> ToolState.Bundled
+                    installed -> ToolState.Installed
+                    else -> ToolState.Missing
+                },
+            )
+        }
+    }
+
+    fun install(tool: String) = runToolInstall(listOf(tool))
+
+    fun installMissing() = runToolInstall(null)
+
+    private fun runToolInstall(only: List<String>?) {
+        if (onAndroid || isInstallingTools) return
+        val s = strings
+        isInstallingTools = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                val targets = only ?: container.installer.missing()
+                toolErrors = toolErrors - targets.toSet()
+                for (tool in targets) {
+                    toolProgress = toolProgress + (tool to 0f)
+                    try {
+                        container.installer.install(tool) { r, t ->
+                            toolProgress = toolProgress + (tool to if (t > 0) (r.toFloat() / t).coerceIn(0f, 1f) else null)
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        toolErrors = toolErrors + (tool to toolErrorMessage(s, tool, e))
+                    } finally {
+                        toolProgress = toolProgress - tool
+                    }
+                }
+            } finally {
+                isInstallingTools = false
+                refreshTools()
+            }
+        }
+    }
+
+    private fun toolErrorMessage(s: Strings, tool: String, e: Exception): String = when (e) {
+        is ChecksumMismatchException -> s.toolErrorChecksum(tool)
+        is UnsupportedPlatformException -> s.toolErrorUnsupported(tool, e.abi.toString())
+        else -> s.toolErrorGeneric(tool, e.message ?: e)
+    }
+}
