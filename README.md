@@ -28,3 +28,4 @@ Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fet
 
 Pending:
 - Run the APK on a device/emulator (arm64) and check the scan end to end.
+- Release workflow (desktop installers, signed APK): the Flutter one was removed with the rewrite; `.github/workflows/ci.yml` only runs the tests.
