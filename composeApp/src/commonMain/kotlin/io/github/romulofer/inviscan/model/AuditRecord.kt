@@ -1,0 +1,104 @@
+package io.github.romulofer.inviscan.model
+
+import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.Serializable
+
+/**
+ * O que um scan fez e com que configuração, gravado em `audit.json` na pasta dele.
+ * Não guarda valores de cabeçalho, segredos nem corpos de resposta.
+ */
+@Serializable
+data class AuditRecord(
+    val formatVersion: Int = CURRENT_FORMAT,
+    val scanId: String,
+    val domain: String,
+    val startedAt: LocalDateTime,
+    val finishedAt: LocalDateTime,
+    val appVersion: String,
+    val platform: String,
+    val preset: AuditPreset,
+    /** Etapas do preset que não rodaram por causa do perfil. */
+    val skippedStages: List<String> = emptyList(),
+    val usedNativeProber: Boolean = false,
+    val stages: List<AuditStage> = emptyList(),
+    val tools: List<AuditTool> = emptyList(),
+    val commands: List<AuditCommand> = emptyList(),
+    /** Comandos que o usuário trocou nas Configurações, por etapa. As demais usaram o padrão do app. */
+    val customCommands: Map<String, List<String>> = emptyMap(),
+    /** Nulo quando o scan rodou sem perfil. */
+    val profile: AuditProfile? = null,
+    /** Nulo em scans que não pedem autorização. */
+    val authorization: AuthorizationAck? = null,
+    val files: List<AuditFile> = emptyList(),
+    /** Scan anterior do mesmo domínio; nulo no primeiro. */
+    val previous: AuditLink? = null,
+) {
+    companion object {
+        const val CURRENT_FORMAT = 1
+    }
+}
+
+@Serializable
+data class AuditPreset(val id: String, val stages: List<String>, val httprobeConcurrency: Int? = null)
+
+@Serializable
+data class AuditStage(val id: String, val startedAt: LocalDateTime, val finishedAt: LocalDateTime, val hostsAdded: Int)
+
+@Serializable
+data class AuditTool(
+    val name: String,
+    /** Nula se o app não sabe de qual versão veio este executável. */
+    val version: String? = null,
+    /** Nulo se o executável foi resolvido pelo sistema (PATH). */
+    val sha256: String? = null,
+)
+
+/** Um comando executado, ou `GET` e a URL de uma consulta feita pelo próprio app. */
+@Serializable
+data class AuditCommand(val stage: String, val command: List<String>)
+
+/** O que o perfil aplicava no momento do scan. Dos cabeçalhos, só os nomes. */
+@Serializable
+data class AuditProfile(
+    val id: String,
+    val name: String,
+    val headerNames: List<String>,
+    val userAgentSet: Boolean,
+    val applyHeadersToScreenshots: Boolean,
+    val scope: ScopeRules,
+    val rateLimit: RateLimit,
+) {
+    companion object {
+        fun of(profile: ProgramProfile) = AuditProfile(
+            id = profile.id,
+            name = profile.name,
+            headerNames = profile.headers.map { it.name.trim() }.filter { it.isNotEmpty() },
+            userAgentSet = !profile.userAgent.isNullOrEmpty(),
+            applyHeadersToScreenshots = profile.applyHeadersToScreenshots,
+            scope = profile.scope,
+            rateLimit = profile.rateLimit,
+        )
+    }
+}
+
+/** Confirmação dada no diálogo de autorização. */
+@Serializable
+data class AuthorizationAck(
+    /** Frase aceita, no idioma em que foi mostrada. */
+    val text: String,
+    val acceptedAt: LocalDateTime,
+    val textVersion: Int = TEXT_VERSION,
+) {
+    companion object {
+        /** Aumente quando a frase de confirmação mudar em qualquer idioma. */
+        const val TEXT_VERSION = 1
+    }
+}
+
+/** [path] é relativo à pasta do scan, sempre com `/`. */
+@Serializable
+data class AuditFile(val path: String, val sha256: String)
+
+/** Aponta para o `audit.json` de outro scan. [folder] é o nome da pasta dele, vizinha à deste scan. */
+@Serializable
+data class AuditLink(val scanId: String, val folder: String, val sha256: String)

@@ -103,6 +103,14 @@ class ScanServiceGoldenTest {
         scope = ScopeRules(include = listOf("*.example.com", "example.com")),
     )
 
+    /** O id do scan é aleatório, e o hash do registro de auditoria depende dele. */
+    private val unstable = mapOf(
+        Regex("\"id\":\"[^\"]*\"") to "\"id\":\"ID\"",
+        Regex("\"scanId\": \"[^\"]*\"") to "\"scanId\": \"ID\"",
+        Regex("\"auditSha256\":\"[0-9a-f]{64}\"") to "\"auditSha256\":\"HASH\"",
+        Regex("\"appVersion\": \"[^\"]*\"") to "\"appVersion\": \"VERSION\"",
+    )
+
     private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null): String {
         val fs = FakeFileSystem()
         val env = FakeEnv()
@@ -124,8 +132,7 @@ class ScanServiceGoldenTest {
             appendLine("OUTCOME ScanOutcome(subdomains=${outcome.subdomains}, active=${outcome.active})")
             for (path in fs.files.keys.sorted()) {
                 appendLine("==== $path")
-                // O id do histórico é aleatório.
-                appendLine(fs.readText(path).replace(Regex("\"id\":\"[^\"]*\""), "\"id\":\"ID\""))
+                appendLine(unstable.entries.fold(fs.readText(path)) { text, (pattern, fixed) -> text.replace(pattern, fixed) })
             }
         }
     }

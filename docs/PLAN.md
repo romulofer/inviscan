@@ -55,7 +55,7 @@ Exit criteria: all existing tests pass; a scan writes `hosts.json`; coverage of 
    preview dialog in the profile editor.
 3. **F9 search and filter (L). Done.** `HostFilter` (pure, tested on 100k generated hosts), filter chips and a search
    field in scan detail, sort options, favorites and notes through the annotations store, a host detail sheet.
-4. **U6 audit (L).** `AuditRecorder` collecting versions, masked commands, profile snapshot, hashes, timings;
+4. **U6 audit (L). Done.** `AuditRecorder` collecting versions, masked commands, profile snapshot, hashes, timings;
    `audit.json` with the hash chain; verification function and a "verify" action in scan detail; "repeat this
    scan" action. Tests for tamper detection and secret masking.
 

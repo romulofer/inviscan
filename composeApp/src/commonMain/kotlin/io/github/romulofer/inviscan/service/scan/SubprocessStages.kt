@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.service.scan
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.PlatformEnv
@@ -33,6 +34,18 @@ object CommandKeys {
     const val FFUF = "ffuf_command"
     const val GOWITNESS = "gowitness_command"
     const val CRTSH = "crtsh_command"
+
+    private val byStage = mapOf(
+        ScanStage.Subfinder to SUBFINDER,
+        ScanStage.Assetfinder to ASSETFINDER,
+        ScanStage.Crtsh to CRTSH,
+        ScanStage.Ffuf to FFUF,
+        ScanStage.Gowitness to GOWITNESS,
+    )
+
+    /** Comandos que o usuário trocou. As etapas ausentes usam o padrão do app. */
+    fun customized(prefs: KeyValueStore): Map<ScanStage, String> =
+        byStage.mapNotNull { (stage, key) -> prefs.getString(key)?.let { stage to it } }.toMap()
 }
 
 /**

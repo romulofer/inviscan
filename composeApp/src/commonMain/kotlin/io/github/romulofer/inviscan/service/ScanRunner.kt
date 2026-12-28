@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.repository.ProfileRepository
@@ -10,8 +11,16 @@ import io.github.romulofer.inviscan.util.redactSecrets
 import io.github.romulofer.inviscan.util.secretValues
 import kotlinx.coroutines.CancellationException
 
-/** O que escanear. Sem [profileId], o scan roda sem perfil. */
-class ScanRequest(val domain: String, val preset: ScanPreset, val profileId: String? = null)
+/**
+ * O que escanear. Sem [profileId], o scan roda sem perfil. [authorization] só vai
+ * para o registro de auditoria: não libera nem bloqueia nada.
+ */
+data class ScanRequest(
+    val domain: String,
+    val preset: ScanPreset,
+    val profileId: String? = null,
+    val authorization: AuthorizationAck? = null,
+)
 
 /** Listas ordenadas de um scan terminado. [record] é nulo se o escopo do programa bloqueou o scan. */
 class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>, val record: ScanRecord?)
@@ -50,7 +59,7 @@ class ScanRunner(
         }
         return try {
             val outcome = service.scanDomainWithProgress(
-                request.domain, strings, request.preset, profile,
+                request.domain, strings, request.preset, profile, request.authorization,
                 onLog = onLog,
                 onHttprobeStart = { onProbeProgress(0f) },
                 onHttprobeProgress = { done, total -> onProbeProgress(if (total == 0) 0f else done.toFloat() / total) },

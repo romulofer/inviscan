@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan.service.scan
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.platform.KeyValueStore
+import io.github.romulofer.inviscan.service.audit.CommandRecorder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.serialization.json.Json
@@ -25,6 +26,7 @@ class CrtshStage(private val http: HttpTransport, private val prefs: KeyValueSto
         // Garante saída JSON, mesmo que o usuário não inclua o parâmetro.
         if ("output=json" !in url) url += (if ('?' in url) "&" else "?") + "output=json"
         onLog(strings.logCrtshQuerying(url))
+        CommandRecorder.record(listOf("GET", url))
 
         val initial = accumulator.size
         try {

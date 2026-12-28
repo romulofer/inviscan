@@ -61,4 +61,14 @@ class JvmFileSystemTest {
         assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(File(path).toPath())))
         assertEquals(listOf("chave"), fs.list(joinPath(dir.path, "sub")))
     }
+
+    @Test
+    fun sha256ConfereComOVetorConhecidoEComArquivosMaioresQueOBuffer() {
+        val path = joinPath(dir.path, "a.txt")
+        fs.writeText(path, "abc")
+        assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", fs.sha256(path))
+        val big = ByteArray(200_000) { it.toByte() }
+        fs.writeBytes(path, big)
+        assertEquals(JvmToolPlatform().sha256Hex(big), fs.sha256(path))
+    }
 }

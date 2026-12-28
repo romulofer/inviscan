@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
@@ -10,6 +11,7 @@ import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
+import io.github.romulofer.inviscan.service.audit.AuditRecorder
 import io.github.romulofer.inviscan.service.pipeline.AssetfinderStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
@@ -89,8 +91,11 @@ class ScanService(
     private val time: TimeSource = TimeSource.System,
     /** Valores que nunca podem aparecer no log, lidos no início de cada scan. */
     private val secrets: () -> List<String> = { emptyList() },
+    /** Comandos que o usuário trocou nas Configurações, para a auditoria. */
+    customCommands: () -> Map<ScanStage, String> = { emptyMap() },
 ) {
     private val pipeline: Pipeline
+    private val auditRecorder = AuditRecorder(env, fs, installer, history, customCommands)
 
     init {
         val discovery = listOf(SubfinderStage(runners), AssetfinderStage(runners), CertificateStage(runners), FfufStage(runners))
@@ -109,6 +114,7 @@ class ScanService(
         strings: Strings,
         preset: ScanPreset = ScanPreset.Complete,
         profile: ProgramProfile? = null,
+        authorization: AuthorizationAck? = null,
         onLog: LogSink = {},
         onHttprobeStart: () -> Unit = {},
         onHttprobeProgress: (current: Int, total: Int) -> Unit = { _, _ -> },
@@ -139,9 +145,12 @@ class ScanService(
 
         val finishedAt = time.now()
         val scanDir = checkNotNull(ctx.scanDir)
+        val id = newId()
         saveMeta(ctx, scanDir, finishedAt)
+        // Por último na pasta: registra o hash de todos os outros arquivos.
+        val auditSha256 = saveAudit(ctx, id, finishedAt, authorization, hidden)
         logSummary(ctx, scanDir)
-        val record = recordOf(ctx, scanDir, finishedAt)
+        val record = recordOf(ctx, id, scanDir, finishedAt, auditSha256)
         saveHistory(ctx, record)
         return ScanOutcome(ctx.subdomains, ctx.active, record)
     }
@@ -160,6 +169,21 @@ class ScanService(
         }
     }
 
+    private suspend fun saveAudit(
+        ctx: ScanContext,
+        scanId: String,
+        finishedAt: LocalDateTime,
+        authorization: AuthorizationAck?,
+        hidden: List<String>,
+    ): String? = try {
+        auditRecorder.write(ctx, scanId, finishedAt, authorization, hidden)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        ctx.log(ctx.strings.logAuditFailed(e))
+        null
+    }
+
     private fun logSummary(ctx: ScanContext, scanDir: String) {
         val strings = ctx.strings
         val tookScreenshots = ScanStage.Gowitness in ctx.stages && ctx.active.isNotEmpty()
@@ -175,8 +199,8 @@ class ScanService(
         ctx.log(divider)
     }
 
-    private fun recordOf(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) = ScanRecord(
-        id = newId(),
+    private fun recordOf(ctx: ScanContext, id: String, scanDir: String, finishedAt: LocalDateTime, auditSha256: String?) = ScanRecord(
+        id = id,
         domain = ctx.domain,
         startedAt = ctx.startedAt,
         finishedAt = finishedAt,
@@ -188,6 +212,7 @@ class ScanService(
         activeCount = ctx.hosts.count { it.isActive },
         findingCount = ctx.hosts.sumOf { it.findings.size },
         schemaVersion = ScanRecord.CURRENT_SCHEMA,
+        auditSha256 = auditSha256,
     )
 
     private suspend fun saveHistory(ctx: ScanContext, record: ScanRecord) {

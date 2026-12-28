@@ -4,6 +4,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
 
 class JvmFileSystem : FileSystem {
     override fun exists(path: String) = File(path).exists()
@@ -70,6 +71,19 @@ class JvmFileSystem : FileSystem {
     }
 
     override fun list(dir: String): List<String> = File(dir).list()?.sorted().orEmpty()
+    override fun sha256(path: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        File(path).inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        return digest.digest().toHex()
+    }
+
     override fun size(path: String): Long = File(path).takeIf { it.exists() }?.length() ?: -1
 
     override fun setExecutable(path: String) {

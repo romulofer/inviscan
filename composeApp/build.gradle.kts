@@ -12,6 +12,19 @@ plugins {
 val appVersion = "1.0.0"
 val appVersionCode = 1
 
+/** Gera `AppInfo.VERSION`: o código comum não enxerga o `versionName` nem a versão do pacote desktop. */
+val generateAppInfo by tasks.registering {
+    val version = appVersion
+    val out = layout.buildDirectory.dir("generated/appInfo")
+    inputs.property("version", version)
+    outputs.dir(out)
+    doLast {
+        val file = out.get().file("io/github/romulofer/inviscan/AppInfo.kt").asFile
+        file.parentFile.mkdirs()
+        file.writeText("package io.github.romulofer.inviscan\n\nobject AppInfo {\n    const val VERSION = \"$version\"\n}\n")
+    }
+}
+
 kotlin {
     androidTarget {
         compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
@@ -31,6 +44,7 @@ kotlin {
         androidMain.get().dependsOn(jvmCommon)
         desktopMain.dependsOn(jvmCommon)
 
+        commonMain { kotlin.srcDir(generateAppInfo) }
         commonMain.dependencies {
             implementation(compose.runtime)
             implementation(compose.foundation)

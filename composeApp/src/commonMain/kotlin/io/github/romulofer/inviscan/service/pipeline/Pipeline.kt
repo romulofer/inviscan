@@ -1,7 +1,9 @@
 package io.github.romulofer.inviscan.service.pipeline
 
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.service.audit.CommandRecorder
 import io.github.romulofer.inviscan.util.TimeSource
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -52,7 +54,7 @@ class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
             } else if (step.id in ctx.stages) {
                 val startedAt = time.now()
                 val hostsBefore = ctx.subdomains.size
-                step.run(ctx)
+                withContext(CommandRecorder(step.id, ctx.commands)) { step.run(ctx) }
                 ctx.timings += StageTiming(step.id, startedAt, time.now(), ctx.subdomains.size - hostsBefore)
             }
         }

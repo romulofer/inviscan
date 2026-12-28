@@ -5,6 +5,7 @@ import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.service.audit.ExecutedCommand
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.RecordingSet
@@ -41,6 +42,9 @@ class ScanContext(
     /** Etapas do preset que não rodam por causa do perfil. */
     val skipped = mutableListOf<ScanStage>()
     val timings = mutableListOf<StageTiming>()
+
+    /** Tudo o que as etapas executaram, em ordem. Contém segredos: ver [ExecutedCommand]. */
+    val commands = mutableListOf<ExecutedCommand>()
 
     val subdomains = linkedSetOf<String>()
 

@@ -25,6 +25,75 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "passive",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "57791d20f1aca69233cc0336889836e51492455f5567001295038cc260b3a627"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b75d188c4aea477938059d4b4d74219b8d426f15e42f3159ea4010eb845fca7d"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "b553e8d89313c3786804555c926d641bed6d9bfcc3b9aa52bfd48f52d40cc9ea"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "6f87fcf6102ac84ed2a00dd7419521a907e90c5dcd02b6541fe0175197a2df99"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/hosts.json
 [{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
@@ -72,7 +141,7 @@ dev.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## discreto
 LOG [*] Baixando ferramentas: subfinder, assetfinder, httprobe
@@ -106,6 +175,82 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[https://dev.example.com, http://dev.example.com])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "discreet",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh",
+            "httprobe"
+        ],
+        "httprobeConcurrency": 5
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "httprobe",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "22230ec177f8a7387ed3eff2b25505ded037cb2221fb56561bbbeaabc5047de4"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b08c3e2922d047bb6e56aec2f2e55d8a781c32ed4b6136fb684f291816966a35"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "076dd93a300183275480e88e2de564aa694427a9b631e32c51d8e5737316ae5a"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "6f87fcf6102ac84ed2a00dd7419521a907e90c5dcd02b6541fe0175197a2df99"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "b08c3e2922d047bb6e56aec2f2e55d8a781c32ed4b6136fb684f291816966a35"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/hosts.json
 [{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
@@ -161,7 +306,7 @@ dev.example.com
 https://dev.example.com
 http://dev.example.com
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"discreet","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"discreet","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## completo
 LOG [*] Baixando ferramentas: subfinder, assetfinder, ffuf, httprobe, gowitness
@@ -200,6 +345,96 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://dev.example.com, http://dev.example.com, https://admin.example.com, http://admin.example.com])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "complete",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh",
+            "ffuf",
+            "httprobe",
+            "gowitness"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "ffuf",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "httprobe",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "gowitness",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "6ba8043eff7400598437cac924e6afaf1eea17d537a2f8ddac8613256ec6cebb"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b15d296bab668410efe0de9b0a60b6be43d43b5cae558f503125de3d38a06f36"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "eee8be1b6d6a5a4e140902aae4b14db49495a6ea4b0d37903ffb1109ac5a73d0"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "b5333c77dd41f17f623f884dac234d60f14b2a8e9296eebaeccec846ed0dba8e"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "b15d296bab668410efe0de9b0a60b6be43d43b5cae558f503125de3d38a06f36"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/hosts.json
 [{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"activeUrls":["https://admin.example.com","http://admin.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
@@ -274,7 +509,7 @@ http://dev.example.com
 https://admin.example.com
 http://admin.example.com
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":2,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":2,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## so ffuf
 LOG [*] Baixando ferramentas: ffuf
@@ -298,6 +533,61 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "custom",
+        "stages": [
+            "ffuf"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "ffuf",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 2
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "703053fe9d8f5c2a6d1883ec9852066e8300adb63f186834ccc6272e45f86306"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "1234e574f6c0ce2fb6d5db2e9fa48505330120dd4e90f6ac3a5ff6cba04d681c"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "7ca8ad5e68706320f9337ba9722fedc7e7fb3e85e83f4d7f6639123296a72624"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "ba904acaea0800fdc41e0676390f5d2df9f950dbb98286552257c7b2c0f39d99"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/hosts.json
 [{"host":"b.example.com","sources":["ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
@@ -327,7 +617,7 @@ admin.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":2,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":2,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":2,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":2,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## completo com perfil
 LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
@@ -371,6 +661,125 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://a.example.com, https://Dev.example.com, https://b.example.com, https://dev.example.com, https://admin.example.com])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "complete",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh",
+            "ffuf",
+            "httprobe",
+            "gowitness"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": true,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "ffuf",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "httprobe",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "gowitness",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": {
+        "id": "p",
+        "name": "Prog",
+        "headerNames": [
+            "X-Bug-Bounty",
+            "Authorization",
+            "X-Token"
+        ],
+        "userAgentSet": true,
+        "applyHeadersToScreenshots": true,
+        "scope": {
+            "include": [
+                "*.example.com",
+                "example.com"
+            ],
+            "exclude": []
+        },
+        "rateLimit": {
+            "requestsPerSecond": 5,
+            "concurrency": 3
+        }
+    },
+    "authorization": null,
+    "files": [
+        {
+            "path": "fora_do_escopo.txt",
+            "sha256": "f17340fa5a5a6afed26aa134fc8f18703abeed28bff4a7f9c0cc9d3cc44346cb"
+        },
+        {
+            "path": "hosts.json",
+            "sha256": "f6679168c802cc4c13c2af3270374ed66d63b5588983108ce7d5bb0f69187a1b"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b28bb7b4889a9ab8f12d578bbeffa0c73f3409db2c135bf8156b78c8f6f6bc5c"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "a4f6333e468d50b456ec89e536644ce68fa20bff8ebfb210e504fd3cfb411123"
+        },
+        {
+            "path": "probe.json",
+            "sha256": "6b85f70f01f4e6901c36433fd3fc7104de5169ca24ed5085531a0d8906058a42"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "b5333c77dd41f17f623f884dac234d60f14b2a8e9296eebaeccec846ed0dba8e"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "93da31aa18f0991007c5aec1b42c8646928e5591d439171a19bb6f93952a4ced"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
@@ -507,7 +916,7 @@ https://b.example.com
 https://dev.example.com
 https://admin.example.com
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":4,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":4,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## passivo com perfil
 LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
@@ -539,6 +948,100 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "passive",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": {
+        "id": "p",
+        "name": "Prog",
+        "headerNames": [
+            "X-Bug-Bounty",
+            "Authorization",
+            "X-Token"
+        ],
+        "userAgentSet": true,
+        "applyHeadersToScreenshots": true,
+        "scope": {
+            "include": [
+                "*.example.com",
+                "example.com"
+            ],
+            "exclude": []
+        },
+        "rateLimit": {
+            "requestsPerSecond": 5,
+            "concurrency": 3
+        }
+    },
+    "authorization": null,
+    "files": [
+        {
+            "path": "fora_do_escopo.txt",
+            "sha256": "f17340fa5a5a6afed26aa134fc8f18703abeed28bff4a7f9c0cc9d3cc44346cb"
+        },
+        {
+            "path": "hosts.json",
+            "sha256": "f77b65e2e2cae99f6ae30c051d05836ca5fd74c104480abdd4c60fbba3d8b0c0"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b75d188c4aea477938059d4b4d74219b8d426f15e42f3159ea4010eb845fca7d"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "c5e38a869153c24d6522e7ed9ae584b4df27fc158c4d624f68d77af61646703d"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "6f87fcf6102ac84ed2a00dd7419521a907e90c5dcd02b6541fe0175197a2df99"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
@@ -610,7 +1113,7 @@ dev.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## perfil so com concorrencia e escopo parcial
 LOG [!] ffuf ignorado: o escopo do programa não cobre todos os subdomínios de example.com, e o ffuf testa nomes em massa.
@@ -649,6 +1152,112 @@ LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
 OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[https://dev.example.com, http://dev.example.com])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "complete",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh",
+            "ffuf",
+            "httprobe",
+            "gowitness"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [
+        "ffuf"
+    ],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "httprobe",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "gowitness",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": {
+        "id": "p",
+        "name": "Prog",
+        "headerNames": [],
+        "userAgentSet": false,
+        "applyHeadersToScreenshots": true,
+        "scope": {
+            "include": [
+                "dev.example.com"
+            ],
+            "exclude": []
+        },
+        "rateLimit": {
+            "requestsPerSecond": null,
+            "concurrency": 7
+        }
+    },
+    "authorization": null,
+    "files": [
+        {
+            "path": "fora_do_escopo.txt",
+            "sha256": "39fa88a27fa7ed70b8242d8c6d89da5315828736d996943e5696e7303edf6e0d"
+        },
+        {
+            "path": "hosts.json",
+            "sha256": "67a25a7c18ab18d6fb1308c8c8df37be48e5d67bc51a0025af773ee98ae0b9c0"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b08c3e2922d047bb6e56aec2f2e55d8a781c32ed4b6136fb684f291816966a35"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "af4da2f429a8af9678f6c32984a7532fa42b5d8d087fca71bf26fe1375c656bd"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "6f87fcf6102ac84ed2a00dd7419521a907e90c5dcd02b6541fe0175197a2df99"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "b08c3e2922d047bb6e56aec2f2e55d8a781c32ed4b6136fb684f291816966a35"
+        }
+    ],
+    "previous": null
+}
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 a.example.com
 x.other.com
@@ -734,7 +1343,7 @@ dev.example.com
 https://dev.example.com
 http://dev.example.com
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## bloqueado pelo escopo
 LOG [!] example.com está fora do escopo do programa Prog. Scan cancelado.

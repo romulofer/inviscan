@@ -24,6 +24,9 @@ interface FileSystem {
     /** Nomes (não caminhos) dos filhos diretos de [dir], ordenados. */
     fun list(dir: String): List<String>
 
+    /** sha256 do conteúdo, em hexadecimal minúsculo. Lê em partes: serve para arquivos grandes. */
+    fun sha256(path: String): String
+
     /** Tamanho em bytes, ou -1 se não existir. */
     fun size(path: String): Long
 

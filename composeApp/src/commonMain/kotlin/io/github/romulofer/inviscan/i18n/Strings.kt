@@ -299,6 +299,34 @@ interface Strings {
     val scanDetailTitle: String
     val screenshotsSection: String
     val scanArtifactsMissing: String
+    fun logAuditFailed(error: Any): String
+    val auditVerify: String
+    val auditVerifiedTitle: String
+    val auditIncompleteTitle: String
+    val auditAlteredTitle: String
+    fun auditFilesIntact(count: Int): String
+    fun auditFilesAltered(files: String): String
+    fun auditFilesMissing(files: String): String
+    fun auditFilesAdded(files: String): String
+    val auditChainFirst: String
+    fun auditChainIntact(count: Int): String
+    fun auditChainAltered(folder: String): String
+    fun auditChainUnverifiable(folder: String): String
+    val auditRecordMissing: String
+    val auditRecordAltered: String
+    val auditRecordUnsupported: String
+    fun auditReadError(error: Any): String
+    val repeatScan: String
+    fun repeatPassiveIntro(domain: String): String
+    val repeatDifferences: String
+    fun repeatAppChanged(before: String, now: String): String
+    fun repeatToolChanged(tool: String, before: String, now: String): String
+    fun repeatToolRebuilt(tool: String, version: String): String
+    val repeatToolUnknownVersion: String
+    fun repeatProfileChanged(name: String): String
+    fun repeatCommandChanged(stage: String): String
+    fun repeatProfileMissing(name: String): String
+    val repeatUnreadable: String
     val stageTimingsSection: String
     fun stageHostsAdded(count: Int): String
     val exportFilteredMenu: String

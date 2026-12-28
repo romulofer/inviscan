@@ -589,6 +589,62 @@ object StringsPt : Strings {
         "Capturas de tela"
     override val scanArtifactsMissing: String =
         "Nenhum resultado salvo encontrado para este scan."
+    override fun logAuditFailed(error: Any): String =
+        "[-] Falha ao gravar a auditoria: ${error}"
+    override val auditVerify: String =
+        "Verificar auditoria"
+    override val auditVerifiedTitle: String =
+        "Scan íntegro"
+    override val auditIncompleteTitle: String =
+        "Verificação incompleta"
+    override val auditAlteredTitle: String =
+        "Scan alterado"
+    override fun auditFilesIntact(count: Int): String =
+        "${count} arquivos iguais aos do fim do scan."
+    override fun auditFilesAltered(files: String): String =
+        "Modificados: ${files}"
+    override fun auditFilesMissing(files: String): String =
+        "Ausentes: ${files}"
+    override fun auditFilesAdded(files: String): String =
+        "Criados depois do scan, sem afetar o resultado: ${files}"
+    override val auditChainFirst: String =
+        "Primeiro scan auditado deste domínio."
+    override fun auditChainIntact(count: Int): String =
+        "Registros de scans anteriores do domínio íntegros: ${count}."
+    override fun auditChainAltered(folder: String): String =
+        "O registro do scan anterior em ${folder} foi modificado."
+    override fun auditChainUnverifiable(folder: String): String =
+        "O registro do scan anterior em ${folder} não foi encontrado ou é de outra versão do app. Dele para trás, nada foi conferido."
+    override val auditRecordMissing: String =
+        "O audit.json deste scan não foi encontrado."
+    override val auditRecordAltered: String =
+        "O audit.json deste scan foi modificado depois de gravado, por isso os hashes dele não servem para conferir os arquivos."
+    override val auditRecordUnsupported: String =
+        "O audit.json está íntegro, mas foi gravado por uma versão mais nova do app."
+    override fun auditReadError(error: Any): String =
+        "Falha ao ler a auditoria: ${error}"
+    override val repeatScan: String =
+        "Repetir scan"
+    override fun repeatPassiveIntro(domain: String): String =
+        "Repetir o scan de ${domain}? Nenhuma etapa envia tráfego ao alvo."
+    override val repeatDifferences: String =
+        "Mudou desde o scan original:"
+    override fun repeatAppChanged(before: String, now: String): String =
+        "App: ${before}, agora ${now}"
+    override fun repeatToolChanged(tool: String, before: String, now: String): String =
+        "${tool}: ${before}, agora ${now}"
+    override fun repeatToolRebuilt(tool: String, version: String): String =
+        "${tool}: executável diferente (${version})"
+    override val repeatToolUnknownVersion: String =
+        "versão desconhecida"
+    override fun repeatProfileChanged(name: String): String =
+        "Perfil ${name}: valem o escopo, os limites e os cabeçalhos atuais"
+    override fun repeatCommandChanged(stage: String): String =
+        "Comando de ${stage}, trocado nas Configurações"
+    override fun repeatProfileMissing(name: String): String =
+        "O perfil ${name} deste scan foi apagado. Sem o escopo e os limites dele, o scan não pode ser repetido."
+    override val repeatUnreadable: String =
+        "O registro de auditoria sumiu, foi modificado ou é de outra versão do app. Não há como repetir o scan."
     override val stageTimingsSection: String =
         "Tempo por etapa"
     override fun stageHostsAdded(count: Int): String =

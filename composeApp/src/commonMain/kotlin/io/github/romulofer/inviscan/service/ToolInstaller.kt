@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.service
 
+import io.github.romulofer.inviscan.model.AuditTool
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ToolPlatform
@@ -11,6 +12,9 @@ import io.github.romulofer.inviscan.util.Binaries
 import io.github.romulofer.inviscan.util.ToolAsset
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
 import io.github.romulofer.inviscan.util.toolManifest
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
 /** Lançada quando o sha256 do asset baixado não confere. */
 class ChecksumMismatchException(val tool: String, val expected: String, val actual: String) :
@@ -19,6 +23,10 @@ class ChecksumMismatchException(val tool: String, val expected: String, val actu
 /** Lançada quando não há asset para a plataforma+arquitetura atual. */
 class UnsupportedPlatformException(val tool: String, val abi: Abi) :
     Exception("Ferramenta $tool indisponível para $abi")
+
+/** Versão de um binário instalado e o hash que ele tinha ao ser instalado. */
+@Serializable
+private data class InstalledVersion(val version: String, val sha256: String)
 
 /**
  * Garante que os binários das ferramentas estejam instalados no disco,
@@ -82,7 +90,51 @@ class ToolInstaller(
         val dest = joinPath(binDir(), installedName(tool))
         fs.writeBytes(dest, binary)
         fs.setExecutable(dest)
+        rememberVersion(tool, asset, dest)
         return dest
+    }
+
+    /** Guarda de qual versão veio o binário em [path]: nem toda ferramenta sabe informar a própria. */
+    private fun rememberVersion(tool: String, asset: ToolAsset, path: String) {
+        val version = asset.tag ?: toolManifest[tool]?.tag ?: return
+        try {
+            val all = installedVersions() + (tool to InstalledVersion(version, fs.sha256(path)))
+            fs.writeTextAtomic(versionsFile(), Json.encodeToString(all))
+        } catch (_: Exception) {
+            // Só informativo: sem isso a auditoria registra o hash, sem a versão.
+        }
+    }
+
+    private fun versionsFile() = joinPath(binDir(), "versions.json")
+
+    private fun installedVersions(): Map<String, InstalledVersion> {
+        val path = versionsFile()
+        if (!fs.isFile(path)) return emptyMap()
+        return try {
+            Json.decodeFromString(fs.readText(path))
+        } catch (_: SerializationException) {
+            emptyMap()
+        }
+    }
+
+    /**
+     * Identifica o executável [exec] de [tool]. A versão só é informada se o conteúdo
+     * é o que o app instalou: um binário trocado à mão fica com versão nula.
+     */
+    fun identify(tool: String, exec: String): AuditTool {
+        if (!fs.isFile(exec)) return AuditTool(tool)
+        val sha256 = fs.sha256(exec)
+        return AuditTool(tool, installedVersions()[tool]?.takeIf { it.sha256 == sha256 }?.version, sha256)
+    }
+
+    /**
+     * O que o próximo scan usaria no lugar de [exec], o executável de um scan passado.
+     * Uma ferramenta ausente conta como a versão fixada no manifesto, que o scan baixa.
+     */
+    fun current(tool: String, exec: String): AuditTool {
+        val now = binaries.resolveExec(exec, tool)
+        if (!fs.isFile(now) && !env.isAndroid) return AuditTool(tool, toolManifest[tool]?.tag)
+        return identify(tool, now)
     }
 
     /** Instala todas as ferramentas faltantes. Retorna erros por ferramenta. */

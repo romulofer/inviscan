@@ -27,14 +27,18 @@ fun App(container: AppContainer) {
         when (route) {
             Route.Home -> HomeScreen(
                 state,
-                onScan = { domain -> state.startScan(domain); route = Route.Scan },
+                onScan = { domain, authorization -> state.startScan(domain, authorization); route = Route.Scan },
                 onOpenSettings = { route = Route.Settings },
                 onEditProfile = { id -> editingProfileId = id; route = Route.ProfileEditor },
                 onOpenRecord = { r -> state.selectRecord(r); route = Route.ScanDetail },
             )
             Route.Scan -> ScanScreen(state, onBack = { route = Route.Home })
             Route.ProfileEditor -> ProfileEditorScreen(state, editingProfileId, onBack = { route = Route.Home })
-            Route.ScanDetail -> ScanDetailScreen(state, onBack = { state.clearSelectedRecord(); route = Route.Home })
+            Route.ScanDetail -> ScanDetailScreen(
+                state,
+                onBack = { state.clearSelectedRecord(); route = Route.Home },
+                onRepeat = { request -> state.startScan(request); state.clearSelectedRecord(); route = Route.Scan },
+            )
             Route.Settings -> SettingsScreen(state, onBack = { route = Route.Home })
         }
     }

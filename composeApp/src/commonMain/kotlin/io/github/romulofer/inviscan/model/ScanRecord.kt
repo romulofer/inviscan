@@ -24,6 +24,8 @@ data class ScanRecord(
     val findingCount: Int? = null,
     /** 1: só arquivos de texto; 2: a pasta do scan tem `hosts.json`. */
     val schemaVersion: Int = 1,
+    /** sha256 do `audit.json` deste scan. Nulo em registros anteriores à auditoria. */
+    val auditSha256: String? = null,
 ) {
     companion object {
         const val CURRENT_SCHEMA = 2

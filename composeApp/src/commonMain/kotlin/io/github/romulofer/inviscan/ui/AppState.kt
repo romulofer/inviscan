@@ -7,6 +7,7 @@ import io.github.romulofer.inviscan.AppContainer
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsEn
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HostAnnotation
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
@@ -20,7 +21,10 @@ import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ScanResult
 import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
+import io.github.romulofer.inviscan.service.audit.AuditVerdict
+import io.github.romulofer.inviscan.service.audit.ReplayPlan
 import io.github.romulofer.inviscan.util.ExportFormat
+import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
 import io.github.romulofer.inviscan.util.toolManifest
 import kotlinx.coroutines.CoroutineScope
@@ -193,6 +197,14 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         }
     }
 
+    /** Confere os arquivos de [record], ou `null` se ele é anterior à auditoria. */
+    suspend fun verifyAudit(record: ScanRecord): AuditVerdict? = withContext(Dispatchers.IO) { container.audits.verify(record) }
+
+    suspend fun planRepeat(record: ScanRecord): ReplayPlan = withContext(Dispatchers.IO) { container.replayer.plan(record) }
+
+    /** Confirmação dada agora no diálogo de autorização. */
+    fun acknowledgeAuthorization() = AuthorizationAck(strings.authDialogCheckbox, TimeSource.System.now())
+
     fun clearSelectedRecord() {
         annotationsJob?.cancel()
         selectedRecord = null
@@ -216,12 +228,15 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         private set
     private var job: Job? = null
 
-    fun startScan(domain: String) {
+    /** Escaneia [domain] com o preset e o perfil selecionados. */
+    fun startScan(domain: String, authorization: AuthorizationAck? = null) =
+        startScan(ScanRequest(domain, preset, activeProfile?.id, authorization))
+
+    fun startScan(request: ScanRequest) {
         if (isScanning) return
         val s = strings
-        val request = ScanRequest(domain, preset, activeProfile?.id)
         isScanning = true
-        scanDomain = domain
+        scanDomain = request.domain
         logs = emptyList()
         result = null
         probeProgress = null

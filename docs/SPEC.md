@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8) and search, favorites and notes (F9) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9) and replay and audit (U6) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -298,8 +298,20 @@ come in Phase 5.
   window and override info, authorization acknowledgement (text version and time), stage timings, and the
   sha256 of every output file. A hash chain links each scan's audit record to the previous one for the same
   domain so edits are detectable.
+- **Hash chain:** the sha256 of `audit.json` is kept in the scan history and in the next audit record of the same
+  domain. This shows edits; it is not a signature. Someone who rewrites the folder, the later records and the history
+  is not detected. A deleted earlier folder makes the verification incomplete, not failed. Files added to the folder
+  after the scan are listed but do not fail it. Scans older than this feature have no record.
+- **Masking:** besides known secrets, the values of headers and cookies, URL credentials and secret-looking query
+  parameters are masked in every recorded command, including the ones the user typed in Settings.
+- **Tool versions:** the installer stores the version and sha256 of each binary it installs in `versions.json`. A
+  binary with another hash, one installed before this file existed, or one bundled in the APK has its hash recorded
+  without a version.
+- **Window and override info** is added together with U5.
 - **Replay:** "Repeat this scan" recreates the configuration from the record (not the results) and warns where
-  tool versions differ.
+  tools, the app version, the profile or the commands in Settings differ. It uses the current profile, not the
+  recorded one: the program scope may have shrunk since. It refuses when the profile was deleted or the record was
+  altered, and active stages ask for authorization again.
 - **Rules:** no secret values and no raw response bodies.
 - **Acceptance:** tampering with an output file or a previous record fails verification; replay builds the
   same configuration object.

@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.presetName
 import io.github.romulofer.inviscan.model.ScanNoise
+import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
@@ -81,7 +82,7 @@ fun noiseLabel(s: Strings, noise: ScanNoise) = when (noise) {
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(state: AppState, onScan: (String) -> Unit, onOpenSettings: () -> Unit, onEditProfile: (String?) -> Unit = {}, onOpenRecord: (ScanRecord) -> Unit = {}) {
+fun HomeScreen(state: AppState, onScan: (String, AuthorizationAck?) -> Unit, onOpenSettings: () -> Unit, onEditProfile: (String?) -> Unit = {}, onOpenRecord: (ScanRecord) -> Unit = {}) {
     val s = state.strings
     var domainText by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -113,7 +114,7 @@ fun HomeScreen(state: AppState, onScan: (String) -> Unit, onOpenSettings: () -> 
         }
         error = null
         // Etapas ativas contatam o alvo: exigem confirmação de autorização.
-        if (!state.preset.isPassiveOnly) pendingDomain = domain else onScan(domain)
+        if (!state.preset.isPassiveOnly) pendingDomain = domain else onScan(domain, null)
     }
 
     Scaffold(
@@ -211,7 +212,7 @@ fun HomeScreen(state: AppState, onScan: (String) -> Unit, onOpenSettings: () -> 
             profile = state.activeProfile,
             onResult = { ok ->
                 pendingDomain = null
-                if (ok) onScan(domain)
+                if (ok) onScan(domain, state.acknowledgeAuthorization())
             },
         )
     }
@@ -262,7 +263,15 @@ private fun PresetSelector(state: AppState) {
 }
 
 @Composable
-fun AuthorizationDialog(strings: Strings, domain: String, stages: List<ScanStage>, profile: ProgramProfile?, onResult: (Boolean) -> Unit) {
+fun AuthorizationDialog(
+    strings: Strings,
+    domain: String,
+    stages: List<ScanStage>,
+    profile: ProgramProfile?,
+    onResult: (Boolean) -> Unit,
+    /** Mostrado antes da confirmação. */
+    notes: @Composable () -> Unit = {},
+) {
     var accepted by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { onResult(false) },
@@ -276,6 +285,7 @@ fun AuthorizationDialog(strings: Strings, domain: String, stages: List<ScanStage
                     Text(strings.authDialogProfile(profile.name), style = MaterialTheme.typography.titleSmall)
                     ProfileSummary(strings, profile)
                 }
+                notes()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(accepted, { accepted = it })
                     Text(strings.authDialogCheckbox, Modifier.weight(1f))

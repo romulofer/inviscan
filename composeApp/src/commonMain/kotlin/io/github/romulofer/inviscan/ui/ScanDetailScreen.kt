@@ -43,6 +43,7 @@ import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.HostStore
+import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
 import io.github.romulofer.inviscan.util.HostFilter
 import io.github.romulofer.inviscan.util.HostIndex
@@ -88,7 +89,7 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
+fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest) -> Unit = {}) {
     val s = state.strings
     val record = state.selectedRecord
     val artifacts = state.selectedArtifacts
@@ -146,6 +147,7 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
                         s.scanListSubtitle(record.startedAt.display(), record.finishedAt?.display() ?: "-", record.subdomainsFound),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    if (record.auditSha256 != null) AuditActions(state, record, snackbar, onRepeat)
                     if (artifacts != null) ScanExtras(s, artifacts) { copy(it) }
                 }
             }

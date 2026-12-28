@@ -13,9 +13,11 @@ import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
 import java.util.zip.ZipInputStream
 
+internal fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
+
 class JvmToolPlatform : ToolPlatform {
     override fun sha256Hex(bytes: ByteArray): String =
-        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        MessageDigest.getInstance("SHA-256").digest(bytes).toHex()
 
     override fun extract(type: ArchiveType, bytes: ByteArray, wanted: String?): ByteArray = when (type) {
         ArchiveType.Raw -> bytes

@@ -10,6 +10,7 @@ import io.github.romulofer.inviscan.platform.Os
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
 import io.github.romulofer.inviscan.util.Abi
+import java.security.MessageDigest
 
 class FakeEnv(
     override val os: Os = Os.Linux,
@@ -55,6 +56,9 @@ class FakeFileSystem : FileSystem {
         val p = norm(dir) + "/"
         return (files.keys + dirs).filter { it.startsWith(p) }.map { it.removePrefix(p).substringBefore('/') }.distinct().sorted()
     }
+
+    override fun sha256(path: String) =
+        MessageDigest.getInstance("SHA-256").digest(readBytes(path)).joinToString("") { "%02x".format(it) }
 
     override fun size(path: String) = files[norm(path)]?.size?.toLong() ?: -1
     override fun setExecutable(path: String) { executables += norm(path) }
