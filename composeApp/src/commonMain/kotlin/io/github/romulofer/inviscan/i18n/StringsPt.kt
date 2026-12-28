@@ -539,6 +539,10 @@ object StringsPt : Strings {
         "Capturas de tela"
     override val scanArtifactsMissing: String =
         "Nenhum resultado salvo encontrado para este scan."
+    override val stageTimingsSection: String =
+        "Tempo por etapa"
+    override fun stageHostsAdded(count: Int): String =
+        "Subdomínios novos: ${count}"
     override val copyList: String =
         "Copiar"
     override val toolStatusInstalled: String =

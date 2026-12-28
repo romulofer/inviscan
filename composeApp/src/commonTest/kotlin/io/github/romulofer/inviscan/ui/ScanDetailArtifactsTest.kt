@@ -32,6 +32,16 @@ class ScanDetailArtifactsTest {
     }
 
     @Test
+    fun leOsTemposDasEtapasESobreviveSemEles() {
+        val fs = FakeFileSystem()
+        fs.mkdirs("/out")
+        assertTrue(loadScanArtifacts(fs, record("/out")).timings.isEmpty())
+        val time = "2025-01-01T00:00:00"
+        fs.writeText("/out/meta.json", """{"stages":[{"id":"crtsh","startedAt":"$time","finishedAt":"$time","hostsAdded":3}]}""")
+        assertEquals(listOf(3), loadScanArtifacts(fs, record("/out")).timings.map { it.hostsAdded })
+    }
+
+    @Test
     fun listsOnlyImagesFromGowitnessDir() {
         val fs = FakeFileSystem()
         fs.mkdirs("/out/gowitness")

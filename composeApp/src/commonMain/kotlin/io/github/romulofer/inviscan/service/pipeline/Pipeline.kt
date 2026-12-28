@@ -3,6 +3,9 @@ package io.github.romulofer.inviscan.service.pipeline
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.util.TimeSource
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.time.Duration
 
 /** Passo do scan. Passos que não são [Stage] sempre rodam (preparo, filtros, gravação). */
 fun interface Step {
@@ -20,8 +23,17 @@ interface Stage : Step {
     fun tools(ctx: ScanContext): Set<String> = setOfNotNull(id.tool)
 }
 
-/** Início e fim de uma etapa que terminou. */
-data class StageTiming(val id: ScanStage, val startedAt: LocalDateTime, val finishedAt: LocalDateTime)
+/** Início e fim de uma etapa que terminou, e quantos subdomínios novos ela trouxe. */
+data class StageTiming(
+    val id: ScanStage,
+    val startedAt: LocalDateTime,
+    val finishedAt: LocalDateTime,
+    val hostsAdded: Int = 0,
+) {
+    /** Nunca negativa: a hora é local e pode voltar durante a etapa (fim do horário de verão). */
+    val duration: Duration
+        get() = (finishedAt.toInstant(TimeZone.UTC) - startedAt.toInstant(TimeZone.UTC)).coerceAtLeast(Duration.ZERO)
+}
 
 /** Roda os passos em ordem, pulando as etapas que não estão em [ScanContext.stages]. */
 class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
@@ -39,8 +51,9 @@ class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
                 step.run(ctx)
             } else if (step.id in ctx.stages) {
                 val startedAt = time.now()
+                val hostsBefore = ctx.subdomains.size
                 step.run(ctx)
-                ctx.timings += StageTiming(step.id, startedAt, time.now())
+                ctx.timings += StageTiming(step.id, startedAt, time.now(), ctx.subdomains.size - hostsBefore)
             }
         }
     }

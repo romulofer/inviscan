@@ -37,9 +37,27 @@ dev.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": false,
@@ -100,10 +118,34 @@ http://dev.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh",
-    "httprobe"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": false,
@@ -172,12 +214,48 @@ http://admin.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh",
-    "ffuf",
-    "httprobe",
-    "gowitness"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "ffuf",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "gowitness",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": false,
@@ -231,7 +309,13 @@ admin.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "ffuf"
+    {
+      "id": "ffuf",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 2
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": false,
@@ -302,12 +386,48 @@ https://admin.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh",
-    "ffuf",
-    "httprobe",
-    "gowitness"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "ffuf",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "gowitness",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": true,
@@ -433,9 +553,27 @@ dev.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    }
   ],
   "skippedStages": [],
   "usedNativeProber": false,
@@ -527,11 +665,41 @@ http://dev.example.com
   "startedAt": "2026-01-02T03:04:05",
   "finishedAt": "2026-01-02T03:04:05",
   "stages": [
-    "subfinder",
-    "assetfinder",
-    "crtsh",
-    "httprobe",
-    "gowitness"
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "gowitness",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    }
   ],
   "skippedStages": [
     "ffuf"

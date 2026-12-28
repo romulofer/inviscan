@@ -143,7 +143,7 @@ class ScanService(
     private fun saveMeta(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) {
         try {
             val meta = buildScanMeta(
-                ctx.domain, ctx.preset.id, ctx.startedAt, finishedAt, ctx.stages, ctx.profile,
+                ctx.domain, ctx.preset.id, ctx.startedAt, finishedAt, ctx.timings, ctx.profile,
                 ctx.usesNativeProber, ctx.skipped.map { it.storedName },
             )
             fs.writeText(joinPath(scanDir, "meta.json"), prettyJson.encodeToString(JsonObject.serializer(), meta))

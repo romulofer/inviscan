@@ -24,10 +24,13 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.joinPath
+import io.github.romulofer.inviscan.service.pipeline.StageTiming
 import io.github.romulofer.inviscan.util.display
+import io.github.romulofer.inviscan.util.parseStageTimings
 
 /** Artefatos lidos do diretório de saída de um scan passado. */
 class ScanArtifacts(
@@ -35,6 +38,8 @@ class ScanArtifacts(
     val active: List<String>,
     val juicy: List<String>,
     val screenshots: List<String>,
+    /** Vazio em scans antigos, que não registravam os tempos. */
+    val timings: List<StageTiming> = emptyList(),
 ) {
     val isEmpty: Boolean get() = subdomains.isEmpty() && active.isEmpty() && juicy.isEmpty() && screenshots.isEmpty()
 }
@@ -66,6 +71,7 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
         active = lines("subdominios_unicos_ativos.txt").sorted(),
         juicy = lines("juicy_targets.txt").sorted(),
         screenshots = shots,
+        timings = runCatching { parseStageTimings(fs.readText(joinPath(dir, "meta.json"))) }.getOrDefault(emptyList()),
     )
 }
 
@@ -98,6 +104,7 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
                 )
             }
             if (artifacts != null) {
+                if (artifacts.timings.isNotEmpty()) StageTimingsSection(s, artifacts.timings)
                 if (artifacts.isEmpty) {
                     Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium)
                 } else {
@@ -109,6 +116,20 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StageTimingsSection(s: Strings, timings: List<StageTiming>) {
+    Text(s.stageTimingsSection, style = MaterialTheme.typography.titleSmall)
+    for (timing in timings) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stageLabel(s, timing.id), style = MaterialTheme.typography.bodyMedium)
+                if (timing.id.findsHosts) Text(s.stageHostsAdded(timing.hostsAdded), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(timing.duration.display(), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

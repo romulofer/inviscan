@@ -19,6 +19,9 @@ enum class ScanStage(val isActive: Boolean, val tool: String? = null) {
     val requires: Set<ScanStage>
         get() = if (this == Gowitness) setOf(Httprobe) else emptySet()
 
+    /** Descobre subdomínios; as demais só trabalham com os já descobertos. */
+    val findsHosts: Boolean get() = this != Httprobe && this != Gowitness
+
     /** Nome estável para persistência. */
     val storedName: String get() = name.lowercase()
 

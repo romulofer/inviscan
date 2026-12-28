@@ -2,13 +2,16 @@ package io.github.romulofer.inviscan.util
 
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.service.pipeline.StageTiming
 import kotlinx.datetime.LocalDateTime
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
@@ -23,7 +26,7 @@ fun buildScanMeta(
     presetId: String,
     startedAt: LocalDateTime,
     finishedAt: LocalDateTime,
-    stages: Set<ScanStage>,
+    stages: List<StageTiming>,
     profile: ProgramProfile? = null,
     usedProber: Boolean = false,
     skippedStages: List<String> = emptyList(),
@@ -32,7 +35,15 @@ fun buildScanMeta(
     put("preset", presetId)
     put("startedAt", startedAt.toString())
     put("finishedAt", finishedAt.toString())
-    putJsonArray("stages") { ScanStage.entries.filter { it in stages }.forEach { add(JsonPrimitive(it.storedName)) } }
+    putJsonArray("stages") {
+        for (stage in stages) add(buildJsonObject {
+            put("id", stage.id.storedName)
+            put("startedAt", stage.startedAt.toString())
+            put("finishedAt", stage.finishedAt.toString())
+            put("status", "done")
+            put("hostsAdded", stage.hostsAdded)
+        })
+    }
     putJsonArray("skippedStages") { skippedStages.forEach { add(JsonPrimitive(it)) } }
     put("usedNativeProber", usedProber)
     if (profile == null) {
@@ -57,6 +68,29 @@ fun buildScanMeta(
             })
         })
     }
+}
+
+/**
+ * Tempos das etapas gravados em [metaJson]. Ignora o que não reconhece: scans
+ * antigos têm só os nomes das etapas, e versões futuras podem ter outras.
+ */
+fun parseStageTimings(metaJson: String): List<StageTiming> {
+    val stages = try {
+        (Json.parseToJsonElement(metaJson) as? JsonObject)?.get("stages") as? JsonArray
+    } catch (_: SerializationException) {
+        null
+    }
+    return stages.orEmpty().mapNotNull { (it as? JsonObject)?.let(::parseStageTiming) }
+}
+
+private fun parseStageTiming(json: JsonObject): StageTiming? {
+    fun field(name: String) = (json[name] as? JsonPrimitive)?.contentOrNull
+    return StageTiming(
+        id = field("id")?.let(ScanStage::fromName) ?: return null,
+        startedAt = field("startedAt")?.let(LocalDateTime.Formats.ISO::parseOrNull) ?: return null,
+        finishedAt = field("finishedAt")?.let(LocalDateTime.Formats.ISO::parseOrNull) ?: return null,
+        hostsAdded = field("hostsAdded")?.toIntOrNull() ?: 0,
+    )
 }
 
 /** JSON legível, como o `JsonEncoder.withIndent('  ')` do app Flutter. */

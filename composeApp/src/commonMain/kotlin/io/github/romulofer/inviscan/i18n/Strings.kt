@@ -271,6 +271,8 @@ interface Strings {
     val scanDetailTitle: String
     val screenshotsSection: String
     val scanArtifactsMissing: String
+    val stageTimingsSection: String
+    fun stageHostsAdded(count: Int): String
     val copyList: String
     val toolStatusInstalled: String
     val toolStatusMissing: String

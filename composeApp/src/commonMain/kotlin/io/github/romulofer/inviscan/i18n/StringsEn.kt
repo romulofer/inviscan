@@ -539,6 +539,10 @@ object StringsEn : Strings {
         "Screenshots"
     override val scanArtifactsMissing: String =
         "No saved results found for this scan."
+    override val stageTimingsSection: String =
+        "Time per stage"
+    override fun stageHostsAdded(count: Int): String =
+        "New subdomains: ${count}"
     override val copyList: String =
         "Copy"
     override val toolStatusInstalled: String =

@@ -12,6 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
 
@@ -42,6 +44,25 @@ class PipelineTest {
             listOf(StageTiming(ScanStage.Subfinder, at(0), at(1)), StageTiming(ScanStage.Crtsh, at(2), at(3))),
             ctx.timings,
         )
+    }
+
+    @Test
+    fun registraQuantosSubdominiosNovosCadaEtapaTrouxe() = runTest {
+        val ctx = context(ScanPreset.Passive)
+        Pipeline(
+            listOf(
+                stage(ScanStage.Subfinder) { it.subdomains += listOf("a.example.com", "b.example.com") },
+                stage(ScanStage.Crtsh) { it.subdomains += listOf("b.example.com", "c.example.com") },
+            ),
+            time,
+        ).run(ctx)
+        assertEquals(listOf(2, 1), ctx.timings.map { it.hostsAdded })
+    }
+
+    @Test
+    fun duracaoNaoFicaNegativaQuandoORelogioVolta() {
+        assertEquals(5.seconds, StageTiming(ScanStage.Ffuf, at(10), at(15)).duration)
+        assertEquals(Duration.ZERO, StageTiming(ScanStage.Ffuf, at(15), at(10)).duration)
     }
 
     @Test

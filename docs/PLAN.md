@@ -49,7 +49,7 @@ Exit criteria: all existing tests pass; a scan writes `hosts.json`; coverage of 
 
 ## Phase 1: Value from data we already have
 
-1. **F7a timing (S).** Stage start and end in `meta.json`; shown in scan detail.
+1. **F7a timing (S). Done.** Stage start and end in `meta.json`; shown in scan detail.
 2. **F8 export (M).** `Exporter` with TXT, CSV, JSON, Markdown; export menu on the scan detail screen and on
    the results screen; golden-file tests. Scope import for HackerOne and Bugcrowd on top of `ScopeImport`, with a
    preview dialog in the profile editor.
