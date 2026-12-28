@@ -1,7 +1,7 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. Nothing here is implemented yet.
-The implementation order and sizing are in `PLAN.md`.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. Only the host record (2.1) is implemented.
+The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
 

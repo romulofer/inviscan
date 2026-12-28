@@ -9,13 +9,16 @@ import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.joinPath
+import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.HeaderTarget
+import io.github.romulofer.inviscan.util.RecordingSet
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.ToolExtras
+import io.github.romulofer.inviscan.util.buildHostRecords
 import io.github.romulofer.inviscan.util.buildScanMeta
 import io.github.romulofer.inviscan.util.ffufProfileArgs
 import io.github.romulofer.inviscan.util.folderStamp
@@ -76,6 +79,8 @@ class ScanService(
     private val history: ScanHistoryRepository,
     private val time: TimeSource = TimeSource.System,
 ) {
+    private val hostStore = HostStore(fs)
+
     suspend fun scanDomainWithProgress(
         domain: String,
         strings: Strings,
@@ -154,20 +159,24 @@ class ScanService(
         fun extrasFor(args: List<String>) =
             ToolExtras(args, if (profile == null) emptyList() else secretValues(profile.headers))
 
+        // Hosts vistos por cada etapa, inclusive os que outra já tinha achado.
+        val sources = mutableMapOf<String, Set<String>>()
+        fun recorderFor(stage: ScanStage) = RecordingSet(allSubdomains).also { sources[stage.storedName] = it.seen }
+
         if (ScanStage.Subfinder in stages) {
             val count = runners.subfinder(
-                baseDomain, allSubdomains, strings,
+                baseDomain, recorderFor(ScanStage.Subfinder), strings,
                 if (profile == null) ToolExtras.None else extrasFor(subfinderProfileArgs(profile)), onLog,
             )
             onLog(strings.logSubfinderFound(count))
         }
 
         if (ScanStage.Assetfinder in stages) {
-            val count = runners.assetfinder(baseDomain, allSubdomains, strings, onLog)
+            val count = runners.assetfinder(baseDomain, recorderFor(ScanStage.Assetfinder), strings, onLog)
             onLog(strings.logAssetfinderFound(count))
         }
 
-        if (ScanStage.Crtsh in stages) runners.crtsh(baseDomain, allSubdomains, strings, onLog)
+        if (ScanStage.Crtsh in stages) runners.crtsh(baseDomain, recorderFor(ScanStage.Crtsh), strings, onLog)
 
         if (ScanStage.Ffuf in stages) {
             val found = runners.ffuf(
@@ -175,6 +184,7 @@ class ScanService(
                 if (profile == null) ToolExtras.None else extrasFor(ffufProfileArgs(profile)), onLog,
             )
             allSubdomains += found
+            sources[ScanStage.Ffuf.storedName] = found
             onLog(strings.logFfufAdded(found.size))
         }
 
@@ -241,6 +251,15 @@ class ScanService(
             }
         }
 
+        val hosts = buildHostRecords(allSubdomains, outOfScope, activeList, juicyTargets, probeResults, sources, startedAt)
+        try {
+            hostStore.save(scanDir, hosts)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Sem hosts.json, a leitura reconstrói a tabela dos arquivos de texto.
+        }
+
         val ranGowitness = ScanStage.Gowitness in stages && activeList.isNotEmpty()
         if (ranGowitness) {
             runners.gowitness(
@@ -286,6 +305,10 @@ class ScanService(
                     status = "success",
                     outputDir = scanDir,
                     preset = preset.id,
+                    hostCount = hosts.size,
+                    activeCount = hosts.count { it.isActive },
+                    findingCount = hosts.sumOf { it.findings.size },
+                    schemaVersion = ScanRecord.CURRENT_SCHEMA,
                 ),
             )
             onLog(strings.logHistoryUpdated)

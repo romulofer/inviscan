@@ -30,7 +30,7 @@ tagged, shippable build; phases can be reordered only where the dependency table
 
 Goal: change the shape of the code, not behavior. The existing 20+ test files must pass unchanged.
 
-1. **Host record and storage (M).** `HostRecord`, `DnsInfo`, `Finding` in `model/`; `HostStore` reads and writes
+1. **Host record and storage (M). Done.** `HostRecord`, `DnsInfo`, `Finding` in `model/`; `HostStore` reads and writes
    `hosts.json` and rebuilds it from the text files when absent. Extend `ScanRecord` with defaulted fields.
    Tests: round trip, old-record loading, rebuild from text files.
 2. **Stage pipeline (L).** `Stage`, `ScanContext`, and a `Pipeline` that runs ordered stages. Wrap the six

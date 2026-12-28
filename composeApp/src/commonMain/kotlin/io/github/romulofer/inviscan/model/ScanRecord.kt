@@ -18,8 +18,16 @@ data class ScanRecord(
      * `custom`). Nulo em registros anteriores aos presets.
      */
     val preset: String? = null,
+    /** Contagens da tabela de hosts. Nulas em registros anteriores ao `hosts.json`. */
+    val hostCount: Int? = null,
+    val activeCount: Int? = null,
+    val findingCount: Int? = null,
+    /** 1: só arquivos de texto; 2: a pasta do scan tem `hosts.json`. */
+    val schemaVersion: Int = 1,
 ) {
     companion object {
+        const val CURRENT_SCHEMA = 2
+
         private val json = Json { ignoreUnknownKeys = true; explicitNulls = true }
 
         fun listFromJson(text: String): List<ScanRecord> =

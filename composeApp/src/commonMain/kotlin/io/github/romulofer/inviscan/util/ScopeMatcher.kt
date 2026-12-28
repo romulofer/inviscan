@@ -142,15 +142,13 @@ class ScopeMatcher(include: Iterable<String> = emptyList(), exclude: Iterable<St
 
     /** Hosts de [hosts] dentro do escopo, preservando a ordem. */
     fun filterInScope(hosts: Iterable<String>): List<String> = hosts.filter(::isInScope)
+}
 
-    private companion object {
-        /** Extrai o host de uma URL ou `host:porta`. */
-        fun hostOf(input: String): String {
-            var s = input.trim().lowercase()
-            s = s.replace(schemePrefix, "")
-            s = s.substringBefore('/').substringBefore('?').substringBefore('#')
-            if (':' in s) s = s.substring(0, s.lastIndexOf(':'))
-            return s
-        }
-    }
+/** Extrai o host de uma URL ou `host:porta`. */
+internal fun hostOf(input: String): String {
+    var s = input.trim().lowercase()
+    s = s.replace(schemePrefix, "")
+    s = s.substringBefore('/').substringBefore('?').substringBefore('#')
+    if (':' in s) s = s.substring(0, s.lastIndexOf(':'))
+    return s
 }
