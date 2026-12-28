@@ -5,6 +5,7 @@ import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HostTags
 import io.github.romulofer.inviscan.model.NetworkInfo
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import kotlinx.datetime.LocalDateTime
@@ -63,6 +64,7 @@ fun buildHostRecords(
     hosts += probesByHost.keys
     hosts -= ""
 
+    // O que só o ffuf achou acabou de responder por HTTP: sem DNS, é um site achado pelo cabeçalho Host, não um nome abandonado.
     return hosts.map { host ->
         HostRecord(
             host = host,
@@ -76,6 +78,7 @@ fun buildHostRecords(
             tags = listOfNotNull(
                 HostTags.JUICY.takeIf { host in juicyHosts },
                 HostTags.WILDCARD.takeIf { dns[host]?.wildcard == true },
+                HostTags.GHOST.takeIf { dns[host]?.resolves == false && sourcesByHost[host].orEmpty().any { it != ScanStage.Ffuf.storedName } },
             ),
             firstSeen = seenAt,
             lastSeen = seenAt,

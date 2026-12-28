@@ -175,7 +175,7 @@ class ScanServiceTest {
         runners.dns = FakeDnsResolver(mapOf("x.other.com" to DnsInfo(false)), otherwise = DnsInfo(true, listOf("192.0.2.9")))
         scan(ScanPreset.Passive)
         val tags = HostStore(fs).load(dir).associate { it.host to it.tags }
-        assertEquals(mapOf("a.example.com" to listOf("wildcard"), "dev.example.com" to listOf("juicy", "wildcard"), "x.other.com" to emptyList()), tags)
+        assertEquals(mapOf("a.example.com" to listOf("wildcard"), "dev.example.com" to listOf("juicy", "wildcard"), "x.other.com" to listOf("ghost")), tags)
     }
 
     @Test

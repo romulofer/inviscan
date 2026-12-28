@@ -10,7 +10,7 @@ import kotlinx.serialization.Serializable
 data class HostRecord(
     /** Nome normalizado: minúsculo, sem esquema, porta ou caminho. */
     val host: String,
-    /** Etapas ou fontes que encontraram o host (`subfinder`, `crtsh`...). Vazio em scans reconstruídos dos `.txt`. */
+    /** Etapas ou fontes que encontraram o host (`subfinder`, `crtsh`...), ou só [HISTORY]. Vazio em scans reconstruídos dos `.txt`. */
     val sources: List<String> = emptyList(),
     /** Resultado do escopo no momento do scan. */
     val inScope: Boolean = true,
@@ -26,9 +26,17 @@ data class HostRecord(
     /** Rótulos livres; ver [HostTags]. */
     val tags: List<String> = emptyList(),
     val firstSeen: LocalDateTime? = null,
+    /** Último scan em que uma fonte achou o host ou ele resolvia. */
     val lastSeen: LocalDateTime? = null,
+    /** Último scan anterior em que o nome resolvia. Nulo se ele resolve agora ou se nenhum scan guardado o viu resolver. */
+    val lastResolved: LocalDateTime? = null,
 ) {
     val isActive: Boolean get() = activeUrls.isNotEmpty()
+
+    companion object {
+        /** Fonte dos hosts que só scans anteriores conheciam. */
+        const val HISTORY = "history"
+    }
 }
 
 object HostTags {
@@ -36,6 +44,9 @@ object HostTags {
 
     /** Ver [DnsInfo.wildcard]. */
     const val WILDCARD = "wildcard"
+
+    /** Uma fonte conhece o nome, mas ele não existe mais no DNS ou não tem endereço. */
+    const val GHOST = "ghost"
 }
 
 @Serializable

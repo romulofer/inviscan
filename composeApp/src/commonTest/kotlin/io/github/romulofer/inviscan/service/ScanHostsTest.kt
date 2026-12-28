@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
@@ -9,6 +10,7 @@ import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScopeRules
+import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
@@ -31,7 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Etapas com sobreposição: o mesmo host aparece em mais de uma fonte. */
-private class OverlappingRunners : StageRunners {
+private class OverlappingRunners(private val dns: () -> FakeDnsResolver) : StageRunners {
     private fun MutableSet<String>.addCounting(vararg hosts: String): Int {
         val before = size
         hosts.forEach { add(it) }
@@ -52,7 +54,7 @@ private class OverlappingRunners : StageRunners {
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         setOf("dev.example.com", "new.example.com")
 
-    override suspend fun newDnsResolver() = FakeDnsResolver()
+    override suspend fun newDnsResolver() = dns()
     override val asnLookupEnabled = false
 
     override suspend fun httprobe(
@@ -86,8 +88,9 @@ class ScanHostsTest {
     private val env = FakeEnv()
     private val history = ScanHistoryRepository(env, fs)
     private val at = LocalDateTime(2026, 1, 2, 3, 4, 5)
+    private var dns = FakeDnsResolver()
     private val service = ScanService(
-        env, fs, OverlappingRunners(), ToolInstaller(env, fs, OfflinePlatform, Binaries(env, fs)), history, TimeSource { at },
+        env, fs, OverlappingRunners { dns }, ToolInstaller(env, fs, OfflinePlatform, Binaries(env, fs)), history, TimeSource { at },
         prefersHttprobe = { true },
     )
     private val logs = mutableListOf<String>()
@@ -153,5 +156,95 @@ class ScanHostsTest {
         assertEquals(second, hosts.getValue("dev.example.com").firstSeen)
         assertEquals(at, hosts.getValue("new.example.com").firstSeen)
         assertEquals(at, hosts.getValue("a.example.com").lastSeen)
+    }
+
+    private suspend fun earlier(id: String, time: LocalDateTime, vararg hosts: HostRecord) {
+        HostStore(fs).save("/old/$id", hosts.map { it.copy(firstSeen = time, lastSeen = time) })
+        history.append(ScanRecord(id, "example.com", time, outputDir = "/old/$id"))
+    }
+
+    private val january = LocalDateTime(2025, 1, 1, 0, 0)
+    private val june = LocalDateTime(2025, 6, 1, 0, 0)
+
+    @Test
+    fun hostDeScanAnteriorQueNaoResolveMaisViraFantasma() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("crtsh"), dns = DnsInfo(true, listOf("192.0.2.1"))))
+        earlier("2", june, HostRecord("shop.example.com", listOf("crtsh"), dns = DnsInfo(false)))
+        dns = FakeDnsResolver(otherwise = DnsInfo(false, nxdomain = true))
+
+        val hosts = hostsAfter(ScanPreset.Passive)
+        val old = hosts.getValue("shop.example.com")
+        assertEquals(listOf("ghost"), old.tags)
+        assertEquals(listOf("history"), old.sources)
+        assertEquals(january, old.firstSeen)
+        assertEquals(june, old.lastSeen)
+        assertEquals(january, old.lastResolved)
+        // Achado por uma fonte neste scan, sem histórico: também é fantasma.
+        val current = hosts.getValue("a.example.com")
+        assertEquals(listOf("ghost"), current.tags)
+        assertEquals(null, current.lastResolved)
+        assertEquals(at, current.lastSeen)
+        assertTrue(StringsPt.logDnsForgotten(0, 1) in logs, logs.toString())
+    }
+
+    @Test
+    fun fantasmaContinuaNosScansSeguintesComAMesmaData() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("crtsh"), dns = DnsInfo(true)))
+        earlier("2", june, HostRecord("shop.example.com", listOf("history"), dns = DnsInfo(false), lastResolved = january))
+        history.removeById("1")
+        dns = FakeDnsResolver(otherwise = DnsInfo(false))
+        assertEquals(january, hostsAfter(ScanPreset.Passive).getValue("shop.example.com").lastResolved)
+    }
+
+    @Test
+    fun hostDeScanAnteriorQueAindaResolveVoltaAoResultado() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("crtsh")), HostRecord("evil.org"), HostRecord("-x y.example.com"))
+        dns = FakeDnsResolver(mapOf("shop.example.com" to DnsInfo(true, listOf("192.0.2.1"))), otherwise = DnsInfo(false))
+        val hosts = hostsAfter(ScanPreset.Passive)
+        val old = hosts.getValue("shop.example.com")
+        assertEquals(emptyList(), old.tags)
+        assertEquals(at, old.lastSeen)
+        assertEquals(null, old.lastResolved)
+        // Nomes de outro domínio ou inválidos num arquivo editado não são consultados.
+        assertEquals(setOf("a.example.com", "x.other.com", "dev.example.com", "shop.example.com"), hosts.keys)
+        assertTrue(dns.queried.none { it == "evil.org" || ' ' in it })
+    }
+
+    @Test
+    fun hostDeScanAnteriorSemRespostaOuNoCuringaNaoVolta() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("crtsh")))
+        assertFalse("shop.example.com" in hostsAfter(ScanPreset.Passive))
+
+        dns = FakeDnsResolver(otherwise = DnsInfo(true, listOf("192.0.2.9")))
+        assertFalse("shop.example.com" in hostsAfter(ScanPreset.Passive))
+    }
+
+    @Test
+    fun semEtapaDeDnsNaoHaFantasmasNemHostsAntigos() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("crtsh"), dns = DnsInfo(true)))
+        dns = FakeDnsResolver(otherwise = DnsInfo(false))
+        val hosts = hostsAfter(ScanPreset.custom(setOf(ScanStage.Subfinder)))
+        assertEquals(setOf("a.example.com", "x.other.com"), hosts.keys)
+        assertTrue(hosts.values.all { it.tags.isEmpty() })
+    }
+
+    @Test
+    fun hostQueSoOFfufAchouNaoEFantasma() = runTest {
+        dns = FakeDnsResolver(otherwise = DnsInfo(false))
+        val hosts = hostsAfter(ScanPreset.Complete)
+        assertEquals(emptyList(), hosts.getValue("new.example.com").tags)
+        assertTrue("ghost" in hosts.getValue("dev.example.com").tags)
+    }
+
+    @Test
+    fun fantasmaComCnameDeServicoConhecidoViraAchado() = runTest {
+        earlier("1", january, HostRecord("shop.example.com", listOf("wayback"), dns = DnsInfo(true)))
+        dns = FakeDnsResolver(
+            mapOf("shop.example.com" to DnsInfo(false, cname = listOf("app-old.azurewebsites.net"), nxdomain = true)),
+            otherwise = DnsInfo(false),
+        )
+        val old = hostsAfter(ScanPreset.Passive).getValue("shop.example.com")
+        assertEquals(listOf("ghost"), old.tags)
+        assertEquals(Severity.High, old.findings.single().severity)
     }
 }

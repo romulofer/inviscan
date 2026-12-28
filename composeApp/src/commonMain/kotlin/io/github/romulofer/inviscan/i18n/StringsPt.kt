@@ -559,6 +559,8 @@ object StringsPt : Strings {
         "[*] DNS: ${done} de ${total} nomes."
     override fun logDnsDone(resolved: Int, unresolved: Int, unanswered: Int): String =
         "[+] DNS: ${resolved} resolvem, ${unresolved} não resolvem, ${unanswered} sem resposta confiável."
+    override fun logDnsForgotten(resolved: Int, unresolved: Int): String =
+        "[+] Nomes que só scans anteriores conheciam: $resolved ainda resolvem, $unresolved não resolvem mais."
     override fun logDnsWildcard(zone: String, answers: String): String =
         "[!] Curinga em *.${zone}: qualquer nome responde ${answers}."
     override fun logDnsWildcardUnknown(domain: String): String =
@@ -845,6 +847,8 @@ object StringsPt : Strings {
         "Verificação de ativos: era pelo httprobe, agora é nativa"
     override val hostDnsUnresolved: String =
         "O nome não resolve no DNS"
+    override val hostLastResolvedLabel: String =
+        "Resolvia até o scan de"
     override val hostTlsInvalid: String =
         "Certificado inválido"
     override val hostRedirectBlocked: String =

@@ -1,11 +1,11 @@
 package io.github.romulofer.inviscan.service.pipeline
 
+import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.HostStore
-import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.buildHostRecords
@@ -13,9 +13,6 @@ import io.github.romulofer.inviscan.util.folderStamp
 import io.github.romulofer.inviscan.util.identifyJuicyTargets
 import io.github.romulofer.inviscan.util.prettyJson
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.builtins.ListSerializer
 
 /** Cria a pasta do scan (`Documentos/inviscan/<timestamp>/`) e grava as listas, o probe e a tabela de hosts. */
@@ -23,7 +20,6 @@ class SaveResultsStep(
     private val env: PlatformEnv,
     private val fs: FileSystem,
     private val time: TimeSource,
-    private val history: ScanHistoryRepository,
 ) : Step {
     private val hostStore = HostStore(fs)
 
@@ -35,9 +31,8 @@ class SaveResultsStep(
         saveLists(ctx, scanDir)
         saveJuicyTargets(ctx, scanDir)
 
-        val earlier = firstSeenBefore(ctx.domain)
         ctx.hosts = buildHostRecords(ctx.subdomains, ctx.outOfScope, ctx.active, ctx.juicy, ctx.probes, ctx.sources, ctx.startedAt, ctx.dns, ctx.networks, ctx.findings)
-            .map { it.copy(firstSeen = earlier[it.host] ?: it.firstSeen) }
+            .map { withPast(it, ctx.past[it.host]) }
         try {
             hostStore.save(scanDir, ctx.hosts)
         } catch (e: CancellationException) {
@@ -47,26 +42,15 @@ class SaveResultsStep(
         }
     }
 
-    /** Quando cada host apareceu pela primeira vez nos scans de [domain] que estão no histórico. */
-    private suspend fun firstSeenBefore(domain: String): Map<String, LocalDateTime> {
-        val seen = hashMapOf<String, LocalDateTime>()
-        try {
-            for (record in history.getAll()) {
-                currentCoroutineContext().ensureActive()
-                val dir = record.outputDir
-                if (record.domain != domain || dir.isNullOrBlank()) continue
-                for (host in hostStore.load(dir, record.startedAt)) {
-                    val time = host.firstSeen ?: continue
-                    val known = seen[host.host]
-                    if (known == null || time < known) seen[host.host] = time
-                }
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // Histórico ilegível não pode impedir que o scan seja gravado.
-        }
-        return seen
+    /** Junta a [host] as datas que só os scans anteriores conhecem. */
+    private fun withPast(host: HostRecord, past: PastHost?): HostRecord {
+        if (past == null) return host
+        val resolves = host.dns?.resolves == true || host.isActive
+        return host.copy(
+            firstSeen = past.firstSeen ?: host.firstSeen,
+            lastSeen = past.lastSeen.takeIf { !resolves && host.sources == listOf(HostRecord.HISTORY) } ?: host.lastSeen,
+            lastResolved = past.lastResolved.takeUnless { resolves },
+        )
     }
 
     private fun createScanDir(ctx: ScanContext): String {

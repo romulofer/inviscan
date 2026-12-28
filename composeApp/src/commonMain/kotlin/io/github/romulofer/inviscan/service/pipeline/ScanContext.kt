@@ -67,6 +67,9 @@ class ScanContext(
     /** Hosts vistos por cada etapa, inclusive os que outra já tinha achado. */
     val sources = mutableMapOf<String, Set<String>>()
 
+    /** Hosts dos scans anteriores deste domínio, por nome. Preenchido por [HistoryStep]. */
+    var past: Map<String, PastHost> = emptyMap()
+
     /** Respostas de [DnsStage], por nome normalizado. Sem a etapa ou sem resposta confiável, o host não está aqui. */
     var dns: Map<String, DnsInfo> = emptyMap()
 

@@ -82,7 +82,7 @@ Exit criteria: a scan of a wildcard test zone produces no false positives; enric
    optionally ffuf); log of productive patterns.
 3. **F3 takeover (M). Done.** Fingerprint resource file and loader, CNAME and HTTP checks, finding severity rules,
    a Findings tab in scan detail.
-4. **U2 ghosts (S).** Tagging rule over host table plus history (`lastSeen`); ghosts with provider CNAMEs go to F3.
+4. **U2 ghosts (S). Done.** Tagging rule over host table plus history (`lastSeen`); ghosts with provider CNAMEs go to F3.
 
 Exit criteria: fixtures for each source parse; takeover fixtures for five providers; ghost tag appears for a
 host seen in an earlier scan that no longer resolves.

@@ -43,7 +43,8 @@ compatibility):
 | `probe` | Existing `ProbeResult` fields, plus `tech` and `tls` details (see F4). |
 | `findings` | List of `Finding` (takeover, nuclei, exposure), each with severity, evidence and source. |
 | `tags` | Free labels (`juicy`, `ghost`, `wildcard`, `new`). |
-| `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. `firstSeen` is the earliest one among the scans of the same domain still in the history. |
+| `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. `firstSeen` is the earliest one among the scans of the same domain still in the history. `lastSeen` stops advancing for a host that only earlier scans knew and no longer resolves. |
+| `lastResolved` | Last earlier scan in which the name resolved. Empty while it resolves (see U2). |
 
 `ScanRecord` gains optional `hostCount`, `activeCount`, `findingCount`, `schemaVersion`. All new fields are
 nullable or defaulted so old history files still load (`ignoreUnknownKeys` is already on).
@@ -197,7 +198,7 @@ come in Phase 5.
   inside the DNS stage, so it needs that stage.
 - **Liveness tool:** the native prober by default, httprobe selectable in Settings. A profile with headers or a rate limit
   always uses the native prober. "Repeat this scan" warns when the tool differs from the original scan.
-- **UI:** columns in the results list, and a host detail sheet. The CSV export has `networks` and `cert_*` columns at the end.
+- **UI:** columns in the results list, and a host detail sheet. The CSV export has `networks` and `cert_*` columns after the note.
 - **Acceptance:** fixtures for headers and bodies produce the expected `tech`; certificate fields round-trip
   through `hosts.json`.
 
@@ -314,6 +315,14 @@ come in Phase 5.
   returns NXDOMAIN or no address. Ghosts with a CNAME to a known provider are handed to F3.
 - **Output:** tag `ghost`, with the source and the last time it resolved.
 - **Needs:** F5 and F2 (Wayback). Uses `lastSeen` from earlier scans.
+- **As built:** no stage of its own; it runs whenever the DNS stage does. That stage also resolves the names that only
+  earlier scans of the same domain knew, and brings back the ones with a reliable answer, with `history` as their only
+  source. A name that answers like a wildcard is not brought back. Names that still resolve go on to the liveness check,
+  within the scope.
+- **Tag rule:** `dns.resolves = false` and a source other than ffuf. What only ffuf found has just answered over HTTP.
+- **Dates:** `lastResolved` is the last earlier scan in which the name resolved or was active, so it is empty for a
+  name no stored scan saw resolving. Deleting a scan from the history also forgets what only it knew.
+- **UI:** the tag filter, and the date in the host detail. The CSV export has `last_resolved` as its last column.
 - **Acceptance:** fixtures with a historical host and a failing resolution produce the tag.
 
 ### U3. Environment fingerprint

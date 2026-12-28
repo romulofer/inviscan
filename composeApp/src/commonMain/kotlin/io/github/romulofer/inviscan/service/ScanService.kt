@@ -20,6 +20,7 @@ import io.github.romulofer.inviscan.service.pipeline.DanglingCnameStep
 import io.github.romulofer.inviscan.service.pipeline.DnsStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
 import io.github.romulofer.inviscan.service.pipeline.FfufStage
+import io.github.romulofer.inviscan.service.pipeline.HistoryStep
 import io.github.romulofer.inviscan.service.pipeline.InstallToolsStep
 import io.github.romulofer.inviscan.service.pipeline.LivenessStage
 import io.github.romulofer.inviscan.service.pipeline.Pipeline
@@ -138,7 +139,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), SaveResultsStep(env, fs, time, history), screenshots),
+                listOf(HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), SaveResultsStep(env, fs, time), screenshots),
             time,
         )
     }

@@ -90,7 +90,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "a420ad82f462873547f13bf756fba018425fb4172794688e1df9d73c3179b773"
+            "sha256": "4ec2f784934501f9eaa230ce968044bc958531f67aad72f7b974147c528b3882"
         },
         {
             "path": "juicy_targets.txt",
@@ -112,7 +112,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 Dev.example.com
 dev.example.com
@@ -273,7 +273,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "d395774f97d44deb1154afabbc4f561942e66937055e43623413d06246d4bd8f"
+            "sha256": "8f403726b32779f5d1306839ebd12154ec5ed2902deb670c1c8520f89ba273de"
         },
         {
             "path": "juicy_targets.txt",
@@ -299,7 +299,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -537,7 +537,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "1611a8d5f526f42e674eb325937e79a725ee8d79cf85a0fce6ee8cc833fc0408"
+            "sha256": "ada2d1b9b9058cb2d4614670fd91c795168f9c30fba9a0ee5ee407071ab01ae3"
         },
         {
             "path": "juicy_targets.txt",
@@ -563,7 +563,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -802,7 +802,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "53f34978fa94beb57188dce91b12e15644e06ce5a3858e2b4197816fb8997e3b"
+            "sha256": "59cc4d60e86be296e61e7eb882181cfb024aa350aeca0a997be637ff90d21fac"
         },
         {
             "path": "juicy_targets.txt",
@@ -824,7 +824,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://dev.example.com
 http://dev.example.com
@@ -1058,7 +1058,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "0e2164a6bab2a075a0b13039a8dc7494e395f4f89679ef1605bbfe62a68cbd2b"
+            "sha256": "d557919881b146962069c4948097f14746e409aa0d39e55c0d8a3af88bd419d1"
         },
         {
             "path": "juicy_targets.txt",
@@ -1086,7 +1086,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -1342,7 +1342,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "d33a7db87a69a5904b7091036799c074f36e8c97542c40a3f303401039e65490"
+            "sha256": "caf4f6ecfc68df452b558cb43113f8bbe3126a0a123396944fdc6486cdb92efc"
         },
         {
             "path": "juicy_targets.txt",
@@ -1364,7 +1364,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","certspotter","wayback"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"certspotter.example.com","sources":["certspotter"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"wayback.example.com","sources":["wayback"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","certspotter","wayback"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"certspotter.example.com","sources":["certspotter"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"wayback.example.com","sources":["wayback"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 Dev.example.com
 dev.example.com
@@ -1816,7 +1816,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "0e2164a6bab2a075a0b13039a8dc7494e395f4f89679ef1605bbfe62a68cbd2b"
+            "sha256": "d557919881b146962069c4948097f14746e409aa0d39e55c0d8a3af88bd419d1"
         },
         {
             "path": "juicy_targets.txt",
@@ -1844,7 +1844,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -2112,7 +2112,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "825fef8de019abe1277acd1d4fae0d30c9585082a9d4957a7f7935655054abdf"
+            "sha256": "f3f52928ea80342f08abbe5ffb1c032224d65682fd70b4cf90773028496fe0eb"
         },
         {
             "path": "juicy_targets.txt",
@@ -2136,7 +2136,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 Dev.example.com
 dev.example.com
@@ -2369,7 +2369,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "e6a0439350cf28d0861f3a869c568d24c7257aa7ccbdb9ba891cb23aa87e2569"
+            "sha256": "3caf92f9e4a79f8a25ba2c7fa1db6233d0e9cf07c81bea95efbeb1cd9f62e75e"
         },
         {
             "path": "juicy_targets.txt",
@@ -2399,7 +2399,7 @@ a.example.com
 x.other.com
 b.example.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com

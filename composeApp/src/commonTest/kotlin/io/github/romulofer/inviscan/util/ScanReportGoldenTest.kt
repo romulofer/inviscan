@@ -81,7 +81,7 @@ class ScanReportGoldenTest {
     fun csv() {
         check("scan.csv", ExportFormat.Csv)
         val rows = parseCsv(full.export(ExportFormat.Csv, StringsPt))
-        assertEquals(listOf(18), rows.map { it.size }.distinct())
+        assertEquals(listOf(19), rows.map { it.size }.distinct())
         assertEquals(5, rows.size)
     }
 

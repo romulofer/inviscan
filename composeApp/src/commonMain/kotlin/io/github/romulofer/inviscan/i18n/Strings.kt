@@ -284,6 +284,7 @@ interface Strings {
     fun logDnsStarting(count: Int): String
     fun logDnsProgress(done: Int, total: Int): String
     fun logDnsDone(resolved: Int, unresolved: Int, unanswered: Int): String
+    fun logDnsForgotten(resolved: Int, unresolved: Int): String
     fun logDnsWildcard(zone: String, answers: String): String
     fun logDnsWildcardUnknown(domain: String): String
     fun logDnsWildcardHosts(count: Int): String
@@ -412,6 +413,7 @@ interface Strings {
     val findingsHelp: String
     val hostFirstSeenLabel: String
     val hostDnsUnresolved: String
+    val hostLastResolvedLabel: String
     val livenessSectionTitle: String
     val livenessSectionHelper: String
     val livenessNative: String
