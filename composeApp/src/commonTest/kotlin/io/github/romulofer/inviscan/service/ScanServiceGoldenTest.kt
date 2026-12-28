@@ -1,0 +1,156 @@
+package io.github.romulofer.inviscan.service
+
+import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.ProgramProfile
+import io.github.romulofer.inviscan.model.RateLimit
+import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.ScopeRules
+import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.ScanHistoryRepository
+import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.support.FakeEnv
+import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.util.ArchiveType
+import io.github.romulofer.inviscan.util.Binaries
+import io.github.romulofer.inviscan.util.ScopeMatcher
+import io.github.romulofer.inviscan.util.TimeSource
+import io.github.romulofer.inviscan.util.ToolExtras
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Registra cada chamada com seus argumentos, na mesma lista dos logs, para fixar também a ordem. */
+private class TracingRunners(private val events: MutableList<String>) : StageRunners {
+    private fun MutableSet<String>.addCounting(vararg hosts: String): Int {
+        val before = size
+        hosts.forEach { add(it) }
+        return size - before
+    }
+
+    override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
+        events += "RUN subfinder $domain $extras"
+        return accumulator.addCounting("a.example.com", "Dev.example.com", "x.other.com")
+    }
+
+    override suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
+        events += "RUN assetfinder $domain"
+        return accumulator.addCounting("a.example.com", "b.example.com")
+    }
+
+    override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
+        events += "RUN crtsh $domain"
+        onLog("crtsh interno")
+        return accumulator.addCounting("dev.example.com")
+    }
+
+    override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> {
+        events += "RUN ffuf $domain $extras"
+        return setOf("b.example.com", "admin.example.com")
+    }
+
+    override suspend fun httprobe(
+        subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
+        onStart: () -> Unit, onProgress: (Int, Int) -> Unit, onEnd: () -> Unit,
+    ): Set<String> {
+        events += "RUN httprobe $subdomains c=$concurrency"
+        onStart(); onProgress(1, subdomains.size); onEnd()
+        return subdomains.filter { "admin" in it || "dev" in it }.flatMap { listOf("https://$it", "http://$it") }.toSet()
+    }
+
+    override suspend fun prober(
+        hosts: Collection<String>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?,
+        concurrency: Int, requestsPerSecond: Int?, onProgress: (Int, Int) -> Unit,
+    ): List<ProbeResult> {
+        events += "RUN prober $hosts headers=${headers.map { it.name }} ua=$userAgent scope=${scope != null} c=$concurrency rps=$requestsPerSecond"
+        onProgress(1, hosts.size * 2)
+        return hosts.map { ProbeResult(it, "https://$it", 200, "https://$it/", title = "T") }
+    }
+
+    override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) {
+        events += "RUN gowitness $activeSubdomains $scanDirectory $extras"
+    }
+}
+
+private object UnreachablePlatform : ToolPlatform {
+    override fun sha256Hex(bytes: ByteArray) = ""
+    override fun extract(type: ArchiveType, bytes: ByteArray, wanted: String?) = bytes
+    override suspend fun download(url: String, maxBytes: Long, timeoutMs: Long, onProgress: (Long, Long) -> Unit): ByteArray =
+        throw java.io.IOException("sem rede")
+}
+
+/**
+ * Fixa a saída inteira do scan (ordem dos logs, chamadas às etapas, callbacks e
+ * conteúdo dos arquivos). Mudança intencional: rode com `UPDATE_GOLDEN=1` e
+ * revise o diff de `golden/scan_service.txt`.
+ */
+class ScanServiceGoldenTest {
+    private val fullProfile = ProgramProfile(
+        id = "p", name = "Prog",
+        headers = listOf(
+            HttpHeader("X-Bug-Bounty", "me"),
+            HttpHeader("Authorization", "segredo", sensitive = true),
+            HttpHeader("X-Token", "", sensitive = true),
+        ),
+        userAgent = "UA/1",
+        applyHeadersToScreenshots = true,
+        rateLimit = RateLimit(requestsPerSecond = 5, concurrency = 3),
+        scope = ScopeRules(include = listOf("*.example.com", "example.com")),
+    )
+
+    private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null): String {
+        val fs = FakeFileSystem()
+        val env = FakeEnv()
+        val events = mutableListOf<String>()
+        val service = ScanService(
+            env, fs, TracingRunners(events), ToolInstaller(env, fs, UnreachablePlatform, Binaries(env, fs)),
+            ScanHistoryRepository(env, fs), TimeSource { LocalDateTime(2026, 1, 2, 3, 4, 5) },
+        )
+        val outcome = service.scanDomainWithProgress(
+            "https://Example.com/x", StringsPt, preset, profile,
+            onLog = { events += "LOG $it" },
+            onHttprobeStart = { events += "PROBE start" },
+            onHttprobeProgress = { c, t -> events += "PROBE $c/$t" },
+            onHttprobeEnd = { events += "PROBE end" },
+        )
+        return buildString {
+            appendLine("######## $name")
+            events.forEach(::appendLine)
+            appendLine("OUTCOME $outcome")
+            for (path in fs.files.keys.sorted()) {
+                appendLine("==== $path")
+                // O id do histórico é aleatório.
+                appendLine(fs.readText(path).replace(Regex("\"id\":\"[^\"]*\""), "\"id\":\"ID\""))
+            }
+        }
+    }
+
+    @Test
+    fun saidaDoScanNaoMuda() = runTest {
+        val actual = listOf(
+            trace("passivo", ScanPreset.Passive),
+            trace("discreto", ScanPreset.Discreet),
+            trace("completo", ScanPreset.Complete),
+            trace("so ffuf", ScanPreset.custom(setOf(ScanStage.Ffuf))),
+            trace("completo com perfil", ScanPreset.Complete, fullProfile),
+            trace("passivo com perfil", ScanPreset.Passive, fullProfile),
+            trace(
+                "perfil so com concorrencia e escopo parcial", ScanPreset.Complete,
+                ProgramProfile("p", "Prog", rateLimit = RateLimit(concurrency = 7), scope = ScopeRules(include = listOf("dev.example.com"))),
+            ),
+            trace("bloqueado pelo escopo", ScanPreset.Complete, ProgramProfile("p", "Prog", scope = ScopeRules(include = listOf("*.other.org")))),
+        ).joinToString("\n")
+
+        if (System.getenv("UPDATE_GOLDEN") == "1") {
+            File("src/commonTest/resources/golden/scan_service.txt").apply { parentFile.mkdirs() }.writeText(actual)
+            return@runTest
+        }
+        val expected = javaClass.getResource("/golden/scan_service.txt")!!.readText()
+        assertEquals(expected, actual)
+    }
+}

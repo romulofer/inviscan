@@ -1,0 +1,573 @@
+######## passivo
+LOG [*] Baixando ferramentas: subfinder, assetfinder
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[], secrets=[])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+LOG [+] Total de subdomínios únicos encontrados: 5
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 5
+LOG → Subdomínios ativos identificados: 0
+LOG → Juicy Targets encontrados: 2
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[])
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+Dev.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "passive",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+
+######## discreto
+LOG [*] Baixando ferramentas: subfinder, assetfinder, httprobe
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar httprobe: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[], secrets=[])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+RUN httprobe [a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com] c=5
+PROBE start
+PROBE 1/5
+PROBE end
+LOG [+] Total de subdomínios únicos encontrados: 5
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 5
+LOG → Subdomínios ativos identificados: 2
+LOG → Juicy Targets encontrados: 2
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[https://dev.example.com, http://dev.example.com])
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+https://dev.example.com
+http://dev.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "discreet",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh",
+    "httprobe"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+https://dev.example.com
+http://dev.example.com
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"discreet","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2}]
+
+######## completo
+LOG [*] Baixando ferramentas: subfinder, assetfinder, ffuf, httprobe, gowitness
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede
+LOG [-] Falha ao baixar httprobe: java.io.IOException: sem rede
+LOG [-] Falha ao baixar gowitness: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[], secrets=[])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+RUN ffuf example.com ToolExtras(args=[], secrets=[])
+LOG [+] ffuf adicionou 2 subdomínios.
+RUN httprobe [a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com] c=null
+PROBE start
+PROBE 1/6
+PROBE end
+LOG [+] Total de subdomínios únicos encontrados: 6
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+RUN gowitness [https://dev.example.com, http://dev.example.com, https://admin.example.com, http://admin.example.com] /docs/inviscan/02012026_030405 ToolExtras(args=[], secrets=[])
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 6
+LOG → Subdomínios ativos identificados: 4
+LOG → Juicy Targets encontrados: 4
+LOG → Screenshots salvos: Sim
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://dev.example.com, http://dev.example.com, https://admin.example.com, http://admin.example.com])
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"activeUrls":["https://admin.example.com","http://admin.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+https://dev.example.com
+http://dev.example.com
+https://admin.example.com
+http://admin.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "complete",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh",
+    "ffuf",
+    "httprobe",
+    "gowitness"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+admin.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+https://dev.example.com
+http://dev.example.com
+https://admin.example.com
+http://admin.example.com
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":2,"findingCount":0,"schemaVersion":2}]
+
+######## so ffuf
+LOG [*] Baixando ferramentas: ffuf
+LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede
+RUN ffuf example.com ToolExtras(args=[], secrets=[])
+LOG [+] ffuf adicionou 2 subdomínios.
+LOG [+] Total de subdomínios únicos encontrados: 2
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 2
+LOG → Subdomínios ativos identificados: 0
+LOG → Juicy Targets encontrados: 1
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"b.example.com","sources":["ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+admin.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "custom",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "ffuf"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+b.example.com
+admin.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":2,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":2,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+
+######## completo com perfil
+LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
+LOG [!] O cabeçalho sensível X-Token está sem valor nesta sessão e não será enviado.
+LOG [!] O navegador do gowitness envia os cabeçalhos do perfil a todos os recursos das páginas, inclusive de terceiros. Cabeçalhos sensíveis não são enviados.
+LOG [*] Baixando ferramentas: subfinder, assetfinder, ffuf, gowitness
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede
+LOG [-] Falha ao baixar gowitness: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[-rl, 5], secrets=[segredo])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+RUN ffuf example.com ToolExtras(args=[-H, X-Bug-Bounty: me, -H, Authorization: segredo, -H, User-Agent: UA/1, -rate, 5, -t, 3], secrets=[segredo])
+LOG [+] ffuf adicionou 2 subdomínios.
+LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
+LOG [*] Verificando com o prober nativo… (5 hosts)
+PROBE start
+RUN prober [a.example.com, Dev.example.com, b.example.com, dev.example.com, admin.example.com] headers=[X-Bug-Bounty, Authorization] ua=UA/1 scope=true c=3 rps=5
+PROBE 1/10
+PROBE end
+LOG [+] 5 endereços responderam.
+LOG [+] Total de subdomínios únicos encontrados: 6
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+RUN gowitness [https://a.example.com, https://Dev.example.com, https://b.example.com, https://dev.example.com, https://admin.example.com] /docs/inviscan/02012026_030405 ToolExtras(args=[--chrome-header, X-Bug-Bounty: me, --chrome-user-agent, UA/1, --threads, 3], secrets=[segredo])
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 6
+LOG → Subdomínios ativos identificados: 5
+LOG → Juicy Targets encontrados: 3
+LOG → Screenshots salvos: Sim
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://a.example.com, https://Dev.example.com, https://b.example.com, https://dev.example.com, https://admin.example.com])
+==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
+x.other.com
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"activeUrls":["https://b.example.com"],"probes":[{"host":"b.example.com","url":"https://b.example.com","statusCode":200,"finalUrl":"https://b.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+https://Dev.example.com
+https://dev.example.com
+https://admin.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "complete",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh",
+    "ffuf",
+    "httprobe",
+    "gowitness"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": true,
+  "profile": {
+    "id": "p",
+    "name": "Prog",
+    "platform": "other",
+    "headerNames": [
+      "X-Bug-Bounty",
+      "Authorization",
+      "X-Token"
+    ],
+    "userAgentSet": true,
+    "applyHeadersToScreenshots": true,
+    "rateLimit": {
+      "requestsPerSecond": 5,
+      "concurrency": 3
+    },
+    "scope": {
+      "include": [
+        "*.example.com",
+        "example.com"
+      ],
+      "exclude": []
+    }
+  }
+}
+==== /docs/inviscan/02012026_030405/probe.json
+[
+  {
+    "host": "a.example.com",
+    "url": "https://a.example.com",
+    "statusCode": 200,
+    "finalUrl": "https://a.example.com/",
+    "title": "T"
+  },
+  {
+    "host": "Dev.example.com",
+    "url": "https://Dev.example.com",
+    "statusCode": 200,
+    "finalUrl": "https://Dev.example.com/",
+    "title": "T"
+  },
+  {
+    "host": "b.example.com",
+    "url": "https://b.example.com",
+    "statusCode": 200,
+    "finalUrl": "https://b.example.com/",
+    "title": "T"
+  },
+  {
+    "host": "dev.example.com",
+    "url": "https://dev.example.com",
+    "statusCode": 200,
+    "finalUrl": "https://dev.example.com/",
+    "title": "T"
+  },
+  {
+    "host": "admin.example.com",
+    "url": "https://admin.example.com",
+    "statusCode": 200,
+    "finalUrl": "https://admin.example.com/",
+    "title": "T"
+  }
+]
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+admin.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+https://a.example.com
+https://Dev.example.com
+https://b.example.com
+https://dev.example.com
+https://admin.example.com
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":4,"findingCount":0,"schemaVersion":2}]
+
+######## passivo com perfil
+LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
+LOG [!] O cabeçalho sensível X-Token está sem valor nesta sessão e não será enviado.
+LOG [*] Baixando ferramentas: subfinder, assetfinder
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[-rl, 5], secrets=[segredo])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
+LOG [+] Total de subdomínios únicos encontrados: 5
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 5
+LOG → Subdomínios ativos identificados: 0
+LOG → Juicy Targets encontrados: 2
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[])
+==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
+x.other.com
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+Dev.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "passive",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh"
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": {
+    "id": "p",
+    "name": "Prog",
+    "platform": "other",
+    "headerNames": [
+      "X-Bug-Bounty",
+      "Authorization",
+      "X-Token"
+    ],
+    "userAgentSet": true,
+    "applyHeadersToScreenshots": true,
+    "rateLimit": {
+      "requestsPerSecond": 5,
+      "concurrency": 3
+    },
+    "scope": {
+      "include": [
+        "*.example.com",
+        "example.com"
+      ],
+      "exclude": []
+    }
+  }
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":4,"activeCount":0,"findingCount":0,"schemaVersion":2}]
+
+######## perfil so com concorrencia e escopo parcial
+LOG [!] ffuf ignorado: o escopo do programa não cobre todos os subdomínios de example.com, e o ffuf testa nomes em massa.
+LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: nenhum
+LOG [*] Baixando ferramentas: subfinder, assetfinder, httprobe, gowitness
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar httprobe: java.io.IOException: sem rede
+LOG [-] Falha ao baixar gowitness: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[], secrets=[])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+LOG [!] 3 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
+RUN httprobe [Dev.example.com, dev.example.com] c=7
+PROBE start
+PROBE 1/2
+PROBE end
+LOG [+] Total de subdomínios únicos encontrados: 5
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+RUN gowitness [https://dev.example.com, http://dev.example.com] /docs/inviscan/02012026_030405 ToolExtras(args=[--threads, 7], secrets=[])
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 5
+LOG → Subdomínios ativos identificados: 2
+LOG → Juicy Targets encontrados: 2
+LOG → Screenshots salvos: Sim
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com], active=[https://dev.example.com, http://dev.example.com])
+==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
+a.example.com
+x.other.com
+b.example.com
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+https://dev.example.com
+http://dev.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "complete",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    "subfinder",
+    "assetfinder",
+    "crtsh",
+    "httprobe",
+    "gowitness"
+  ],
+  "skippedStages": [
+    "ffuf"
+  ],
+  "usedNativeProber": false,
+  "profile": {
+    "id": "p",
+    "name": "Prog",
+    "platform": "other",
+    "headerNames": [],
+    "userAgentSet": false,
+    "applyHeadersToScreenshots": true,
+    "rateLimit": {
+      "requestsPerSecond": null,
+      "concurrency": 7
+    },
+    "scope": {
+      "include": [
+        "dev.example.com"
+      ],
+      "exclude": []
+    }
+  }
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+https://dev.example.com
+http://dev.example.com
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2}]
+
+######## bloqueado pelo escopo
+LOG [!] example.com está fora do escopo do programa Prog. Scan cancelado.
+OUTCOME ScanOutcome(subdomains=[], active=[])

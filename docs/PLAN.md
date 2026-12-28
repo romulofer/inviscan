@@ -33,7 +33,7 @@ Goal: change the shape of the code, not behavior. The existing 20+ test files mu
 1. **Host record and storage (M). Done.** `HostRecord`, `DnsInfo`, `Finding` in `model/`; `HostStore` reads and writes
    `hosts.json` and rebuilds it from the text files when absent. Extend `ScanRecord` with defaulted fields.
    Tests: round trip, old-record loading, rebuild from text files.
-2. **Stage pipeline (L).** `Stage`, `ScanContext`, and a `Pipeline` that runs ordered stages. Wrap the six
+2. **Stage pipeline (L). Done.** `Stage`, `ScanContext`, and a `Pipeline` that runs ordered stages. Wrap the six
    existing stages first, keep `ScanService` public API, keep log output and result files byte-identical in the
    existing `ScanServiceTest`. Then move the scope, profile and tool-install preamble into `ScanContext`.
    Risk: `ScanService` is 323 lines of interleaved concerns; do it as small extractions, tests green at each step.
