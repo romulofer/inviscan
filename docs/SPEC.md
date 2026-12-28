@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4) and more passive sources (F2) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -284,6 +284,11 @@ come in Phase 5.
   hosts, rank by pattern frequency.
 - **Execution:** candidates feed the existing ffuf stage as a per-scan wordlist, or the DNS resolver (F5)
   directly, which is passive and quieter. The scan log shows which patterns produced hits.
+- **As built:** the `candidates` stage runs after DNS, in the Complete and Custom presets, and only uses the resolver.
+  Each candidate differs from a known host in one token: another environment, another region, a nearby number, or
+  another name seen in the domain. It ranks by how many known hosts are one token away. Names the profile excludes are
+  not queried. A candidate is added only if it resolves and no zone above it has, or may have, a wildcard.
+- **Not done:** the per-scan ffuf wordlist, which would only add web virtual hosts missing from DNS.
 - **Acceptance:** from a fixed set of hosts the generator produces a known, deterministic candidate list.
 
 ### U2. Ghost hosts

@@ -151,11 +151,13 @@ interface Strings {
     val stageFfuf: String
     val stageDns: String
     fun stageSource(name: String): String
+    val stageCandidates: String
     val stageHttprobe: String
     val stageGowitness: String
     val stagePassiveTag: String
     val stageActiveTag: String
     val customNeedsHttprobe: String
+    val customNeedsDns: String
     val customNoStages: String
     val authDialogTitle: String
     fun authDialogIntro(domain: String): String
@@ -278,6 +280,10 @@ interface Strings {
     fun logDnsWildcardHosts(count: Int): String
     fun logDnsFfufDropped(count: Int): String
     fun logDnsNotProbed(count: Int): String
+    val logCandidatesNone: String
+    fun logCandidatesStarting(count: Int): String
+    fun logCandidatesDone(found: Int, wildcard: Int, unanswered: Int): String
+    fun logCandidatesPatterns(patterns: String): String
     fun logDnsNetworks(identified: Int, total: Int, networks: Int): String
     val logHttprobeNone: String
     fun logHttprobeStarting(count: Int): String

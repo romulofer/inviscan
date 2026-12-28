@@ -14,6 +14,7 @@ import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.audit.AuditRecorder
 import io.github.romulofer.inviscan.service.pipeline.AssetfinderStage
+import io.github.romulofer.inviscan.service.pipeline.CandidateStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
 import io.github.romulofer.inviscan.service.pipeline.DnsStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
@@ -58,7 +59,7 @@ interface StageRunners {
     suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String>
 
-    /** Resolvedor para um único scan. */
+    /** Resolvedor para uma única etapa. */
     suspend fun newDnsResolver(): DnsResolver
 
     /** Se o scan deve identificar as redes (ASN) dos IPs. */
@@ -122,7 +123,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(DnsStage(runners), ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
+                listOf(DnsStage(runners), CandidateStage(runners), ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
             time,
         )
     }

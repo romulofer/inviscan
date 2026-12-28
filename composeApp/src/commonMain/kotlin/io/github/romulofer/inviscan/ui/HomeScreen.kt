@@ -63,6 +63,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Crtsh -> s.stageCrtsh
     ScanStage.Ffuf -> s.stageFfuf
     ScanStage.Dns -> s.stageDns
+    ScanStage.Candidates -> s.stageCandidates
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Gowitness -> s.stageGowitness
     else -> s.stageSource(stage.sourceLabel.orEmpty())
@@ -263,7 +264,16 @@ private fun PresetSelector(state: AppState) {
                     Checkbox(checked, onCheckedChange = { on ->
                         state.changeCustomStages(if (on) state.customStages + stage else state.customStages - stage)
                     })
-                    Text("${stageLabel(s, stage)}  ${if (stage.isActive) s.stageActiveTag else s.stagePassiveTag}")
+                    Column {
+                        Text("${stageLabel(s, stage)}  ${if (stage.isActive) s.stageActiveTag else s.stagePassiveTag}")
+                        // Marcada, mas fora do preset por falta de outra etapa.
+                        if (checked && stage !in state.preset.stages) {
+                            Text(
+                                if (stage == ScanStage.Candidates) s.customNeedsDns else s.customNeedsHttprobe,
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                            )
+                        }
+                    }
                 }
             }
         }

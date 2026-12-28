@@ -47,6 +47,7 @@ data class ScanPreset(
                 ScanStage.Crtsh,
                 ScanStage.Ffuf,
                 ScanStage.Dns,
+                ScanStage.Candidates,
                 ScanStage.Httprobe,
                 ScanStage.Gowitness,
             ),

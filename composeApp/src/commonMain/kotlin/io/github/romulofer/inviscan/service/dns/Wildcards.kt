@@ -12,6 +12,16 @@ class Wildcard(val zone: String, val addresses: Set<String>, val cnames: Set<Str
      */
     fun covers(host: String, info: DnsInfo): Boolean = info.resolves && host.endsWith(".$zone") &&
         if (info.cname.isNotEmpty()) cnames.containsAll(info.cname) else addresses.containsAll(info.a + info.aaaa)
+
+    /** As respostas, resumidas para o log. */
+    fun describe(): String {
+        val answers = cnames + addresses
+        return answers.take(MAX_ANSWERS_SHOWN).joinToString() + if (answers.size > MAX_ANSWERS_SHOWN) "…" else ""
+    }
+
+    private companion object {
+        const val MAX_ANSWERS_SHOWN = 6
+    }
 }
 
 /** [unknown] são as zonas em que nenhuma consulta teve resposta: pode haver curinga ou não. */

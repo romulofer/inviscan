@@ -408,6 +408,7 @@ LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
 LOG [!] 1 resultado(s) do ffuf descartados: respondem como o curinga.
 LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Rede (ASN) identificada para 3 de 4 IPs, em 1 rede(s).
+LOG [*] Candidatos: nada a testar a partir dos nomes conhecidos.
 LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
 LOG [*] Verificando com o prober nativo… (5 hosts)
 PROBE start
@@ -450,6 +451,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "crtsh",
             "ffuf",
             "dns",
+            "candidates",
             "httprobe",
             "gowitness"
         ],
@@ -489,6 +491,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "candidates",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "httprobe",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -517,7 +525,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "879918df679e9e3a779c1ba9936336e741b0b9b0d6e42b9a6eceb93ba7d18a9e"
+            "sha256": "cd5995e82dbd27f99bced299e7f72d7eed2832cceba40b814f86b06f3e14690f"
         },
         {
             "path": "probe.json",
@@ -577,6 +585,13 @@ https://admin.example.com
     },
     {
       "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "candidates",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -865,6 +880,7 @@ LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
 LOG [!] 1 resultado(s) do ffuf descartados: respondem como o curinga.
 LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Rede (ASN) identificada para 3 de 4 IPs, em 1 rede(s).
+LOG [*] Candidatos: nada a testar a partir dos nomes conhecidos.
 LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
 LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
 LOG [*] Verificando com o prober nativo… (4 hosts)
@@ -908,6 +924,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "crtsh",
             "ffuf",
             "dns",
+            "candidates",
             "httprobe",
             "gowitness"
         ],
@@ -942,6 +959,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "candidates",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 0
@@ -1000,7 +1023,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "8c96b1e3d7b9b8acb3f2ae581dc8a3de2b7ef1f1087d1c57e703a245dc7f913c"
+            "sha256": "1ec24ad64e9286fd3b5b2b47a534e98cf6339ff7b9714ff6ad7a0c4a21917d5a"
         },
         {
             "path": "probe.json",
@@ -1062,6 +1085,13 @@ https://admin.example.com
     },
     {
       "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "candidates",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -1583,6 +1613,7 @@ LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
 LOG [!] 1 resultado(s) do ffuf descartados: respondem como o curinga.
 LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Rede (ASN) identificada para 3 de 4 IPs, em 1 rede(s).
+LOG [*] Candidatos: nada a testar a partir dos nomes conhecidos.
 LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
 LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
 LOG [*] Verificando com o prober nativo… (4 hosts)
@@ -1626,6 +1657,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "crtsh",
             "ffuf",
             "dns",
+            "candidates",
             "httprobe",
             "gowitness"
         ],
@@ -1660,6 +1692,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "candidates",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 0
@@ -1718,7 +1756,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "8c96b1e3d7b9b8acb3f2ae581dc8a3de2b7ef1f1087d1c57e703a245dc7f913c"
+            "sha256": "1ec24ad64e9286fd3b5b2b47a534e98cf6339ff7b9714ff6ad7a0c4a21917d5a"
         },
         {
             "path": "probe.json",
@@ -1780,6 +1818,13 @@ https://admin.example.com
     },
     {
       "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "candidates",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -2108,6 +2153,7 @@ LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
 LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
 LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Rede (ASN) identificada para 2 de 3 IPs, em 1 rede(s).
+LOG [*] Candidatos: nada a testar a partir dos nomes conhecidos.
 LOG [!] 3 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
 LOG [*] Verificando com o prober nativo… (2 hosts)
 PROBE start
@@ -2150,6 +2196,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "crtsh",
             "ffuf",
             "dns",
+            "candidates",
             "httprobe",
             "gowitness"
         ],
@@ -2180,6 +2227,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "candidates",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 0
@@ -2233,7 +2286,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "b334c047ae42221c25fb2ded8e743776d69c13b129a0a453087dc384f4fb675b"
+            "sha256": "2b4a78a45c9de2e1de2f7b2d9b36f47d5ce7740d982ec7c6eb18b676ecaa58c7"
         },
         {
             "path": "probe.json",
@@ -2289,6 +2342,13 @@ https://dev.example.com
     },
     {
       "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "candidates",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",

@@ -78,7 +78,7 @@ Exit criteria: a scan of a wildcard test zone produces no false positives; enric
 1. **F2 passive sources (L). Done.** `PassiveSource` interface and stage; implement CT extras, Wayback CDX and
    CommonCrawl first (no keys), then SecurityTrails, Shodan and VirusTotal. Per-source fixtures, error isolation,
    Settings section with switches and keys.
-2. **U1 candidates (M).** Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
+2. **U1 candidates (M). Done,** except feeding ffuf. Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
    optionally ffuf); log of productive patterns.
 3. **F3 takeover (M).** Fingerprint resource file and loader, CNAME and HTTP checks, finding severity rules,
    a Findings tab in scan detail.

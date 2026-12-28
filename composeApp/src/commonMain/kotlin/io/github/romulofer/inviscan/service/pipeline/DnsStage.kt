@@ -1,8 +1,8 @@
 package io.github.romulofer.inviscan.service.pipeline
 
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.service.StageRunners
-import io.github.romulofer.inviscan.service.dns.Wildcard
 import io.github.romulofer.inviscan.service.dns.findNetworks
 import io.github.romulofer.inviscan.service.dns.findWildcards
 import io.github.romulofer.inviscan.service.dns.resolveAll
@@ -34,7 +34,8 @@ class DnsStage(private val runners: StageRunners) : Stage {
         // O que o curinga do domínio já explica não torna suspeita uma zona abaixo dele.
         val unexplained = answers.filterNot { (host, info) -> base.found.any { it.covers(host, info) } }
         val wildcards = base.found + resolver.findWildcards(suspectZones(ctx.domain, unexplained)).found
-        wildcards.forEach { ctx.log(s.logDnsWildcard(it.zone, describe(it))) }
+        wildcards.forEach { ctx.log(s.logDnsWildcard(it.zone, it.describe())) }
+        ctx.wildcards = wildcards
 
         ctx.dns = answers.mapValues { (host, info) ->
             if (wildcards.any { it.covers(host, info) }) info.copy(wildcard = true) else info
@@ -44,11 +45,7 @@ class DnsStage(private val runners: StageRunners) : Stage {
         val flagged = ctx.dns.values.count { it.wildcard }
         if (flagged > 0) ctx.log(s.logDnsWildcardHosts(flagged))
 
-        if (!runners.asnLookupEnabled) return
-        val ips = ctx.dns.values.flatMapTo(linkedSetOf()) { it.ips }
-        if (ips.isEmpty()) return
-        ctx.networks = resolver.findNetworks(ips)
-        ctx.log(s.logDnsNetworks(ctx.networks.size, ips.size, ctx.networks.values.flatten().distinctBy { it.asn }.size))
+        identifyNetworks(ctx, runners, resolver, ctx.dns.values.flatMapTo(linkedSetOf()) { it.ips })
     }
 
     /** Tira da lista o que só o ffuf achou e responde como o curinga. Host visto por outra fonte fica. */
@@ -63,13 +60,15 @@ class DnsStage(private val runners: StageRunners) : Stage {
         ctx.log(ctx.strings.logDnsFfufDropped(noise.size))
     }
 
-    private fun describe(wildcard: Wildcard): String {
-        val answers = wildcard.cnames + wildcard.addresses
-        return answers.take(MAX_ANSWERS_SHOWN).joinToString() + if (answers.size > MAX_ANSWERS_SHOWN) "…" else ""
-    }
-
     private companion object {
         const val PROGRESS_EVERY = 1000
-        const val MAX_ANSWERS_SHOWN = 6
     }
+}
+
+/** Procura as redes de [ips], se o usuário não desligou a consulta. */
+internal suspend fun identifyNetworks(ctx: ScanContext, runners: StageRunners, resolver: DnsResolver, ips: Set<String>) {
+    if (!runners.asnLookupEnabled || ips.isEmpty()) return
+    val found = resolver.findNetworks(ips)
+    ctx.networks += found
+    ctx.log(ctx.strings.logDnsNetworks(found.size, ips.size, found.values.flatten().distinctBy { it.asn }.size))
 }

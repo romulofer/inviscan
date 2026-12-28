@@ -8,6 +8,7 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.service.audit.ExecutedCommand
+import io.github.romulofer.inviscan.service.dns.Wildcard
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.RecordingSet
@@ -66,6 +67,9 @@ class ScanContext(
 
     /** Respostas de [DnsStage], por nome normalizado. Sem a etapa ou sem resposta confiável, o host não está aqui. */
     var dns: Map<String, DnsInfo> = emptyMap()
+
+    /** Curingas achados até agora. */
+    var wildcards: List<Wildcard> = emptyList()
 
     /** Redes de cada IP em [dns]. Vazio com a consulta de ASN desligada. */
     var networks: Map<String, List<NetworkInfo>> = emptyMap()

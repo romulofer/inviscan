@@ -24,12 +24,17 @@ enum class ScanStage(
     VirusTotal(isActive = false, sourceLabel = "VirusTotal"),
     Ffuf(isActive = true, tool = "ffuf"),
     Dns(isActive = false),
+    Candidates(isActive = false),
     Httprobe(isActive = true, tool = "httprobe"),
     Gowitness(isActive = true, tool = "gowitness");
 
     /** Etapas das quais esta depende para ter o que processar. */
     val requires: Set<ScanStage>
-        get() = if (this == Gowitness) setOf(Httprobe) else emptySet()
+        get() = when (this) {
+            Candidates -> setOf(Dns)
+            Gowitness -> setOf(Httprobe)
+            else -> emptySet()
+        }
 
     /** Fonte passiva opcional; ver [ScanPreset.withSources]. */
     val isSource: Boolean get() = sourceLabel != null

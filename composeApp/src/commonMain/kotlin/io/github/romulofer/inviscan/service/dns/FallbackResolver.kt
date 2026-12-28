@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 /**
  * Usa [fallback] quando [primary] falha. Depois de [maxFailures] falhas
  * seguidas para de tentar o principal, para um servidor bloqueado não custar um
- * timeout por host. Crie uma instância por scan.
+ * timeout por host. Crie uma instância por etapa.
  */
 class FallbackResolver(
     private val primary: DnsResolver,

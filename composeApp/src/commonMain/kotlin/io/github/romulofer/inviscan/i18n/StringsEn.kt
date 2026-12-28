@@ -264,7 +264,7 @@ object StringsEn : Strings {
     override val presetComplete: String =
         "Complete"
     override val presetCompleteDesc: String =
-        "Everything: name guessing (ffuf), liveness check and screenshots. Slower and noisier."
+        "Everything: name guessing (ffuf and DNS), liveness check and screenshots. Slower and noisier."
     override val presetDiscreet: String =
         "Discreet"
     override val presetDiscreetDesc: String =
@@ -293,6 +293,8 @@ object StringsEn : Strings {
         "DNS: resolves names and detects wildcards"
     override fun stageSource(name: String): String =
         "$name: public source"
+    override val stageCandidates: String =
+        "Candidates: tests names similar to the found ones over DNS"
     override val stageHttprobe: String =
         "Liveness check: tests which respond"
     override val stageGowitness: String =
@@ -303,6 +305,8 @@ object StringsEn : Strings {
         "active"
     override val customNeedsHttprobe: String =
         "Screenshots require the liveness check."
+    override val customNeedsDns: String =
+        "Candidates require the DNS stage."
     override val customNoStages: String =
         "Pick at least one step."
     override val authDialogTitle: String =
@@ -549,6 +553,14 @@ object StringsEn : Strings {
         "[+] Network (ASN) identified for ${identified} of ${total} IPs, in ${networks} network(s)."
     override fun logDnsNotProbed(count: Int): String =
         "[*] ${count} host(s) do not resolve in DNS and will not be checked."
+    override val logCandidatesNone: String =
+        "[*] Candidates: nothing to test from the known names."
+    override fun logCandidatesStarting(count: Int): String =
+        "[*] Testing $count names similar to the found ones, over DNS…"
+    override fun logCandidatesDone(found: Int, wildcard: Int, unanswered: Int): String =
+        "[+] Candidates: $found new hosts, $wildcard discarded as possible wildcard, $unanswered without a reliable answer."
+    override fun logCandidatesPatterns(patterns: String): String =
+        "[+] Patterns with hits: $patterns."
     override val logHttprobeNone: String =
         "[*] No subdomains to check with httprobe."
     override fun logHttprobeStarting(count: Int): String =

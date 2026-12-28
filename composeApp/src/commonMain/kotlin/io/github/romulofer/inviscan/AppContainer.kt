@@ -84,7 +84,7 @@ class AppContainer(
         sourceKeys.secrets() + profiles.getAll().flatMap { secretValues(profiles.withSecrets(it).headers) }
     })
 
-    /** Resolvedor para um scan, com o servidor escolhido nas Configurações. A auditoria registra o servidor, não cada consulta. */
+    /** Resolvedor para uma etapa, com o servidor escolhido nas Configurações. A auditoria registra o servidor, não cada consulta. */
     private suspend fun newDnsResolver(): DnsResolver {
         val endpoint = dnsSettings.endpoint
         CommandRecorder.record(listOf("GET", endpoint))
