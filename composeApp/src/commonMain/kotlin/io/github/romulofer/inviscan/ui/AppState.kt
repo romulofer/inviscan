@@ -19,6 +19,7 @@ import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ScanResult
 import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
+import io.github.romulofer.inviscan.util.ExportFormat
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
 import io.github.romulofer.inviscan.util.toolManifest
 import kotlinx.coroutines.CoroutineScope
@@ -137,6 +138,18 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { loadScanArtifacts(container.fs, record) }
             if (selectedRecord?.id == record.id) selectedArtifacts = loaded
+        }
+    }
+
+    /** Exporta [record] e devolve a mensagem para o usuário, de sucesso ou de falha. */
+    suspend fun exportScan(record: ScanRecord, format: ExportFormat): String {
+        val s = strings
+        return try {
+            s.resultsExportedTo(withContext(Dispatchers.IO) { container.exporter.export(record, format, s) })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            s.exportResultsError(e.message ?: e)
         }
     }
 

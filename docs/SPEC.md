@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) the scan runner of 2.6 and per-stage timing (F7) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) the scan runner of 2.6, per-stage timing (F7) and the export and import formats (F8) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -197,8 +197,8 @@ come in Phase 5.
   audit trail.
 - **Queue:** a FIFO of (domain, profile, preset) jobs run one at a time, persisted, with per-job status and
   cancel. Used by F1 and U5.
-- **Timing (implemented, except the report):** `meta.json` has `stages: [{id, startedAt, finishedAt, status,
-  hostsAdded}]`; the scan detail screen shows it, and the Markdown report (F8) will include it. `status` is
+- **Timing (implemented):** `meta.json` has `stages: [{id, startedAt, finishedAt, status,
+  hostsAdded}]`; the scan detail screen shows it, and so does the Markdown report (F8). `status` is
   always `done` until resume adds others; stages skipped by the profile stay in `skippedStages`. Older scans have
   only stage names in `stages`, so their detail shows no timing.
 - **Acceptance:** cancelling mid-stage then resuming produces the same host set as an uninterrupted run (fake
@@ -209,8 +209,22 @@ come in Phase 5.
 - **Export:** from a scan or a filtered view: TXT (one host or URL per line), CSV (host, status, title, tech,
   IPs, tags, findings), JSON (existing, extended), Markdown report (summary, timing, scope applied, tables of
   live hosts and findings, notes). Sensitive values never appear.
+  - Files go to `Documents/inviscan/scan_results_<domain>_<timestamp>`. The TXT host list has only in-scope hosts,
+    since it usually feeds other tools; the CSV and JSON mark the scope of each host.
+  - Page titles and server headers come from the target. The CSV neutralizes spreadsheet formulas and the Markdown
+    escapes links, images and HTML.
+  - Until F4 adds fingerprints, `tech` has the `Server` and `X-Powered-By` headers.
 - **Import scope:** parse HackerOne and Bugcrowd scope exports (CSV and JSON) into a profile's include and
   exclude rules, with a preview and a per-row accept before saving. The existing `ScopeImport` is the base.
+  - Accepted text, pasted into the profile editor: the CSV that HackerOne offers on the scope page, the JSON of its
+    `structured_scopes` API, the JSON of a Bugcrowd engagement brief (Bugcrowd offers no CSV), or a plain list.
+  - A HackerOne asset with `eligible_for_submission` false is out of scope.
+  - Out-of-scope entries that cannot become rules (for example `wfh*.example.com`) are shown in red: the user must
+    respect them by hand.
+  - Apps, source code, hardware and similar asset types never become rules, even when the entry is a URL: a
+    repository URL must not put `github.com` in scope.
+  - An entry for a path or port of a host is flagged, since a rule covers the whole host. It starts unselected when
+    in scope and selected when out of scope.
 - **Acceptance:** golden-file tests for each format; scope import fixtures for both platforms.
 
 ### F9. Search, filter, favorites and notes

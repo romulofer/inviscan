@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.identifyJuicyTargets
@@ -12,8 +13,8 @@ import kotlinx.coroutines.CancellationException
 /** O que escanear. Sem [profileId], o scan roda sem perfil. */
 class ScanRequest(val domain: String, val preset: ScanPreset, val profileId: String? = null)
 
-/** Listas ordenadas de um scan terminado. */
-class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>)
+/** Listas ordenadas de um scan terminado. [record] é nulo se o escopo do programa bloqueou o scan. */
+class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>, val record: ScanRecord?)
 
 sealed interface ScanRunOutcome {
     class Completed(val result: ScanResult) : ScanRunOutcome
@@ -56,7 +57,9 @@ class ScanRunner(
                 onHttprobeEnd = { onProbeProgress(null) },
             )
             ScanRunOutcome.Completed(
-                ScanResult(outcome.subdomains.sorted(), outcome.active.sorted(), identifyJuicyTargets(outcome.active).sorted()),
+                ScanResult(
+                    outcome.subdomains.sorted(), outcome.active.sorted(), identifyJuicyTargets(outcome.active).sorted(), outcome.record,
+                ),
             )
         } catch (e: CancellationException) {
             throw e

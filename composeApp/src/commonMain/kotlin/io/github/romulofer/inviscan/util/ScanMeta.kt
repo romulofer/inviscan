@@ -7,6 +7,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -75,13 +76,35 @@ fun buildScanMeta(
  * antigos têm só os nomes das etapas, e versões futuras podem ter outras.
  */
 fun parseStageTimings(metaJson: String): List<StageTiming> {
-    val stages = try {
-        (Json.parseToJsonElement(metaJson) as? JsonObject)?.get("stages") as? JsonArray
-    } catch (_: SerializationException) {
-        null
-    }
+    val stages = metaObject(metaJson)?.get("stages") as? JsonArray
     return stages.orEmpty().mapNotNull { (it as? JsonObject)?.let(::parseStageTiming) }
 }
+
+/** O que o perfil aplicou a um scan, segundo o `meta.json`. */
+data class AppliedProfile(val name: String, val include: List<String>, val exclude: List<String>)
+
+/** Perfil gravado em [metaJson], ou `null` se o scan rodou sem perfil. */
+fun parseAppliedProfile(metaJson: String): AppliedProfile? {
+    val profile = metaObject(metaJson)?.get("profile") as? JsonObject ?: return null
+    val scope = profile["scope"] as? JsonObject
+    return AppliedProfile(
+        name = (profile["name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+        include = strings(scope?.get("include")),
+        exclude = strings(scope?.get("exclude")),
+    )
+}
+
+/** Etapas do preset que não rodaram por causa do perfil. */
+fun parseSkippedStages(metaJson: String): List<String> = strings(metaObject(metaJson)?.get("skippedStages"))
+
+private fun metaObject(metaJson: String): JsonObject? = try {
+    Json.parseToJsonElement(metaJson) as? JsonObject
+} catch (_: SerializationException) {
+    null
+}
+
+private fun strings(element: JsonElement?): List<String> =
+    (element as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
 
 private fun parseStageTiming(json: JsonObject): StageTiming? {
     fun field(name: String) = (json[name] as? JsonPrimitive)?.contentOrNull

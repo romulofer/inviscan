@@ -121,7 +121,7 @@ class ScanServiceGoldenTest {
         return buildString {
             appendLine("######## $name")
             events.forEach(::appendLine)
-            appendLine("OUTCOME $outcome")
+            appendLine("OUTCOME ScanOutcome(subdomains=${outcome.subdomains}, active=${outcome.active})")
             for (path in fs.files.keys.sorted()) {
                 appendLine("==== $path")
                 // O id do histórico é aleatório.

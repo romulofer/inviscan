@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.presetName
 import io.github.romulofer.inviscan.model.ScanNoise
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
@@ -62,14 +63,6 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Ffuf -> s.stageFfuf
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Gowitness -> s.stageGowitness
-}
-
-fun presetName(s: Strings, id: String) = when (id) {
-    "passive" -> s.presetPassive
-    "quick" -> s.presetQuick
-    "complete" -> s.presetComplete
-    "discreet" -> s.presetDiscreet
-    else -> s.presetCustom
 }
 
 fun presetDescription(s: Strings, id: String) = when (id) {

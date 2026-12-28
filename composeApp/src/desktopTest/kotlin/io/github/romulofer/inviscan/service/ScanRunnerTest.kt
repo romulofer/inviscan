@@ -6,6 +6,7 @@ import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.RateLimit
 import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.FileSystem
@@ -21,18 +22,21 @@ import io.github.romulofer.inviscan.support.FakeProcessRunner
 import io.github.romulofer.inviscan.support.response
 import io.github.romulofer.inviscan.ui.AppState
 import io.github.romulofer.inviscan.util.ArchiveType
+import io.github.romulofer.inviscan.util.ExportFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -130,6 +134,33 @@ class ScanRunnerTest {
         http.responder = { throw CancellationException("cancelado") }
         assertFailsWith<CancellationException> { run(ScanRequest("example.com", passive)) }
         assertEquals(emptyList(), container.history.getAll())
+    }
+
+    @Test
+    fun exportaOScanTerminadoSemSegredos() = runTest {
+        container.profiles.save(profile())
+        http.responder = {
+            if ("crt.sh" in it.url) response(body = """[{"name_value":"www.example.com"}]""")
+            else response(body = "<title>eco token-secreto</title>", headers = mapOf("Content-Type" to listOf("text/html")))
+        }
+        val preset = ScanPreset.custom(setOf(ScanStage.Crtsh, ScanStage.Httprobe))
+        val result = assertIs<ScanRunOutcome.Completed>(run(ScanRequest("example.com", preset, "p1"))).result
+        val record = assertNotNull(result.record)
+        container.annotations.setNote("example.com", "www.example.com", "ver depois")
+
+        val csv = fs.readText(container.exporter.export(record, ExportFormat.Csv, StringsPt))
+        assertTrue("eco ****" in csv && "ver depois" in csv, csv)
+        assertFalse("token-secreto" in csv)
+        val report = fs.readText(container.exporter.export(record, ExportFormat.Markdown, StringsPt))
+        assertTrue("Programa" in report && "crtsh" in report, report)
+    }
+
+    @Test
+    fun exportarSemAPastaDoScanFalhaEmVezDeGravarVazio() = runTest {
+        val state = AppState(container, CoroutineScope(Dispatchers.Default))
+        val record = ScanRecord("1", "example.com", LocalDateTime(2026, 1, 2, 3, 4), outputDir = "/apagada")
+        assertTrue("/apagada" in state.exportScan(record, ExportFormat.Csv))
+        assertTrue(fs.files.isEmpty())
     }
 
     @Test

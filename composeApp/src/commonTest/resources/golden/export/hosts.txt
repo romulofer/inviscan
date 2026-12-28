@@ -1,0 +1,3 @@
+admin.example.com
+quieto.example.com
+www.example.com

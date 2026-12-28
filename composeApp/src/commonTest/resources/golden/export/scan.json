@@ -1,0 +1,106 @@
+{
+  "domain": "example.com",
+  "preset": "complete",
+  "started_at": "2026-01-02T03:04",
+  "finished_at": "2026-01-02T03:09:05",
+  "total_subdomains": 4,
+  "active_subdomains": [
+    "http://admin.example.com",
+    "https://admin.example.com",
+    "https://www.example.com"
+  ],
+  "juicy_targets": [
+    "http://admin.example.com",
+    "https://admin.example.com"
+  ],
+  "profile": {
+    "name": "Prog_A",
+    "include": [
+      "*.example.com"
+    ],
+    "exclude": [
+      "old.example.com"
+    ]
+  },
+  "hosts": [
+    {
+      "host": "admin.example.com",
+      "sources": [
+        "subfinder",
+        "crtsh"
+      ],
+      "dns": {
+        "resolves": true,
+        "a": [
+          "203.0.113.5"
+        ],
+        "aaaa": [
+          "2001:db8::5"
+        ]
+      },
+      "activeUrls": [
+        "https://admin.example.com",
+        "http://admin.example.com"
+      ],
+      "probes": [
+        {
+          "host": "admin.example.com",
+          "url": "https://admin.example.com",
+          "statusCode": 200,
+          "finalUrl": "https://admin.example.com/",
+          "title": "=cmd|'x'!A1, ![i](http://evil.test/p.png)\n<b>\"oi\"</b>",
+          "server": "nginx"
+        },
+        {
+          "host": "admin.example.com",
+          "url": "http://admin.example.com",
+          "statusCode": 301,
+          "finalUrl": "https://admin.example.com/",
+          "server": "nginx",
+          "poweredBy": "PHP/8"
+        }
+      ],
+      "findings": [
+        {
+          "kind": "exposure",
+          "severity": "low",
+          "evidence": "/.git/HEAD",
+          "source": "exposure"
+        },
+        {
+          "kind": "takeover",
+          "severity": "high",
+          "evidence": "CNAME sem dono",
+          "source": "takeover"
+        }
+      ],
+      "tags": [
+        "juicy"
+      ]
+    },
+    {
+      "host": "quieto.example.com",
+      "sources": [
+        "crtsh"
+      ]
+    },
+    {
+      "host": "www.example.com",
+      "activeUrls": [
+        "https://www.example.com"
+      ]
+    },
+    {
+      "host": "x.other.com",
+      "inScope": false
+    }
+  ],
+  "annotations": [
+    {
+      "domain": "example.com",
+      "host": "admin.example.com",
+      "favorite": true,
+      "note": "Painel, ver | depois\nção"
+    }
+  ]
+}

@@ -30,8 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.romulofer.inviscan.util.TimeSource
-import io.github.romulofer.inviscan.util.exportResultsFile
-import io.github.romulofer.inviscan.util.resultsJson
 import io.github.romulofer.inviscan.util.saveLogsFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -128,12 +126,7 @@ fun ScanScreen(state: AppState, onBack: () -> Unit) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(s.resultsTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = {
-                            run({ s.exportResultsError(it) }) {
-                                val json = resultsJson(r.subdomains, r.active, r.juicy)
-                                s.resultsExportedTo(exportResultsFile(state.container.fs, state.container.env, TimeSource.System, json))
-                            }
-                        }) { Text(s.exportJson) }
+                        r.record?.let { ExportMenu(state, it, snackbar) }
                     }
                     ResultSection(s.sectionWithCount(s.subdomainsFoundSection, r.subdomains.size), r.subdomains)
                     ResultSection(s.sectionWithCount(s.activeSubdomainsSection, r.active.size), r.active)

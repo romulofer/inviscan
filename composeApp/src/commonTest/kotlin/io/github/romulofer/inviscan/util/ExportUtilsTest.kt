@@ -23,21 +23,4 @@ class ExportUtilsTest {
         val path = saveLogsFile(FakeFileSystem(), FakeEnv(), time, listOf("x"), null)
         assertTrue(path.endsWith("scan_logs_scan_04032025_050607.txt"))
     }
-
-    @Test
-    fun resultsJsonShape() {
-        val json = resultsJson(listOf("a.com", "b.com"), listOf("https://a.com"), listOf("admin.a.com"))
-        assertEquals(
-            "{\n  \"total_subdomains\": 2,\n  \"active_subdomains\": [\n    \"https://a.com\"\n  ],\n  \"juicy_targets\": [\n    \"admin.a.com\"\n  ]\n}",
-            json,
-        )
-    }
-
-    @Test
-    fun exportsResultsFile() {
-        val fs = FakeFileSystem()
-        val path = exportResultsFile(fs, FakeEnv(), time, "{}")
-        assertEquals("/docs/inviscan/scan_results_04032025_050607.json", path)
-        assertEquals("{}", fs.readText(path))
-    }
 }

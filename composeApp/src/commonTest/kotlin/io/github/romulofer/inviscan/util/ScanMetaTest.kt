@@ -1,6 +1,8 @@
 package io.github.romulofer.inviscan.util
 
+import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -26,6 +28,19 @@ class ScanMetaTest {
         fun stage(id: String, startedAt: String) = """{"id":"$id","startedAt":"$startedAt","finishedAt":"$end"}"""
         val json = """{"stages":["subfinder",${stage("nova", "$start")},${stage("ffuf", "ontem")},{"id":"crtsh"},${stage("crtsh", "$start")}]}"""
         assertEquals(listOf(StageTiming(ScanStage.Crtsh, start, end)), parseStageTimings(json))
+    }
+
+    @Test
+    fun lePerfilEEtapasPuladas() {
+        val profile = ProgramProfile("p", "Prog", scope = ScopeRules(include = listOf("*.example.com"), exclude = listOf("x.example.com")))
+        val meta = buildScanMeta("example.com", "quick", start, end, emptyList(), profile, skippedStages = listOf("ffuf")).toString()
+        assertEquals(AppliedProfile("Prog", listOf("*.example.com"), listOf("x.example.com")), parseAppliedProfile(meta))
+        assertEquals(listOf("ffuf"), parseSkippedStages(meta))
+        val withoutProfile = buildScanMeta("example.com", "quick", start, end, emptyList()).toString()
+        for (json in listOf(withoutProfile, "{", "{}")) {
+            assertEquals(null, parseAppliedProfile(json))
+            assertEquals(emptyList(), parseSkippedStages(json))
+        }
     }
 
     @Test

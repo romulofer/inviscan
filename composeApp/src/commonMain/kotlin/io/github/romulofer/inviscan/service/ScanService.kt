@@ -73,7 +73,12 @@ interface StageRunners {
 }
 
 /** Resultado de um scan: subdomínios únicos e as URLs ativas. */
-data class ScanOutcome(val subdomains: Set<String>, val active: List<String>)
+data class ScanOutcome(
+    val subdomains: Set<String>,
+    val active: List<String>,
+    /** Nulo quando o escopo do programa bloqueou o scan: nada foi gravado. */
+    val record: ScanRecord? = null,
+)
 
 class ScanService(
     env: PlatformEnv,
@@ -136,8 +141,9 @@ class ScanService(
         val scanDir = checkNotNull(ctx.scanDir)
         saveMeta(ctx, scanDir, finishedAt)
         logSummary(ctx, scanDir)
-        saveHistory(ctx, scanDir, finishedAt)
-        return ScanOutcome(ctx.subdomains, ctx.active)
+        val record = recordOf(ctx, scanDir, finishedAt)
+        saveHistory(ctx, record)
+        return ScanOutcome(ctx.subdomains, ctx.active, record)
     }
 
     private fun saveMeta(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) {
@@ -169,24 +175,24 @@ class ScanService(
         ctx.log(divider)
     }
 
-    private suspend fun saveHistory(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) {
+    private fun recordOf(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) = ScanRecord(
+        id = newId(),
+        domain = ctx.domain,
+        startedAt = ctx.startedAt,
+        finishedAt = finishedAt,
+        subdomainsFound = ctx.subdomains.size,
+        status = "success",
+        outputDir = scanDir,
+        preset = ctx.preset.id,
+        hostCount = ctx.hosts.size,
+        activeCount = ctx.hosts.count { it.isActive },
+        findingCount = ctx.hosts.sumOf { it.findings.size },
+        schemaVersion = ScanRecord.CURRENT_SCHEMA,
+    )
+
+    private suspend fun saveHistory(ctx: ScanContext, record: ScanRecord) {
         try {
-            history.append(
-                ScanRecord(
-                    id = newId(),
-                    domain = ctx.domain,
-                    startedAt = ctx.startedAt,
-                    finishedAt = finishedAt,
-                    subdomainsFound = ctx.subdomains.size,
-                    status = "success",
-                    outputDir = scanDir,
-                    preset = ctx.preset.id,
-                    hostCount = ctx.hosts.size,
-                    activeCount = ctx.hosts.count { it.isActive },
-                    findingCount = ctx.hosts.sumOf { it.findings.size },
-                    schemaVersion = ScanRecord.CURRENT_SCHEMA,
-                ),
-            )
+            history.append(record)
             ctx.log(ctx.strings.logHistoryUpdated)
         } catch (e: CancellationException) {
             throw e

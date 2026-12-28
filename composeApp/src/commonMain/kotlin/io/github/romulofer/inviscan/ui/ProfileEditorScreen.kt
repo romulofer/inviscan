@@ -48,6 +48,7 @@ import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.util.HeaderError
 import io.github.romulofer.inviscan.util.MAX_HEADERS
 import io.github.romulofer.inviscan.util.MAX_HEADER_VALUE_LENGTH
+import io.github.romulofer.inviscan.util.appendScope
 import io.github.romulofer.inviscan.util.exceedsHeaderLimit
 import io.github.romulofer.inviscan.util.headerTemplatesFor
 import io.github.romulofer.inviscan.util.isSensitiveHeaderName
@@ -94,6 +95,7 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
     var submitted by remember { mutableStateOf(false) }
     var templateMsg by remember { mutableStateOf<String?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var importingScope by remember { mutableStateOf(false) }
 
     val headerErrors = validateHeaders(headers)
     val includeParsed = parseScopeText(include)
@@ -257,6 +259,7 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
             // Escopo
             Text(s.scopeSection, style = MaterialTheme.typography.titleMedium)
             Text(s.scopeHelp, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { importingScope = true }) { Text(s.scopeImport) }
             OutlinedTextField(
                 include, { include = it },
                 label = { Text(s.scopeIncludeLabel) },
@@ -308,6 +311,14 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
 
             Button(onClick = ::save, modifier = Modifier.fillMaxWidth()) { Text(s.profileSave) }
             androidx.compose.foundation.layout.Spacer(Modifier.padding(8.dp))
+        }
+    }
+
+    if (importingScope) {
+        ScopeImportDialog(s, onDismiss = { importingScope = false }) { included, excluded ->
+            include = appendScope(include, included)
+            exclude = appendScope(exclude, excluded)
+            importingScope = false
         }
     }
 

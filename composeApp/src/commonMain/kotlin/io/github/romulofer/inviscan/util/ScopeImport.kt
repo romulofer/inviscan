@@ -24,7 +24,7 @@ fun parseScopeText(text: String): ScopeImportResult {
     var column = 0
     var skipFirst = false
     if (lines.isNotEmpty() && ',' in lines.first()) {
-        val header = splitCsv(lines.first()).map { it.lowercase() }
+        val header = splitCsvLine(lines.first()).map { it.lowercase() }
         val idx = header.indexOfFirst { it in csvColumnNames }
         if (idx >= 0) {
             column = idx
@@ -36,7 +36,7 @@ fun parseScopeText(text: String): ScopeImportResult {
     val invalid = mutableListOf<String>()
     val seen = mutableSetOf<String>()
     for (line in lines.drop(if (skipFirst) 1 else 0)) {
-        val cell = if (',' in line) splitCsv(line).getOrElse(column) { "" } else line
+        val cell = if (',' in line) splitCsvLine(line).getOrElse(column) { "" } else line
         val entry = cell.trim()
         if (entry.isEmpty()) continue
         if (!isValidScopePattern(entry)) {
@@ -49,31 +49,4 @@ fun parseScopeText(text: String): ScopeImportResult {
     return ScopeImportResult(valid, invalid)
 }
 
-/** Separa uma linha CSV respeitando aspas duplas. */
-private fun splitCsv(line: String): List<String> {
-    val out = mutableListOf<String>()
-    val cur = StringBuilder()
-    var inQuotes = false
-    var i = 0
-    while (i < line.length) {
-        val ch = line[i]
-        when {
-            ch == '"' -> {
-                if (inQuotes && i + 1 < line.length && line[i + 1] == '"') {
-                    cur.append('"')
-                    i++
-                } else {
-                    inQuotes = !inQuotes
-                }
-            }
-            ch == ',' && !inQuotes -> {
-                out += cur.toString()
-                cur.clear()
-            }
-            else -> cur.append(ch)
-        }
-        i++
-    }
-    out += cur.toString()
-    return out
-}
+private fun splitCsvLine(line: String): List<String> = parseCsv(line).firstOrNull().orEmpty()

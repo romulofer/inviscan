@@ -52,7 +52,7 @@ internal fun ipv4ToLong(s: String): Long? {
 
 private val hostRegex =
     Regex("""^(?:[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9\-]{0,61}[a-z0-9])?$""")
-private val cidrRegex = Regex("""^(\d{1,3}(?:\.\d{1,3}){3})/(\d{1,2})$""")
+internal val cidrRegex = Regex("""^(\d{1,3}(?:\.\d{1,3}){3})/(\d{1,2})$""")
 private val schemePrefix = Regex("^[a-z][a-z0-9+.\\-]*://")
 
 /**

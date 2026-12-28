@@ -33,7 +33,31 @@ interface Strings {
     fun logsSavedAt(path: String): String
     fun saveLogsFailed(error: Any): String
     val resultsTitle: String
-    val exportJson: String
+    val exportMenu: String
+    val exportTxtHosts: String
+    val exportTxtUrls: String
+    fun reportTitle(domain: String): String
+    val reportSummarySection: String
+    val reportStarted: String
+    val reportFinished: String
+    val reportPreset: String
+    val reportHosts: String
+    val reportActiveHosts: String
+    val reportScopeSection: String
+    val reportNoProfile: String
+    val reportProgram: String
+    val reportIncluded: String
+    val reportExcluded: String
+    val reportOutOfScopeHosts: String
+    val reportSkippedStages: String
+    val reportFindingsSection: String
+    val reportNotesSection: String
+    /** Etapa, duração, subdomínios novos. */
+    val reportTimingColumns: List<String>
+    /** Host, URLs, status, título, tecnologias, IPs, rótulos. */
+    val reportHostColumns: List<String>
+    /** Severidade, host, tipo, evidência, fonte. */
+    val reportFindingColumns: List<String>
     fun resultsExportedTo(path: String): String
     fun exportResultsError(error: Any): String
     fun sectionWithCount(title: String, count: Int): String
@@ -174,8 +198,12 @@ interface Strings {
     val scopeHelp: String
     val scopeImport: String
     val scopeImportHint: String
-    val scopeImportToInclude: String
-    val scopeImportToExclude: String
+    val scopeImportInclude: String
+    val scopeImportExclude: String
+    val scopeImportNothing: String
+    val scopeImportApply: String
+    val scopeImportPartOfHost: String
+    val scopeImportUnsupported: String
     fun scopeImportPreview(valid: Int, invalid: Int): String
     fun scopeInvalidEntries(entries: String): String
     val rateSection: String

@@ -15,6 +15,7 @@ import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
 import io.github.romulofer.inviscan.repository.SourceKeys
 import io.github.romulofer.inviscan.service.DefaultStageRunners
+import io.github.romulofer.inviscan.service.ScanExporter
 import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
@@ -23,6 +24,7 @@ import io.github.romulofer.inviscan.service.dns.FallbackResolver
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.util.Binaries
+import io.github.romulofer.inviscan.util.secretValues
 
 /** Dependências do app, montadas uma vez pelo ponto de entrada de cada plataforma. */
 class AppContainer(
@@ -54,6 +56,11 @@ class AppContainer(
     )
 
     val scanRunner = ScanRunner(scanService, profiles, sourceKeys::secrets)
+
+    /** Mascara as chaves de API e os cabeçalhos sigilosos de todos os perfis. */
+    val exporter = ScanExporter(env, fs, annotations, secrets = {
+        sourceKeys.secrets() + profiles.getAll().flatMap { secretValues(profiles.withSecrets(it).headers) }
+    })
 
     /** Resolvedor para um scan, com o servidor escolhido nas Configurações. */
     fun newDnsResolver(): DnsResolver = FallbackResolver(DohResolver(http, dnsSettings.endpoint), systemDns)

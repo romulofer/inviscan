@@ -63,8 +63,50 @@ object StringsEn : Strings {
         "Failed to save logs: ${error}"
     override val resultsTitle: String =
         "Scan results"
-    override val exportJson: String =
-        "Export results as JSON"
+    override val exportMenu: String =
+        "Export"
+    override val exportTxtHosts: String =
+        "TXT: in-scope hosts"
+    override val exportTxtUrls: String =
+        "TXT: live URLs"
+    override fun reportTitle(domain: String): String =
+        "Scan report: ${domain}"
+    override val reportSummarySection: String =
+        "Summary"
+    override val reportStarted: String =
+        "Started"
+    override val reportFinished: String =
+        "Finished"
+    override val reportPreset: String =
+        "Preset"
+    override val reportHosts: String =
+        "Subdomains"
+    override val reportActiveHosts: String =
+        "Live hosts"
+    override val reportScopeSection: String =
+        "Scope applied"
+    override val reportNoProfile: String =
+        "Scan without a program profile: no scope filter."
+    override val reportProgram: String =
+        "Program"
+    override val reportIncluded: String =
+        "In scope"
+    override val reportExcluded: String =
+        "Out of scope"
+    override val reportOutOfScopeHosts: String =
+        "Out-of-scope subdomains"
+    override val reportSkippedStages: String =
+        "Stages skipped because of the profile"
+    override val reportFindingsSection: String =
+        "Findings"
+    override val reportNotesSection: String =
+        "Favorites and notes"
+    override val reportTimingColumns: List<String> =
+        listOf("Stage", "Duration", "New subdomains")
+    override val reportHostColumns: List<String> =
+        listOf("Host", "URLs", "Status", "Title", "Tech", "IPs", "Tags")
+    override val reportFindingColumns: List<String> =
+        listOf("Severity", "Host", "Kind", "Evidence", "Source")
     override fun resultsExportedTo(path: String): String =
         "Results exported to: ${path}"
     override fun exportResultsError(error: Any): String =
@@ -342,13 +384,21 @@ object StringsEn : Strings {
     override val scopeHelp: String =
         "Examples: example.com, *.example.com, 10.0.0.0/24. Out of scope wins."
     override val scopeImport: String =
-        "Import list"
+        "Import scope"
     override val scopeImportHint: String =
-        "Paste a list (one per line) or a CSV with an identifier or asset column."
-    override val scopeImportToInclude: String =
-        "Add to scope"
-    override val scopeImportToExclude: String =
-        "Add to exclusions"
+        "Paste a list (one entry per line), the HackerOne scope CSV or the Bugcrowd scope JSON."
+    override val scopeImportInclude: String =
+        "In"
+    override val scopeImportExclude: String =
+        "Out"
+    override val scopeImportNothing: String =
+        "No entries recognized."
+    override val scopeImportApply: String =
+        "Add selected"
+    override val scopeImportPartOfHost: String =
+        "The program lists only part of this host, but the rule applies to the whole host."
+    override val scopeImportUnsupported: String =
+        "Cannot be a rule: not a host, wildcard, IPv4 or CIDR."
     override fun scopeImportPreview(valid: Int, invalid: Int): String =
         "${valid} valid, ${invalid} ignored"
     override fun scopeInvalidEntries(entries: String): String =

@@ -1,0 +1,7 @@
+﻿host,in_scope,active,urls,status,title,tech,ips,tags,findings,sources,favorite,note
+admin.example.com,true,true,https://admin.example.com; http://admin.example.com,200; 301,"'=cmd|'x'!A1, ![i](http://evil.test/p.png)
+<b>""oi""</b>",nginx; PHP/8,203.0.113.5; 2001:db8::5,juicy,low exposure: /.git/HEAD; high takeover: CNAME sem dono,subfinder; crtsh,true,"Painel, ver | depois
+ção"
+quieto.example.com,true,false,,,,,,,,crtsh,false,
+www.example.com,true,true,https://www.example.com,,,,,,,,false,
+x.other.com,false,false,,,,,,,,,false,
