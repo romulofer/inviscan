@@ -65,6 +65,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Dns -> s.stageDns
     ScanStage.Candidates -> s.stageCandidates
     ScanStage.Httprobe -> s.stageHttprobe
+    ScanStage.Takeover -> s.stageTakeover
     ScanStage.Gowitness -> s.stageGowitness
     else -> s.stageSource(stage.sourceLabel.orEmpty())
 }
@@ -269,7 +270,7 @@ private fun PresetSelector(state: AppState) {
                         // Marcada, mas fora do preset por falta de outra etapa.
                         if (checked && stage !in state.preset.stages) {
                             Text(
-                                if (stage == ScanStage.Candidates) s.customNeedsDns else s.customNeedsHttprobe,
+                                if (ScanStage.Dns in stage.requires) s.customNeedsDns else s.customNeedsHttprobe,
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                             )
                         }

@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.model
 
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 
@@ -25,6 +26,8 @@ data class AuditRecord(
     val commands: List<AuditCommand> = emptyList(),
     /** Comandos que o usuário trocou nas Configurações, por etapa. As demais usaram o padrão do app. */
     val customCommands: Map<String, List<String>> = emptyMap(),
+    /** Regras de subdomínio abandonado. Nulo em scans sem respostas de DNS. */
+    val takeoverRules: AuditRules? = null,
     /** Nulo quando o scan rodou sem perfil. */
     val profile: AuditProfile? = null,
     /** Nulo em scans que não pedem autorização. */
@@ -52,6 +55,14 @@ data class AuditTool(
     /** Nulo se o executável foi resolvido pelo sistema (PATH). */
     val sha256: String? = null,
 )
+
+/** Conjunto de regras em vigor. [sha256] só existe se o usuário importou o dele. */
+@Serializable
+data class AuditRules(val version: String, val sha256: String? = null) {
+    companion object {
+        fun of(rules: TakeoverRules) = AuditRules(rules.version, rules.sha256)
+    }
+}
 
 /** Um comando executado, ou `GET` e a URL de uma consulta feita pelo próprio app. */
 @Serializable

@@ -1,5 +1,7 @@
 package io.github.romulofer.inviscan.service
 
+import io.github.romulofer.inviscan.model.Severity
+import kotlin.test.assertNotNull
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.DnsInfo
@@ -14,6 +16,7 @@ import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
@@ -46,6 +49,7 @@ private class FakeRunners : StageRunners {
     var ffufCalled = false
     var assetfinderLog: String? = null
     var dns = FakeDnsResolver()
+    var page = ""
 
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
         ran += "subfinder"; accumulator += sub; return sub.size
@@ -73,6 +77,12 @@ private class FakeRunners : StageRunners {
         ran += "prober"; proberHeaders = headers; proberHosts = hosts.toList(); proberConcurrency = concurrency
         return hosts.map { ProbeResult(host = it, url = "https://$it", statusCode = 200, finalUrl = "https://$it") }
     }
+
+    override fun takeoverRules() = TakeoverRules.bundled
+
+    override suspend fun pages(
+        urls: Collection<String>, headers: List<HttpHeader>, userAgent: String?, concurrency: Int, requestsPerSecond: Int?,
+    ): Map<String, String> { ran += "pages"; return urls.associateWith { page } }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) { ran += "gowitness" }
 }
@@ -210,5 +220,29 @@ class ScanServiceTest {
         var failed = false
         try { scan(ScanPreset.Passive, domain = "evil.com -X POST") } catch (e: IllegalArgumentException) { failed = true }
         assertTrue(failed)
+    }
+
+    @Test
+    fun achadosVaoParaATabelaEParaOHistorico() = runTest {
+        runners.page = "There isn't a GitHub Pages site here."
+        runners.dns = FakeDnsResolver(
+            mapOf(
+                "a.example.com" to DnsInfo(false, cname = listOf("empresa.azurewebsites.net"), nxdomain = true),
+                "dev.example.com" to DnsInfo(true, listOf("192.0.2.1"), cname = listOf("empresa.github.io")),
+            ),
+            otherwise = DnsInfo(false, nxdomain = true),
+        )
+        val record = assertNotNull(scan(ScanPreset.Complete).record)
+        assertEquals(2, record.findingCount)
+        val findings = HostStore(fs).load(dir, record.startedAt).associate { h -> h.host to h.findings.map { it.severity } }
+        assertEquals(listOf(Severity.High), findings["a.example.com"])
+        assertEquals(listOf(Severity.Medium), findings["dev.example.com"])
+    }
+
+    @Test
+    fun presetPassivoNaoAbrePaginas() = runTest {
+        runners.dns = FakeDnsResolver(otherwise = DnsInfo(true, listOf("192.0.2.1"), cname = listOf("empresa.github.io")))
+        scan(ScanPreset.Passive)
+        assertTrue("pages" !in runners.ran)
     }
 }

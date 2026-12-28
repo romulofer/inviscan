@@ -215,6 +215,22 @@ object StringsEn : Strings {
         "Up to 10 requests from your quota per scan, at the free API pace: up to two and a half minutes."
     override val sourceNeedsKey: String =
         "Add the key to turn this source on."
+    override val takeoverRulesTitle: String =
+        "Abandoned subdomain rules"
+    override val takeoverRulesHelper: String =
+        "They recognize hosts that point to a deleted resource of an external service, which someone else could register."
+    override fun takeoverRulesBundled(version: String, providers: Int): String =
+        "App version $version, with $providers services."
+    override fun takeoverRulesImported(version: String, providers: Int): String =
+        "Imported version $version, with $providers services."
+    override val takeoverRulesImport: String =
+        "Import rules"
+    override val takeoverRulesReset: String =
+        "Back to the app rules"
+    override val takeoverRulesImportHint: String =
+        "Paste a JSON in the takeover_fingerprints.json format. It replaces the app rules."
+    override fun takeoverRulesInvalid(problem: String): String =
+        "Invalid rules: $problem"
     override val sourceKeysUnreadable: String =
         "The saved keys could not be decrypted. Enter them again; saving replaces the old file."
     override val sourceKeyMissing: String =
@@ -264,7 +280,7 @@ object StringsEn : Strings {
     override val presetComplete: String =
         "Complete"
     override val presetCompleteDesc: String =
-        "Everything: name guessing (ffuf and DNS), liveness check and screenshots. Slower and noisier."
+        "Everything: name guessing (ffuf and DNS), liveness check, abandoned subdomains and screenshots. Slower and noisier."
     override val presetDiscreet: String =
         "Discreet"
     override val presetDiscreetDesc: String =
@@ -297,6 +313,8 @@ object StringsEn : Strings {
         "Candidates: tests names similar to the found ones over DNS"
     override val stageHttprobe: String =
         "Liveness check: tests which respond"
+    override val stageTakeover: String =
+        "Abandoned subdomains: opens the pages that point to external services"
     override val stageGowitness: String =
         "gowitness: screenshots"
     override val stagePassiveTag: String =
@@ -306,7 +324,7 @@ object StringsEn : Strings {
     override val customNeedsHttprobe: String =
         "Screenshots require the liveness check."
     override val customNeedsDns: String =
-        "Candidates require the DNS stage."
+        "Requires the DNS stage."
     override val customNoStages: String =
         "Pick at least one step."
     override val authDialogTitle: String =
@@ -450,7 +468,7 @@ object StringsEn : Strings {
     override val summaryNoHeaders: String =
         "No headers will be sent."
     override val summaryAffected: String =
-        "Send headers: ffuf, native prober and gowitness (without the sensitive ones)."
+        "Send headers: ffuf, native prober, abandoned subdomain check and gowitness (without the sensitive ones)."
     override val summaryNotAffected: String =
         "Do not send headers: subfinder, assetfinder, crt.sh and extra sources (public queries), httprobe and nmap."
     override fun summaryScope(include: Int, exclude: Int): String =
@@ -561,6 +579,14 @@ object StringsEn : Strings {
         "[+] Candidates: $found new hosts, $wildcard discarded as possible wildcard, $unanswered without a reliable answer."
     override fun logCandidatesPatterns(patterns: String): String =
         "[+] Patterns with hits: $patterns."
+    override fun logDanglingCnames(count: Int): String =
+        "[!] $count host(s) point to a target that no longer exists. See the findings."
+    override val logTakeoverNone: String =
+        "[*] Abandoned subdomains: no host to check."
+    override fun logTakeoverStarting(count: Int): String =
+        "[*] Looking for abandoned subdomains in $count host(s) that point to external services…"
+    override fun logTakeoverDone(found: Int, pages: Int): String =
+        "[+] Abandoned subdomains: $found finding(s) in $pages page(s)."
     override val logHttprobeNone: String =
         "[*] No subdomains to check with httprobe."
     override fun logHttprobeStarting(count: Int): String =
@@ -783,6 +809,8 @@ object StringsEn : Strings {
         "Final URL"
     override val hostFindingsLabel: String =
         "Findings"
+    override val findingsHelp: String =
+        "Leads to confirm by hand. The app does not try to claim any resource."
     override val hostFirstSeenLabel: String =
         "First seen"
     override val livenessSectionTitle: String =
@@ -809,6 +837,8 @@ object StringsEn : Strings {
         "Names"
     override val repeatNowHttprobe: String =
         "Liveness check: was native, now uses httprobe"
+    override fun repeatRulesChanged(before: String, now: String): String =
+        "Abandoned subdomain rules: before $before; now $now"
     override fun repeatSourcesChanged(before: String, now: String): String =
         "Extra sources: before $before; now $now"
     override val repeatNowNativeProber: String =

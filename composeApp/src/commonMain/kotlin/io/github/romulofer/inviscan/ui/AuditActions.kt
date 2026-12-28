@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.AuditRules
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.audit.AuditChain
@@ -127,6 +128,10 @@ internal fun differenceLine(s: Strings, difference: ReplayDifference): String = 
         difference.before.joinToString(", ") { it.sourceLabel.orEmpty() }.ifEmpty { s.logNone },
         difference.now.joinToString(", ") { it.sourceLabel.orEmpty() }.ifEmpty { s.logNone },
     )
+    is ReplayDifference.Rules -> {
+        fun label(rules: AuditRules) = if (rules.sha256 == null) rules.version else "${rules.version} (${rules.sha256.take(8)})"
+        s.repeatRulesChanged(label(difference.before), label(difference.now))
+    }
     is ReplayDifference.Liveness -> if (difference.wasNative) s.repeatNowHttprobe else s.repeatNowNativeProber
 }
 

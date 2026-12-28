@@ -4,6 +4,7 @@ import io.github.romulofer.inviscan.AppInfo
 import io.github.romulofer.inviscan.model.AuditPreset
 import io.github.romulofer.inviscan.model.AuditProfile
 import io.github.romulofer.inviscan.model.AuditRecord
+import io.github.romulofer.inviscan.model.AuditRules
 import io.github.romulofer.inviscan.model.AuditTool
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
@@ -13,6 +14,7 @@ import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.pipeline.usesNativeProber
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.secretValues
 
 /** O que mudou desde o scan original e pode fazer a repetição dar outro resultado. */
@@ -28,6 +30,9 @@ sealed interface ReplayDifference {
 
     /** Fontes passivas consultadas antes e as que seriam agora, pelo que está ligado nas Configurações. */
     data class Sources(val before: List<ScanStage>, val now: List<ScanStage>) : ReplayDifference
+
+    /** Regras de subdomínio abandonado. */
+    data class Rules(val before: AuditRules, val now: AuditRules) : ReplayDifference
 
     /** Quem verifica os hosts ativos: o prober nativo ou o httprobe. */
     data class Liveness(val wasNative: Boolean) : ReplayDifference
@@ -58,6 +63,7 @@ class ScanReplayer(
     private val secrets: () -> List<String>,
     private val prefersHttprobe: () -> Boolean = { false },
     private val enabledSources: () -> Set<ScanStage> = { emptySet() },
+    private val takeoverRules: () -> TakeoverRules = { TakeoverRules.bundled },
 ) {
     private val store = AuditStore(fs)
 
@@ -79,6 +85,8 @@ class ScanReplayer(
             val sourcesBefore = ScanStage.Sources.filter { it.storedName in audit.preset.stages }
             val sourcesNow = preset.withSources(enabledSources()).stages.filter { it.isSource }.sorted()
             if (sourcesBefore != sourcesNow) add(ReplayDifference.Sources(sourcesBefore, sourcesNow))
+            val rulesNow = AuditRules.of(takeoverRules())
+            if (audit.takeoverRules != null && audit.takeoverRules != rulesNow) add(ReplayDifference.Rules(audit.takeoverRules, rulesNow))
             if (ScanStage.Httprobe in preset.stages && usesNativeProber(preset.stages, profile, prefersHttprobe()) != audit.usedNativeProber) {
                 add(ReplayDifference.Liveness(audit.usedNativeProber))
             }

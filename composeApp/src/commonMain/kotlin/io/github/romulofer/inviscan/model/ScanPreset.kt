@@ -49,6 +49,7 @@ data class ScanPreset(
                 ScanStage.Dns,
                 ScanStage.Candidates,
                 ScanStage.Httprobe,
+                ScanStage.Takeover,
                 ScanStage.Gowitness,
             ),
             noise = ScanNoise.High,

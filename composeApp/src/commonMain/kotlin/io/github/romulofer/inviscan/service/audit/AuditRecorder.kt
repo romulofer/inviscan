@@ -5,6 +5,7 @@ import io.github.romulofer.inviscan.model.AuditCommand
 import io.github.romulofer.inviscan.model.AuditPreset
 import io.github.romulofer.inviscan.model.AuditProfile
 import io.github.romulofer.inviscan.model.AuditRecord
+import io.github.romulofer.inviscan.model.AuditRules
 import io.github.romulofer.inviscan.model.AuditStage
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.ScanStage
@@ -58,6 +59,7 @@ class AuditRecorder(
                     .map { (tool, exec) -> installer.identify(tool, exec) },
                 commands = ctx.commands.map { AuditCommand(it.stage.storedName, maskCommand(it.command, hidden)) },
                 customCommands = maskedCommands(customCommands(), hidden),
+                takeoverRules = ctx.takeoverRules?.let(AuditRules::of),
                 profile = ctx.profile?.let(AuditProfile::of),
                 authorization = authorization,
                 previous = previous?.let(store::linkTo),

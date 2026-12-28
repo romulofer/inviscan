@@ -17,10 +17,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -38,8 +40,10 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.HostStore
@@ -97,10 +101,12 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
     val index = artifacts?.hosts
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val findings = index?.findings.orEmpty()
     val clipboard = LocalClipboardManager.current
 
     var filter by remember { mutableStateOf(HostFilter()) }
     var sort by remember { mutableStateOf(HostSort.Host) }
+    var tab by remember { mutableStateOf(DetailTab.Hosts) }
     var openHost by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf<List<HostRecord>?>(null) }
 
@@ -152,7 +158,16 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
                 }
             }
             if (artifacts?.isEmpty == true) item { Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium) }
-            if (index != null && index.size > 0) {
+            if (findings.isNotEmpty() && index != null) item {
+                PrimaryTabRow(tab.ordinal, Modifier.padding(bottom = 8.dp)) {
+                    Tab(tab == DetailTab.Hosts, { tab = DetailTab.Hosts }, text = { Text(s.sectionWithCount(s.hostsSection, index.size)) })
+                    Tab(tab == DetailTab.Findings, { tab = DetailTab.Findings }, text = { Text(s.sectionWithCount(s.hostFindingsLabel, findings.size)) })
+                }
+            }
+            if (tab == DetailTab.Findings) {
+                item { Text(s.findingsHelp, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                items(findings) { (host, finding) -> FindingRow(host, finding, onOpen = { openHost = host }) }
+            } else if (index != null && index.size > 0) {
                 stickyHeader {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         HostSearchField(s, filter.text, { filter = filter.copy(text = it) }, Modifier.padding(bottom = 8.dp))
@@ -191,6 +206,21 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
             onNote = { state.setNote(host.host, it) },
             onClose = { openHost = null },
         )
+    }
+}
+
+private enum class DetailTab { Hosts, Findings }
+
+@Composable
+private fun FindingRow(host: String, finding: Finding, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            "${finding.severity.name.lowercase()} · ${finding.kind}",
+            style = MaterialTheme.typography.labelMedium,
+            color = if (finding.severity >= Severity.High) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(host, fontFamily = FontFamily.Monospace)
+        Text(finding.evidence, style = MaterialTheme.typography.bodySmall)
     }
 }
 

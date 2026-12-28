@@ -13,6 +13,7 @@ import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
@@ -94,6 +95,15 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
         events += "RUN prober $hosts headers=${headers.map { it.name }} ua=$userAgent scope=${scope != null} c=$concurrency rps=$requestsPerSecond"
         onProgress(1, hosts.size * 2)
         return hosts.map { ProbeResult(it, "https://$it", 200, "https://$it/", title = "T") }
+    }
+
+    override fun takeoverRules() = TakeoverRules.bundled
+
+    override suspend fun pages(
+        urls: Collection<String>, headers: List<HttpHeader>, userAgent: String?, concurrency: Int, requestsPerSecond: Int?,
+    ): Map<String, String> {
+        events += "RUN pages $urls headers=${headers.map { it.name }} ua=$userAgent c=$concurrency rps=$requestsPerSecond"
+        return urls.associateWith { "There isn't a GitHub Pages site here." }
     }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) {

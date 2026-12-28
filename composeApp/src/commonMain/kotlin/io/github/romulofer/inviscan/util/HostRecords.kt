@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.util
 
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HostTags
 import io.github.romulofer.inviscan.model.NetworkInfo
@@ -44,6 +45,8 @@ fun buildHostRecords(
     dns: Map<String, DnsInfo> = emptyMap(),
     /** Por IP. */
     networks: Map<String, List<NetworkInfo>> = emptyMap(),
+    /** Por nome normalizado. */
+    findings: Map<String, List<Finding>> = emptyMap(),
 ): List<HostRecord> {
     val sourcesByHost = mutableMapOf<String, MutableSet<String>>()
     for ((source, hosts) in sources) {
@@ -69,6 +72,7 @@ fun buildHostRecords(
             networks = dns[host]?.ips.orEmpty().flatMap { networks[it].orEmpty() }.distinct(),
             activeUrls = urlsByHost[host].orEmpty(),
             probes = probesByHost[host].orEmpty(),
+            findings = findings[host].orEmpty(),
             tags = listOfNotNull(
                 HostTags.JUICY.takeIf { host in juicyHosts },
                 HostTags.WILDCARD.takeIf { dns[host]?.wildcard == true },

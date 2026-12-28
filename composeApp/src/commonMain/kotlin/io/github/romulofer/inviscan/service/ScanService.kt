@@ -16,6 +16,7 @@ import io.github.romulofer.inviscan.service.audit.AuditRecorder
 import io.github.romulofer.inviscan.service.pipeline.AssetfinderStage
 import io.github.romulofer.inviscan.service.pipeline.CandidateStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
+import io.github.romulofer.inviscan.service.pipeline.DanglingCnameStep
 import io.github.romulofer.inviscan.service.pipeline.DnsStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
 import io.github.romulofer.inviscan.service.pipeline.FfufStage
@@ -30,8 +31,10 @@ import io.github.romulofer.inviscan.service.pipeline.ScopeFilterStep
 import io.github.romulofer.inviscan.service.pipeline.ScreenshotStage
 import io.github.romulofer.inviscan.service.pipeline.SourceStage
 import io.github.romulofer.inviscan.service.pipeline.SubfinderStage
+import io.github.romulofer.inviscan.service.pipeline.TakeoverStage
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.ToolExtras
@@ -84,6 +87,18 @@ interface StageRunners {
         onProgress: (done: Int, total: Int) -> Unit,
     ): List<ProbeResult>
 
+    /** Regras de subdomínio abandonado em vigor. */
+    fun takeoverRules(): TakeoverRules
+
+    /** Corpo das páginas de [urls] que responderam, por URL. */
+    suspend fun pages(
+        urls: Collection<String>,
+        headers: List<HttpHeader>,
+        userAgent: String?,
+        concurrency: Int,
+        requestsPerSecond: Int?,
+    ): Map<String, String>
+
     suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink)
 }
 
@@ -123,7 +138,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(DnsStage(runners), CandidateStage(runners), ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
+                listOf(DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), SaveResultsStep(env, fs, time, history), screenshots),
             time,
         )
     }

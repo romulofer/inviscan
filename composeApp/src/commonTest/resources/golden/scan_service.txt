@@ -81,6 +81,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": null,
     "authorization": null,
     "files": [
@@ -260,6 +264,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": null,
     "authorization": null,
     "files": [
@@ -416,6 +424,7 @@ RUN prober [a.example.com, Dev.example.com, x.other.com, dev.example.com, admin.
 PROBE 1/10
 PROBE end
 LOG [+] 5 endereços responderam.
+LOG [*] Subdomínios abandonados: nenhum host para verificar.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -453,6 +462,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "dns",
             "candidates",
             "httprobe",
+            "takeover",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -503,6 +513,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "takeover",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -512,6 +528,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": null,
     "authorization": null,
     "files": [
@@ -525,7 +545,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "cd5995e82dbd27f99bced299e7f72d7eed2832cceba40b814f86b06f3e14690f"
+            "sha256": "07823b59985a24743448e2836e5c05a74f0a62de1b8115546233b971789a0eb5"
         },
         {
             "path": "probe.json",
@@ -599,6 +619,13 @@ https://admin.example.com
     },
     {
       "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "takeover",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -766,6 +793,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": null,
     "authorization": null,
     "files": [
@@ -889,6 +920,7 @@ RUN prober [a.example.com, Dev.example.com, dev.example.com, admin.example.com] 
 PROBE 1/8
 PROBE end
 LOG [+] 4 endereços responderam.
+LOG [*] Subdomínios abandonados: nenhum host para verificar.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -926,6 +958,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "dns",
             "candidates",
             "httprobe",
+            "takeover",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -976,6 +1009,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "takeover",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -985,6 +1024,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": {
         "id": "p",
         "name": "Prog",
@@ -1023,7 +1066,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "1ec24ad64e9286fd3b5b2b47a534e98cf6339ff7b9714ff6ad7a0c4a21917d5a"
+            "sha256": "6f25dd16818a3291592f9801d194d634e46829e43af58a92a22da49a66de8e29"
         },
         {
             "path": "probe.json",
@@ -1099,6 +1142,13 @@ https://admin.example.com
     },
     {
       "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "takeover",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -1283,6 +1333,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": null,
     "authorization": null,
     "files": [
@@ -1429,6 +1483,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, wayback.example.com], active=[])
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": null,
     "profile": null,
     "authorization": null,
     "files": [
@@ -1531,6 +1586,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com, noise.example.
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": null,
     "profile": null,
     "authorization": null,
     "files": [
@@ -1622,6 +1678,7 @@ RUN prober [a.example.com, Dev.example.com, dev.example.com, admin.example.com] 
 PROBE 1/8
 PROBE end
 LOG [+] 4 endereços responderam.
+LOG [*] Subdomínios abandonados: nenhum host para verificar.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -1659,6 +1716,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "dns",
             "candidates",
             "httprobe",
+            "takeover",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -1709,6 +1767,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "takeover",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -1718,6 +1782,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": {
         "id": "p",
         "name": "Prog",
@@ -1756,7 +1824,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "1ec24ad64e9286fd3b5b2b47a534e98cf6339ff7b9714ff6ad7a0c4a21917d5a"
+            "sha256": "6f25dd16818a3291592f9801d194d634e46829e43af58a92a22da49a66de8e29"
         },
         {
             "path": "probe.json",
@@ -1832,6 +1900,13 @@ https://admin.example.com
     },
     {
       "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "takeover",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -2003,6 +2078,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": {
         "id": "p",
         "name": "Prog",
@@ -2161,6 +2240,7 @@ RUN prober [Dev.example.com, dev.example.com] headers=[] ua=null scope=true c=7 
 PROBE 1/4
 PROBE end
 LOG [+] 2 endereços responderam.
+LOG [*] Subdomínios abandonados: nenhum host para verificar.
 LOG [+] Total de subdomínios únicos encontrados: 5
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -2198,6 +2278,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "dns",
             "candidates",
             "httprobe",
+            "takeover",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -2244,6 +2325,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "takeover",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -2253,6 +2340,10 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "tools": [],
     "commands": [],
     "customCommands": {},
+    "takeoverRules": {
+        "version": "2026.12.28",
+        "sha256": null
+    },
     "profile": {
         "id": "p",
         "name": "Prog",
@@ -2286,7 +2377,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "2b4a78a45c9de2e1de2f7b2d9b36f47d5ce7740d982ec7c6eb18b676ecaa58c7"
+            "sha256": "7fdff32cb7d1a7eda6251b2f584653b5f48a5b91874e1cab22c738b3d087a407"
         },
         {
             "path": "probe.json",
@@ -2356,6 +2447,13 @@ https://dev.example.com
     },
     {
       "id": "httprobe",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "takeover",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",

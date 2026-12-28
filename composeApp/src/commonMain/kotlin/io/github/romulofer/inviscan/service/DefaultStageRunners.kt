@@ -11,6 +11,8 @@ import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
+import io.github.romulofer.inviscan.service.takeover.PageFetcher
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
 
@@ -21,6 +23,7 @@ class DefaultStageRunners(
     private val http: HttpTransport,
     private val sources: PassiveSources,
     private val asnLookup: () -> Boolean = { false },
+    private val rules: () -> TakeoverRules = { TakeoverRules.bundled },
     private val dns: suspend () -> DnsResolver,
 ) : StageRunners {
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
@@ -68,6 +71,16 @@ class DefaultStageRunners(
         concurrency = concurrency,
         requestsPerSecond = requestsPerSecond,
     ).probe(hosts, onProgress)
+
+    override fun takeoverRules() = rules()
+
+    override suspend fun pages(
+        urls: Collection<String>,
+        headers: List<HttpHeader>,
+        userAgent: String?,
+        concurrency: Int,
+        requestsPerSecond: Int?,
+    ) = PageFetcher(http, headers, userAgent, concurrency, requestsPerSecond).fetch(urls)
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.gowitness(activeSubdomains, scanDirectory, strings, extras, onLog)

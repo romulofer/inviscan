@@ -80,7 +80,7 @@ Exit criteria: a scan of a wildcard test zone produces no false positives; enric
    Settings section with switches and keys.
 2. **U1 candidates (M). Done,** except feeding ffuf. Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
    optionally ffuf); log of productive patterns.
-3. **F3 takeover (M).** Fingerprint resource file and loader, CNAME and HTTP checks, finding severity rules,
+3. **F3 takeover (M). Done.** Fingerprint resource file and loader, CNAME and HTTP checks, finding severity rules,
    a Findings tab in scan detail.
 4. **U2 ghosts (S).** Tagging rule over host table plus history (`lastSeen`); ghosts with provider CNAMEs go to F3.
 

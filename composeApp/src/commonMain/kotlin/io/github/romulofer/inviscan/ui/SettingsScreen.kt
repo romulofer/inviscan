@@ -47,6 +47,7 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit) {
             ToolsSettingsSection(state)
             DnsSettingsSection(state)
             LivenessSettingsSection(state)
+            TakeoverRulesSettingsSection(state)
             SourcesSettingsSection(state)
             CommandsSettingsSection(state, onSaved = onBack)
         }

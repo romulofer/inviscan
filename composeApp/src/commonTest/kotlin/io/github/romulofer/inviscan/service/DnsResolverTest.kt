@@ -70,7 +70,7 @@ class DnsResolverTest {
     @Test
     fun nxdomainNaoConsultaAaaaEMantemOCnamePendurado() = runTest {
         http.responder = { dns(3, cname("old.example.com", "gone.provider.test")) }
-        assertEquals(DnsInfo(false, cname = listOf("gone.provider.test")), doh.resolve("old.example.com"))
+        assertEquals(DnsInfo(false, cname = listOf("gone.provider.test"), nxdomain = true), doh.resolve("old.example.com"))
         assertEquals(1, http.requests.size)
     }
 

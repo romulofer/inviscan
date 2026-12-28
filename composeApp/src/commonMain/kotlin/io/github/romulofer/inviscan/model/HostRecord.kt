@@ -47,6 +47,8 @@ data class DnsInfo(
     val cname: List<String> = emptyList(),
     /** A resposta coincide com a do curinga da zona. */
     val wildcard: Boolean = false,
+    /** O nome, ou o último destino em [cname], não existe no DNS. `false` também quando não se sabe. */
+    val nxdomain: Boolean = false,
 )
 
 /** Sistema autônomo (ASN): quem anuncia um bloco de IPs na internet. */

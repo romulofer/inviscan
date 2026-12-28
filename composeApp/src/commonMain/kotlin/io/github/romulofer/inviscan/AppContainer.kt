@@ -17,6 +17,7 @@ import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
 import io.github.romulofer.inviscan.repository.SourceKeys
 import io.github.romulofer.inviscan.repository.SourceSettings
+import io.github.romulofer.inviscan.repository.TakeoverRulesStore
 import io.github.romulofer.inviscan.service.DefaultStageRunners
 import io.github.romulofer.inviscan.service.ScanExporter
 import io.github.romulofer.inviscan.service.ScanRunner
@@ -56,6 +57,7 @@ class AppContainer(
     val livenessSettings = LivenessSettings(prefs)
     val sourceKeys = SourceKeys(env, fs, cipher)
     val sourceSettings = SourceSettings(prefs)
+    val takeoverRules = TakeoverRulesStore(env, fs)
 
     private val subprocess = SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries)
     val subprocessStages: SubprocessStages get() = subprocess
@@ -65,7 +67,7 @@ class AppContainer(
         DefaultStageRunners(
             subprocess, CrtshStage(http, prefs), http,
             PassiveSources(http, keyOf = { stage -> KeyedSource.of(stage)?.let(sourceKeys::get) }),
-            dnsSettings::asnLookup, ::newDnsResolver,
+            dnsSettings::asnLookup, takeoverRules::load, ::newDnsResolver,
         ),
         installer, history, secrets = sourceKeys::secrets, customCommands = { CommandKeys.customized(prefs) },
         prefersHttprobe = livenessSettings::prefersHttprobe, enabledSources = sourceSettings::enabled,
@@ -76,7 +78,7 @@ class AppContainer(
     val audits = AuditStore(fs)
     val replayer = ScanReplayer(
         fs, installer, profiles, { CommandKeys.customized(prefs) }, sourceKeys::secrets,
-        livenessSettings::prefersHttprobe, sourceSettings::enabled,
+        livenessSettings::prefersHttprobe, sourceSettings::enabled, takeoverRules::load,
     )
 
     /** Mascara as chaves de API e os cabeçalhos sigilosos de todos os perfis. */

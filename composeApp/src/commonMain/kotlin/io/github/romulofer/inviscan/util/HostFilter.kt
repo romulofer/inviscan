@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.util
 
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.Severity
 
@@ -63,6 +64,10 @@ class HostIndex(hosts: List<HostRecord>) {
     private val entries = hosts.distinctBy { it.host }.sortedBy { it.host }.map(::Entry)
 
     val size: Int get() = entries.size
+
+    /** Achados de todos os hosts, com o nome de cada um: primeiro os mais graves. */
+    val findings: List<Pair<String, Finding>> = entries.flatMap { e -> e.record.findings.map { e.record.host to it } }
+        .sortedByDescending { it.second.severity }
 
     val facets = HostFacets(
         statuses = count { it.statuses }.toSortedMapBy { it.key },

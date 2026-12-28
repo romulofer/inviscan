@@ -157,6 +157,23 @@ come in Phase 5.
   with a `version` field shown in Settings and written to the audit record). No download at runtime, so there
   is no network trust to manage and scans stay reproducible. The user can import an override file; an imported
   file is validated against the schema and its sha256 is recorded in the audit record.
+- **Implemented:** the dangling check runs whenever the DNS stage ran, even in passive scans, because it only
+  reads answers already received. The `Takeover` stage (active, requires DNS) opens the page of hosts whose CNAME
+  belongs to a listed provider; the Complete preset runs it and the custom preset offers it. It sends the profile
+  headers, prefers `http`, and makes one request per host, or two when the host only redirects to its own `https`.
+  With the liveness check on, only URLs that answered are opened. A `429` answer (bot challenge) counts as not
+  checked.
+- **Severity details:** `high` needs a provider marked `dangling`, where a deleted name can be created again by
+  anyone (Azure, Elastic Beanstalk, Discourse). A missing target of any other provider, or of none, is `info`.
+  Providers marked `protected` (Fastly, Google Cloud Storage, Zendesk) ask for proof of domain ownership, so their
+  signature is `info` instead of `medium`.
+- **Rules format:** `{version, credits, providers: [{name, cname, signatures, dangling, protected}]}`. `cname` holds
+  regular expressions, `signatures` literal text of at least 6 characters. Unknown fields are refused. An imported
+  file replaces the bundled rules; if it becomes unreadable the bundled ones are used. "Repeat this scan" warns when
+  the rules changed.
+- **Credits:** the provider list is based on
+  [can-i-take-over-xyz](https://github.com/EdOverflow/can-i-take-over-xyz) (CC BY 4.0), with changed patterns,
+  signatures and classification.
 - **Acceptance:** fixtures for at least S3, GitHub Pages, Heroku, Azure and Fastly produce the expected
   severity; a healthy CNAME produces nothing.
 

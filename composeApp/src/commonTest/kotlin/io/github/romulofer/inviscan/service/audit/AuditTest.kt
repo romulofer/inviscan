@@ -1,5 +1,8 @@
 package io.github.romulofer.inviscan.service.audit
 
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
+import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.AuditRules
 import io.github.romulofer.inviscan.AppInfo
 import io.github.romulofer.inviscan.i18n.StringsEn
 import io.github.romulofer.inviscan.i18n.StringsPt
@@ -91,16 +94,19 @@ class AuditTest {
     private val customCommands = { CommandKeys.customized(prefs) }
     private val passiveSources = PassiveSources(http, keyOf = { apiKeys.single() })
     private var enabledSources = emptySet<ScanStage>()
+    private var rules = TakeoverRules.bundled
     private val service = ScanService(
         env, fs,
-        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http, passiveSources) { FakeDnsResolver() },
+        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http, passiveSources, rules = { rules }) {
+            FakeDnsResolver(otherwise = DnsInfo(true, listOf("192.0.2.1")))
+        },
         installer, history, TimeSource { LocalDateTime(2026, 1, 2, hour, 0) }, { apiKeys }, customCommands,
         enabledSources = { enabledSources },
     )
     private val runner = ScanRunner(service, profiles) { apiKeys }
     private val store = AuditStore(fs)
     private var prefersHttprobe = false
-    private val replayer = ScanReplayer(fs, installer, profiles, customCommands, { apiKeys }, { prefersHttprobe }) { enabledSources }
+    private val replayer = ScanReplayer(fs, installer, profiles, customCommands, { apiKeys }, { prefersHttprobe }, { enabledSources }, { rules })
 
     private val passive = ScanPreset.custom(setOf(ScanStage.Crtsh))
     private val profile = ProgramProfile(
@@ -150,7 +156,7 @@ class AuditTest {
         assertEquals(profile.scope, audit.profile?.scope)
         assertEquals(profile.rateLimit, audit.profile?.rateLimit)
         assertTrue(audit.usedNativeProber)
-        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "dns", "candidates", "httprobe", "gowitness"), audit.stages.map { it.id })
+        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "dns", "candidates", "httprobe", "takeover", "gowitness"), audit.stages.map { it.id })
 
         // O prober nativo substitui o httprobe: nenhum comando para essa etapa.
         assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "gowitness"), audit.commands.map { it.stage })
@@ -419,5 +425,16 @@ class AuditTest {
             listOf(StringsPt.authDialogCheckbox, StringsEn.authDialogCheckbox),
         )
         assertEquals(1, AuthorizationAck.TEXT_VERSION)
+    }
+
+    @Test
+    fun registraAsRegrasDeSubdominioAbandonadoEAvisaQueMudaram() = runTest {
+        assertNull(auditOf(scan()).takeoverRules)
+        val withDns = scan(ScanRequest("example.com", ScanPreset.custom(setOf(ScanStage.Crtsh, ScanStage.Dns))))
+        val before = AuditRules(TakeoverRules.bundled.version)
+        assertEquals(before, auditOf(withDns).takeoverRules)
+        assertEquals(emptyList(), ready(withDns).differences)
+        rules = TakeoverRules.parse("""{"version": "2", "providers": [{"name": "X", "cname": ["x"], "dangling": true}]}""", sha256 = "abc")
+        assertEquals(listOf<ReplayDifference>(ReplayDifference.Rules(before, AuditRules("2", "abc"))), ready(withDns).differences)
     }
 }

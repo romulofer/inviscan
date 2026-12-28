@@ -14,6 +14,7 @@ import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
@@ -63,6 +64,12 @@ private class OverlappingRunners : StageRunners {
         hosts: Collection<String>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?,
         concurrency: Int, requestsPerSecond: Int?, onProgress: (Int, Int) -> Unit,
     ) = hosts.map { ProbeResult(it, "https://$it", 200, "https://$it") }
+
+    override fun takeoverRules() = TakeoverRules.bundled
+
+    override suspend fun pages(
+        urls: Collection<String>, headers: List<HttpHeader>, userAgent: String?, concurrency: Int, requestsPerSecond: Int?,
+    ) = emptyMap<String, String>()
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) = Unit
 }

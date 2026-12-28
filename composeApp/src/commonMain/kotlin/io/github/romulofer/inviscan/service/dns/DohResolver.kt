@@ -38,6 +38,7 @@ class DohResolver(
             a = v4,
             aaaa = v6,
             cname = cnameChain(name, a).ifEmpty { aaaa?.let { cnameChain(name, it) }.orEmpty() },
+            nxdomain = a.rcode == DnsAnswer.NX_DOMAIN,
         )
     }
 

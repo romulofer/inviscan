@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service.pipeline
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.model.ProgramProfile
@@ -11,6 +12,7 @@ import io.github.romulofer.inviscan.service.audit.ExecutedCommand
 import io.github.romulofer.inviscan.service.dns.Wildcard
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.RecordingSet
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
@@ -71,6 +73,12 @@ class ScanContext(
     /** Curingas achados até agora. */
     var wildcards: List<Wildcard> = emptyList()
 
+    /** Regras de subdomínio abandonado que o scan usou. Nulas sem respostas de DNS. */
+    var takeoverRules: TakeoverRules? = null
+
+    /** Achados por nome normalizado. */
+    val findings = mutableMapOf<String, List<Finding>>()
+
     /** Redes de cada IP em [dns]. Vazio com a consulta de ASN desligada. */
     var networks: Map<String, List<NetworkInfo>> = emptyMap()
 
@@ -90,6 +98,10 @@ class ScanContext(
     var hosts: List<HostRecord> = emptyList()
 
     val usesNativeProber: Boolean get() = usesNativeProber(stages, profile, prefersHttprobe)
+
+    fun addFinding(host: String, finding: Finding) {
+        findings[host] = findings[host].orEmpty() + finding
+    }
 
     fun skip(stage: ScanStage) {
         if (stages.remove(stage)) skipped += stage

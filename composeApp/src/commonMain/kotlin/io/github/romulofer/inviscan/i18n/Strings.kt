@@ -112,6 +112,14 @@ interface Strings {
     val sourceShodanHelper: String
     val sourceVirusTotalHelper: String
     val sourceNeedsKey: String
+    val takeoverRulesTitle: String
+    val takeoverRulesHelper: String
+    fun takeoverRulesBundled(version: String, providers: Int): String
+    fun takeoverRulesImported(version: String, providers: Int): String
+    val takeoverRulesImport: String
+    val takeoverRulesReset: String
+    val takeoverRulesImportHint: String
+    fun takeoverRulesInvalid(problem: String): String
     val sourceKeysUnreadable: String
     val sourceKeyMissing: String
     val sourceKeySaved: String
@@ -153,6 +161,7 @@ interface Strings {
     fun stageSource(name: String): String
     val stageCandidates: String
     val stageHttprobe: String
+    val stageTakeover: String
     val stageGowitness: String
     val stagePassiveTag: String
     val stageActiveTag: String
@@ -284,6 +293,10 @@ interface Strings {
     fun logCandidatesStarting(count: Int): String
     fun logCandidatesDone(found: Int, wildcard: Int, unanswered: Int): String
     fun logCandidatesPatterns(patterns: String): String
+    fun logDanglingCnames(count: Int): String
+    val logTakeoverNone: String
+    fun logTakeoverStarting(count: Int): String
+    fun logTakeoverDone(found: Int, pages: Int): String
     fun logDnsNetworks(identified: Int, total: Int, networks: Int): String
     val logHttprobeNone: String
     fun logHttprobeStarting(count: Int): String
@@ -396,6 +409,7 @@ interface Strings {
     val hostTitleLabel: String
     val hostFinalUrlLabel: String
     val hostFindingsLabel: String
+    val findingsHelp: String
     val hostFirstSeenLabel: String
     val hostDnsUnresolved: String
     val livenessSectionTitle: String
@@ -410,6 +424,7 @@ interface Strings {
     val certificateValidityLabel: String
     val certificateNamesLabel: String
     val repeatNowHttprobe: String
+    fun repeatRulesChanged(before: String, now: String): String
     fun repeatSourcesChanged(before: String, now: String): String
     val repeatNowNativeProber: String
     val hostTlsInvalid: String
