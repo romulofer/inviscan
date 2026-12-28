@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.service.probe.HttpProber
 import io.github.romulofer.inviscan.service.probe.ProbeResult
@@ -11,11 +12,12 @@ import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
 
-/** Etapas reais: ferramentas externas, crt.sh e prober nativo. */
+/** Etapas reais: ferramentas externas, crt.sh, DNS e prober nativo. */
 class DefaultStageRunners(
     private val subprocess: SubprocessStages,
     private val crtsh: CrtshStage,
     private val http: HttpTransport,
+    private val dns: suspend () -> DnsResolver,
 ) : StageRunners {
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.subfinder(domain, accumulator, strings, extras, onLog)
@@ -28,6 +30,8 @@ class DefaultStageRunners(
 
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.ffuf(domain, strings, extras, onLog)
+
+    override suspend fun newDnsResolver() = dns()
 
     override suspend fun httprobe(
         subdomains: Set<String>,

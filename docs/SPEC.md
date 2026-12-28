@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9) and replay and audit (U6) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6) and DNS resolution with wildcard handling (F5) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -167,7 +167,16 @@ come in Phase 5.
   record the wildcard answer set and flag hosts whose answers are a subset as `wildcard`. ffuf results that
   match the wildcard answer are dropped, and the log reports how many.
 - **Rules:** passive classification, with a concurrency and rate limit of its own so a public resolver is not
-  hammered. Unresolvable hosts are kept with `dns.resolves = false` (they feed U2).
+  hammered. Unresolvable hosts are kept with `dns.resolves = false` (they feed U2) and are not sent to the liveness
+  check. A host without a reliable answer (network error, SERVFAIL) has no `dns` and is still checked.
+- **Presets:** the stage is part of every built-in preset, and opt-in in the custom one.
+- **Which zones are tested:** the base domain always; a zone below it only if two or more hosts under it, not
+  explained by the base wildcard, gave the same answer.
+- **What counts as a match:** for a host with a CNAME, its chain must be part of the wildcard's chain, because the
+  addresses behind an alias change between queries. Without a CNAME, its addresses must be a subset.
+- **Limits:** only results found by ffuf alone are dropped. A real virtual host that shares the wildcard's address and
+  was found only by ffuf is dropped too, since DNS cannot tell them apart. A wildcard that answers with random
+  addresses from a large pool, without a CNAME, may be missed.
 - **Acceptance:** with a fake resolver, a wildcard zone removes brute-force noise and keeps a real,
   differently-answering host.
 
@@ -325,7 +334,7 @@ come in Phase 5.
   text files on read.
 - **Performance:** DNS and HTTP stages use bounded concurrency; memory stays flat on 100k hosts.
 - **Privacy:** no telemetry. Third-party sources only receive the base domain being scanned, and the UI lists
-  which source gets it.
+  which source gets it. The exception is the DNS server chosen in Settings, which receives every host name.
 
 ## 6. Decisions and open questions
 

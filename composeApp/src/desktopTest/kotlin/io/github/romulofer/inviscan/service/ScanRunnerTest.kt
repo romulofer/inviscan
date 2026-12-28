@@ -108,6 +108,15 @@ class ScanRunnerTest {
     }
 
     @Test
+    fun auditoriaRegistraOServidorDnsUmaVez() = runTest {
+        container.dnsSettings.chooseCustom("https://dns.example.org/dns-query")
+        val preset = ScanPreset.custom(setOf(ScanStage.Crtsh, ScanStage.Dns))
+        val record = assertNotNull(assertIs<ScanRunOutcome.Completed>(run(ScanRequest("example.com", preset))).result.record)
+        assertTrue(http.requests.any { it.url.startsWith("https://dns.example.org/dns-query?dns=") })
+        assertEquals(1, Regex("dns\\.example\\.org").findAll(fs.readText("${record.outputDir}/audit.json")).count())
+    }
+
+    @Test
     fun perfilInexistenteFalhaSemEscanear() = runTest {
         val failure = assertIs<ScanRunOutcome.Failed>(run(ScanRequest("example.com", passive, "apagado")))
         assertEquals(StringsPt.scanProfileNotFound("apagado"), failure.message)

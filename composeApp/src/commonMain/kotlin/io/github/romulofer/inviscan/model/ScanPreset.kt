@@ -21,13 +21,13 @@ data class ScanPreset(
     companion object {
         val Passive = ScanPreset(
             id = "passive",
-            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh),
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Dns),
             noise = ScanNoise.None,
         )
 
         val Quick = ScanPreset(
             id = "quick",
-            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Httprobe),
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Dns, ScanStage.Httprobe),
             noise = ScanNoise.Low,
         )
 
@@ -38,6 +38,7 @@ data class ScanPreset(
                 ScanStage.Assetfinder,
                 ScanStage.Crtsh,
                 ScanStage.Ffuf,
+                ScanStage.Dns,
                 ScanStage.Httprobe,
                 ScanStage.Gowitness,
             ),
@@ -47,7 +48,7 @@ data class ScanPreset(
         /** Como o Rápido, com poucas conexões simultâneas. */
         val Discreet = ScanPreset(
             id = "discreet",
-            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Httprobe),
+            stages = setOf(ScanStage.Subfinder, ScanStage.Assetfinder, ScanStage.Crtsh, ScanStage.Dns, ScanStage.Httprobe),
             noise = ScanNoise.Low,
             httprobeConcurrency = 5,
         )

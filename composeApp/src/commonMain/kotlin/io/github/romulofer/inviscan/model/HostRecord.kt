@@ -31,6 +31,9 @@ data class HostRecord(
 
 object HostTags {
     const val JUICY = "juicy"
+
+    /** Ver [DnsInfo.wildcard]. */
+    const val WILDCARD = "wildcard"
 }
 
 @Serializable

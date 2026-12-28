@@ -7,6 +7,7 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.joinPath
@@ -14,6 +15,7 @@ import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.audit.AuditRecorder
 import io.github.romulofer.inviscan.service.pipeline.AssetfinderStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
+import io.github.romulofer.inviscan.service.pipeline.DnsStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
 import io.github.romulofer.inviscan.service.pipeline.FfufStage
 import io.github.romulofer.inviscan.service.pipeline.InstallToolsStep
@@ -51,6 +53,9 @@ interface StageRunners {
     suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String>
+
+    /** Resolvedor para um único scan. */
+    suspend fun newDnsResolver(): DnsResolver
     suspend fun httprobe(
         subdomains: Set<String>,
         strings: Strings,
@@ -104,7 +109,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
+                listOf(DnsStage(runners), ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
             time,
         )
     }

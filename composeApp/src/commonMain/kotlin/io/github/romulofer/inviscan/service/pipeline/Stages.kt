@@ -62,14 +62,19 @@ class LivenessStage(private val runners: StageRunners) : Stage {
 
     override fun tools(ctx: ScanContext) = if (ctx.usesNativeProber) emptySet() else super.tools(ctx)
 
-    override suspend fun run(ctx: ScanContext) = if (ctx.usesNativeProber) runProber(ctx) else runHttprobe(ctx)
+    override suspend fun run(ctx: ScanContext) {
+        val targets = ctx.probeTargets
+        val unresolved = ctx.inScope.size - targets.size
+        if (unresolved > 0) ctx.log(ctx.strings.logDnsNotProbed(unresolved))
+        if (ctx.usesNativeProber) runProber(ctx, targets) else runHttprobe(ctx, targets)
+    }
 
-    private suspend fun runProber(ctx: ScanContext) {
+    private suspend fun runProber(ctx: ScanContext, targets: List<String>) {
         val profile = checkNotNull(ctx.profile)
-        ctx.log(ctx.strings.logProberStarting(ctx.inScope.size))
+        ctx.log(ctx.strings.logProberStarting(targets.size))
         ctx.probeProgress.onStart()
         ctx.probes = runners.prober(
-            ctx.inScope,
+            targets,
             headersFor(profile, HeaderTarget.Prober),
             userAgentFor(profile, HeaderTarget.Prober),
             ctx.scope,
@@ -83,10 +88,10 @@ class LivenessStage(private val runners: StageRunners) : Stage {
         ctx.log(ctx.strings.logProberFound(urls.size))
     }
 
-    private suspend fun runHttprobe(ctx: ScanContext) {
+    private suspend fun runHttprobe(ctx: ScanContext, targets: List<String>) {
         val progress = ctx.probeProgress
         ctx.active += runners.httprobe(
-            ctx.inScope.toSet(), ctx.strings,
+            targets.toSet(), ctx.strings,
             ctx.profile?.rateLimit?.concurrency ?: ctx.preset.httprobeConcurrency,
             ctx.log, progress.onStart, progress.onProgress, progress.onEnd,
         )

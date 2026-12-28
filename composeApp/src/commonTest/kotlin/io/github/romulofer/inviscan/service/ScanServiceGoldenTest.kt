@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.RateLimit
@@ -12,6 +13,7 @@ import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.util.ArchiveType
@@ -51,8 +53,19 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
 
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> {
         events += "RUN ffuf $domain $extras"
-        return setOf("b.example.com", "admin.example.com")
+        return setOf("b.example.com", "admin.example.com", "noise.example.com")
     }
+
+    /** Curinga na zona, `a` e `admin` com respostas próprias e `b` inexistente. */
+    override suspend fun newDnsResolver() = FakeDnsResolver(
+        mapOf(
+            "a.example.com" to DnsInfo(true, listOf("192.0.2.1")),
+            "b.example.com" to DnsInfo(false),
+            "admin.example.com" to DnsInfo(true, listOf("192.0.2.2"), cname = listOf("admin.provider.test")),
+            "x.other.com" to DnsInfo(true, listOf("198.51.100.1")),
+        ),
+        otherwise = DnsInfo(true, listOf("192.0.2.99")),
+    ).also { events += "RUN dns" }
 
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,

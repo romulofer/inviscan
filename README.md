@@ -22,7 +22,7 @@ Gradle 9.5.1 (AGP 8.13 is not compatible with Gradle 9.6+; moving past 9.5 needs
 
 ## Port status
 
-Done: models, utils, scan pipeline (subfinder, assetfinder, crt.sh, ffuf, httprobe, native prober, gowitness), tool installer, repositories, pt/en strings, desktop + Android wiring, UI (profile editor, settings with tools and per-stage commands, scan detail), unit tests.
+Done: models, utils, scan pipeline (subfinder, assetfinder, crt.sh, ffuf, DNS with wildcard detection, httprobe, native prober, gowitness), tool installer, repositories, pt/en strings, desktop + Android wiring, UI (profile editor, settings with tools and per-stage commands, scan detail), unit tests.
 
 Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fetch with `tool/fetch_android_tools.sh`, sha256 checked against `ToolManifest.kt`), the ffuf wordlist is a bundled asset copied to app storage on start, app icon included.
 

@@ -141,6 +141,7 @@ interface Strings {
     val stageAssetfinder: String
     val stageCrtsh: String
     val stageFfuf: String
+    val stageDns: String
     val stageHttprobe: String
     val stageGowitness: String
     val stagePassiveTag: String
@@ -250,6 +251,14 @@ interface Strings {
     fun logFfufFound(count: Int): String
     fun logFfufJsonError(error: Any): String
     fun logFfufAdded(count: Int): String
+    fun logDnsStarting(count: Int): String
+    fun logDnsProgress(done: Int, total: Int): String
+    fun logDnsDone(resolved: Int, unresolved: Int, unanswered: Int): String
+    fun logDnsWildcard(zone: String, answers: String): String
+    fun logDnsWildcardUnknown(domain: String): String
+    fun logDnsWildcardHosts(count: Int): String
+    fun logDnsFfufDropped(count: Int): String
+    fun logDnsNotProbed(count: Int): String
     val logHttprobeNone: String
     fun logHttprobeStarting(count: Int): String
     fun logHttprobeStartFailed(error: Any): String
@@ -362,6 +371,7 @@ interface Strings {
     val hostFinalUrlLabel: String
     val hostFindingsLabel: String
     val hostFirstSeenLabel: String
+    val hostDnsUnresolved: String
     val hostTlsInvalid: String
     val hostRedirectBlocked: String
     val copyList: String

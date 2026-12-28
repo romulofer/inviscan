@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.RateLimit
@@ -9,9 +10,11 @@ import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.util.ArchiveType
@@ -41,6 +44,7 @@ private class FakeRunners : StageRunners {
     var proberHosts: List<String>? = null
     var ffufCalled = false
     var assetfinderLog: String? = null
+    var dns = FakeDnsResolver()
 
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
         ran += "subfinder"; accumulator += sub; return sub.size
@@ -51,6 +55,7 @@ private class FakeRunners : StageRunners {
     }
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "crtsh"; return 0 }
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
+    override suspend fun newDnsResolver() = dns
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
         onStart: () -> Unit, onProgress: (Int, Int) -> Unit, onEnd: () -> Unit,
@@ -122,6 +127,29 @@ class ScanServiceTest {
         scan(ScanPreset.Complete)
         assertTrue(runners.ffufCalled)
         assertTrue("gowitness" in runners.ran)
+    }
+
+    @Test
+    fun hostQueNaoResolveNaoEVerificadoMasFicaNoResultado() = runTest {
+        runners.dns = FakeDnsResolver(
+            mapOf("dev.example.com" to DnsInfo(true, listOf("192.0.2.1")), "a.example.com" to DnsInfo(false)),
+            otherwise = DnsInfo(false),
+        )
+        val out = scan(ScanPreset.Quick)
+        assertEquals(listOf("dev.example.com"), runners.proberHosts)
+        assertEquals(setOf("a.example.com", "dev.example.com", "x.other.com"), out.subdomains)
+        assertTrue(StringsPt.logDnsNotProbed(2) in logs, logs.toString())
+        val hosts = HostStore(fs).load(dir).associateBy { it.host }
+        assertEquals(listOf("192.0.2.1"), hosts.getValue("dev.example.com").dns?.a)
+        assertEquals(false, hosts.getValue("a.example.com").dns?.resolves)
+    }
+
+    @Test
+    fun hostDoCuringaRecebeORotulo() = runTest {
+        runners.dns = FakeDnsResolver(mapOf("x.other.com" to DnsInfo(false)), otherwise = DnsInfo(true, listOf("192.0.2.9")))
+        scan(ScanPreset.Passive)
+        val tags = HostStore(fs).load(dir).associate { it.host to it.tags }
+        assertEquals(mapOf("a.example.com" to listOf("wildcard"), "dev.example.com" to listOf("juicy", "wildcard"), "x.other.com" to emptyList()), tags)
     }
 
     @Test

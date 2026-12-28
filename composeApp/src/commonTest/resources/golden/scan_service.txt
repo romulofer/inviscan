@@ -8,6 +8,11 @@ RUN assetfinder example.com
 LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
+LOG [*] Resolvendo 4 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Total de subdomínios únicos encontrados: 5
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -39,7 +44,8 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "stages": [
             "subfinder",
             "assetfinder",
-            "crtsh"
+            "crtsh",
+            "dns"
         ],
         "httprobeConcurrency": null
     },
@@ -63,6 +69,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 1
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
         }
     ],
     "tools": [],
@@ -73,7 +85,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "57791d20f1aca69233cc0336889836e51492455f5567001295038cc260b3a627"
+            "sha256": "ba67b80fefe65c555e35f4aaeabbbe801c93606fc25d0c0fb494e31e08ddef54"
         },
         {
             "path": "juicy_targets.txt",
@@ -81,7 +93,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "b553e8d89313c3786804555c926d641bed6d9bfcc3b9aa52bfd48f52d40cc9ea"
+            "sha256": "4c4434057490a559c43c6542b0bb191dd2fffe73d943e0ac7cdf4a26c6081a3a"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -95,7 +107,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 Dev.example.com
 dev.example.com
@@ -126,6 +138,13 @@ dev.example.com
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
       "hostsAdded": 1
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     }
   ],
   "skippedStages": [],
@@ -154,9 +173,15 @@ RUN assetfinder example.com
 LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
-RUN httprobe [a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com] c=5
+LOG [*] Resolvendo 4 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
+LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
+RUN httprobe [a.example.com, Dev.example.com, x.other.com, dev.example.com] c=5
 PROBE start
-PROBE 1/5
+PROBE 1/4
 PROBE end
 LOG [+] Total de subdomínios únicos encontrados: 5
 LOG [+] Criado diretório base: /docs/inviscan
@@ -190,6 +215,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "subfinder",
             "assetfinder",
             "crtsh",
+            "dns",
             "httprobe"
         ],
         "httprobeConcurrency": 5
@@ -216,6 +242,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 1
         },
         {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "httprobe",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -230,7 +262,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "22230ec177f8a7387ed3eff2b25505ded037cb2221fb56561bbbeaabc5047de4"
+            "sha256": "fc4985858d293ba7a3b2f9e3de372f785c7c290c30000eb6d8bac4598c6d3a59"
         },
         {
             "path": "juicy_targets.txt",
@@ -238,7 +270,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "076dd93a300183275480e88e2de564aa694427a9b631e32c51d8e5737316ae5a"
+            "sha256": "facf5cb70563c1e0de82430eafb161986eab3e90b0f75b3c25be084c04a3981f"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -252,7 +284,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://dev.example.com
 http://dev.example.com
@@ -283,6 +315,13 @@ http://dev.example.com
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
       "hostsAdded": 1
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     },
     {
       "id": "httprobe",
@@ -322,10 +361,17 @@ LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
 RUN ffuf example.com ToolExtras(args=[], secrets=[])
-LOG [+] ffuf adicionou 2 subdomínios.
-RUN httprobe [a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com] c=null
+LOG [+] ffuf adicionou 3 subdomínios.
+LOG [*] Resolvendo 6 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 resultado(s) do ffuf descartados: respondem como o curinga.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
+LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
+RUN httprobe [a.example.com, Dev.example.com, x.other.com, dev.example.com, admin.example.com] c=null
 PROBE start
-PROBE 1/6
+PROBE 1/5
 PROBE end
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
@@ -361,6 +407,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "assetfinder",
             "crtsh",
             "ffuf",
+            "dns",
             "httprobe",
             "gowitness"
         ],
@@ -391,7 +438,13 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "id": "ffuf",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
-            "hostsAdded": 1
+            "hostsAdded": 2
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
         },
         {
             "id": "httprobe",
@@ -414,7 +467,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "6ba8043eff7400598437cac924e6afaf1eea17d537a2f8ddac8613256ec6cebb"
+            "sha256": "c3b61c05d13ad585e9eeaecf657611792220379cef7d1e92ab1032f910cb8b77"
         },
         {
             "path": "juicy_targets.txt",
@@ -422,7 +475,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "eee8be1b6d6a5a4e140902aae4b14db49495a6ea4b0d37903ffb1109ac5a73d0"
+            "sha256": "5c9c9be4383e60a3daf70f343457e16b6013251f536f9e925b171827012be899"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -436,7 +489,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"activeUrls":["https://admin.example.com","http://admin.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"activeUrls":["https://admin.example.com","http://admin.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://dev.example.com
 http://dev.example.com
@@ -475,7 +528,14 @@ http://admin.example.com
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
-      "hostsAdded": 1
+      "hostsAdded": 2
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     },
     {
       "id": "httprobe",
@@ -515,8 +575,8 @@ http://admin.example.com
 LOG [*] Baixando ferramentas: ffuf
 LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede
 RUN ffuf example.com ToolExtras(args=[], secrets=[])
-LOG [+] ffuf adicionou 2 subdomínios.
-LOG [+] Total de subdomínios únicos encontrados: 2
+LOG [+] ffuf adicionou 3 subdomínios.
+LOG [+] Total de subdomínios únicos encontrados: 3
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
 LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
@@ -525,14 +585,14 @@ LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.tx
 LOG -----------------------------------------------------------
 LOG [Resumo das descobertas]
 LOG -----------------------------------------------------------
-LOG → Subdomínios únicos encontrados: 2
+LOG → Subdomínios únicos encontrados: 3
 LOG → Subdomínios ativos identificados: 0
 LOG → Juicy Targets encontrados: 1
 LOG → Screenshots salvos: Não
 LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
-OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
+OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com, noise.example.com], active=[])
 ==== /docs/inviscan/02012026_030405/audit.json
 {
     "formatVersion": 1,
@@ -556,7 +616,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
             "id": "ffuf",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
-            "hostsAdded": 2
+            "hostsAdded": 3
         }
     ],
     "tools": [],
@@ -567,7 +627,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "703053fe9d8f5c2a6d1883ec9852066e8300adb63f186834ccc6272e45f86306"
+            "sha256": "62d7c2812bd53b4d2f47f86ea6f05aa2d88a666388e1cde9bef9e3c250536f5d"
         },
         {
             "path": "juicy_targets.txt",
@@ -575,11 +635,11 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
         },
         {
             "path": "meta.json",
-            "sha256": "7ca8ad5e68706320f9337ba9722fedc7e7fb3e85e83f4d7f6639123296a72624"
+            "sha256": "015c72bc112777f049fcefb41172402d4092f1761b218934573233135d4aafac"
         },
         {
             "path": "subdominios_unicos.txt",
-            "sha256": "ba904acaea0800fdc41e0676390f5d2df9f950dbb98286552257c7b2c0f39d99"
+            "sha256": "a5921c11b0a4413a4a43e3e8e07ca77ea7ae1a066a23989eafce769583ad61b0"
         },
         {
             "path": "subdominios_unicos_ativos.txt",
@@ -589,7 +649,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com], active=[])
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"b.example.com","sources":["ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"b.example.com","sources":["ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"noise.example.com","sources":["ffuf"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 admin.example.com
 ==== /docs/inviscan/02012026_030405/meta.json
@@ -604,7 +664,7 @@ admin.example.com
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
-      "hostsAdded": 2
+      "hostsAdded": 3
     }
   ],
   "skippedStages": [],
@@ -614,10 +674,11 @@ admin.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
 b.example.com
 admin.example.com
+noise.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":2,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":2,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":3,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":3,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## completo com perfil
 LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
@@ -635,32 +696,39 @@ LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
 RUN ffuf example.com ToolExtras(args=[-H, X-Bug-Bounty: me, -H, Authorization: segredo, -H, User-Agent: UA/1, -rate, 5, -t, 3], secrets=[segredo])
-LOG [+] ffuf adicionou 2 subdomínios.
+LOG [+] ffuf adicionou 3 subdomínios.
+LOG [*] Resolvendo 6 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 resultado(s) do ffuf descartados: respondem como o curinga.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
-LOG [*] Verificando com o prober nativo… (5 hosts)
+LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
+LOG [*] Verificando com o prober nativo… (4 hosts)
 PROBE start
-RUN prober [a.example.com, Dev.example.com, b.example.com, dev.example.com, admin.example.com] headers=[X-Bug-Bounty, Authorization] ua=UA/1 scope=true c=3 rps=5
-PROBE 1/10
+RUN prober [a.example.com, Dev.example.com, dev.example.com, admin.example.com] headers=[X-Bug-Bounty, Authorization] ua=UA/1 scope=true c=3 rps=5
+PROBE 1/8
 PROBE end
-LOG [+] 5 endereços responderam.
+LOG [+] 4 endereços responderam.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
 LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
 LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
-RUN gowitness [https://a.example.com, https://Dev.example.com, https://b.example.com, https://dev.example.com, https://admin.example.com] /docs/inviscan/02012026_030405 ToolExtras(args=[--chrome-header, X-Bug-Bounty: me, --chrome-user-agent, UA/1, --threads, 3], secrets=[segredo])
+RUN gowitness [https://a.example.com, https://Dev.example.com, https://dev.example.com, https://admin.example.com] /docs/inviscan/02012026_030405 ToolExtras(args=[--chrome-header, X-Bug-Bounty: me, --chrome-user-agent, UA/1, --threads, 3], secrets=[segredo])
 LOG -----------------------------------------------------------
 LOG [Resumo das descobertas]
 LOG -----------------------------------------------------------
 LOG → Subdomínios únicos encontrados: 6
-LOG → Subdomínios ativos identificados: 5
+LOG → Subdomínios ativos identificados: 4
 LOG → Juicy Targets encontrados: 3
 LOG → Screenshots salvos: Sim
 LOG → Diretório do scan: /docs/inviscan/02012026_030405
 LOG -----------------------------------------------------------
 LOG [✓] Histórico atualizado.
-OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://a.example.com, https://Dev.example.com, https://b.example.com, https://dev.example.com, https://admin.example.com])
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, admin.example.com], active=[https://a.example.com, https://Dev.example.com, https://dev.example.com, https://admin.example.com])
 ==== /docs/inviscan/02012026_030405/audit.json
 {
     "formatVersion": 1,
@@ -677,6 +745,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "assetfinder",
             "crtsh",
             "ffuf",
+            "dns",
             "httprobe",
             "gowitness"
         ],
@@ -707,7 +776,13 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "id": "ffuf",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
-            "hostsAdded": 1
+            "hostsAdded": 2
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
         },
         {
             "id": "httprobe",
@@ -755,7 +830,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "f6679168c802cc4c13c2af3270374ed66d63b5588983108ce7d5bb0f69187a1b"
+            "sha256": "bd6df588182b88212aae228d722d75bbf2b176156300609ed70bc7343d227902"
         },
         {
             "path": "juicy_targets.txt",
@@ -763,11 +838,11 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "a4f6333e468d50b456ec89e536644ce68fa20bff8ebfb210e504fd3cfb411123"
+            "sha256": "8c96b1e3d7b9b8acb3f2ae581dc8a3de2b7ef1f1087d1c57e703a245dc7f913c"
         },
         {
             "path": "probe.json",
-            "sha256": "6b85f70f01f4e6901c36433fd3fc7104de5169ca24ed5085531a0d8906058a42"
+            "sha256": "d5ea2b714cc3f8963f09ca0ba075801288e6a2267a88e88094a92b610284eb5f"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -775,7 +850,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "subdominios_unicos_ativos.txt",
-            "sha256": "93da31aa18f0991007c5aec1b42c8646928e5591d439171a19bb6f93952a4ced"
+            "sha256": "d4e670336f9f811082f0c2caf6144b8a030b6bf8c8c56ad485fe1a34b4dd747e"
         }
     ],
     "previous": null
@@ -783,7 +858,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"activeUrls":["https://b.example.com"],"probes":[{"host":"b.example.com","url":"https://b.example.com","statusCode":200,"finalUrl":"https://b.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -821,7 +896,14 @@ https://admin.example.com
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
-      "hostsAdded": 1
+      "hostsAdded": 2
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     },
     {
       "id": "httprobe",
@@ -881,13 +963,6 @@ https://admin.example.com
     "title": "T"
   },
   {
-    "host": "b.example.com",
-    "url": "https://b.example.com",
-    "statusCode": 200,
-    "finalUrl": "https://b.example.com/",
-    "title": "T"
-  },
-  {
     "host": "dev.example.com",
     "url": "https://dev.example.com",
     "statusCode": 200,
@@ -912,11 +987,10 @@ admin.example.com
 ==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
 https://a.example.com
 https://Dev.example.com
-https://b.example.com
 https://dev.example.com
 https://admin.example.com
 ==== /docs/scan_history.json
-[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":4,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":3,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## passivo com perfil
 LOG [*] Perfil do programa: Prog. Cabeçalhos enviados ao alvo: X-Bug-Bounty, Authorization, X-Token, User-Agent
@@ -930,6 +1004,11 @@ RUN assetfinder example.com
 LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
+LOG [*] Resolvendo 4 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [!] 1 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
 LOG [+] Total de subdomínios únicos encontrados: 5
 LOG [+] Criado diretório base: /docs/inviscan
@@ -962,7 +1041,8 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "stages": [
             "subfinder",
             "assetfinder",
-            "crtsh"
+            "crtsh",
+            "dns"
         ],
         "httprobeConcurrency": null
     },
@@ -986,6 +1066,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 1
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
         }
     ],
     "tools": [],
@@ -1021,7 +1107,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "f77b65e2e2cae99f6ae30c051d05836ca5fd74c104480abdd4c60fbba3d8b0c0"
+            "sha256": "55916022c57b8a01a7a5fdf4772415f26e9640c58be27fb827fbe9ee391f6078"
         },
         {
             "path": "juicy_targets.txt",
@@ -1029,7 +1115,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "c5e38a869153c24d6522e7ed9ae584b4df27fc158c4d624f68d77af61646703d"
+            "sha256": "5e762467a8a03550e25b847a4bb26bb3b794f482650b929bee9519570eac4dba"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -1045,7 +1131,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 Dev.example.com
 dev.example.com
@@ -1076,6 +1162,13 @@ dev.example.com
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
       "hostsAdded": 1
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     }
   ],
   "skippedStages": [],
@@ -1129,6 +1222,11 @@ RUN assetfinder example.com
 LOG [+] assetfinder encontrou 1 subdomínios.
 RUN crtsh example.com
 LOG crtsh interno
+LOG [*] Resolvendo 4 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [!] 3 subdomínio(s) fora do escopo foram mantidos na lista, mas ignorados nas etapas ativas.
 RUN httprobe [Dev.example.com, dev.example.com] c=7
 PROBE start
@@ -1168,6 +1266,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "assetfinder",
             "crtsh",
             "ffuf",
+            "dns",
             "httprobe",
             "gowitness"
         ],
@@ -1195,6 +1294,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 1
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
         },
         {
             "id": "httprobe",
@@ -1237,7 +1342,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "67a25a7c18ab18d6fb1308c8c8df37be48e5d67bc51a0025af773ee98ae0b9c0"
+            "sha256": "a88a1115d5a3368bb77ce5f717cc6bd7bbd30421a28c2854f4b6485529a73b38"
         },
         {
             "path": "juicy_targets.txt",
@@ -1245,7 +1350,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "af4da2f429a8af9678f6c32984a7532fa42b5d8d087fca71bf26fe1375c656bd"
+            "sha256": "badb3c29ab0e906ebd06cbd72c8f6b353e6d20d1e1c4aa63d61e23042873e3f7"
         },
         {
             "path": "subdominios_unicos.txt",
@@ -1263,7 +1368,7 @@ a.example.com
 x.other.com
 b.example.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"dns":{"resolves":true,"a":["192.0.2.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"activeUrls":["https://dev.example.com","http://dev.example.com"],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://dev.example.com
 http://dev.example.com
@@ -1294,6 +1399,13 @@ http://dev.example.com
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
       "hostsAdded": 1
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
     },
     {
       "id": "httprobe",

@@ -13,6 +13,7 @@ import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.util.ArchiveType
@@ -46,6 +47,8 @@ private class OverlappingRunners : StageRunners {
 
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         setOf("dev.example.com", "new.example.com")
+
+    override suspend fun newDnsResolver() = FakeDnsResolver()
 
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,

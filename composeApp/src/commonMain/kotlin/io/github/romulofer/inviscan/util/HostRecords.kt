@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.util
 
+import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HostTags
 import io.github.romulofer.inviscan.service.probe.ProbeResult
@@ -37,6 +38,8 @@ fun buildHostRecords(
     probes: Iterable<ProbeResult> = emptyList(),
     sources: Map<String, Set<String>> = emptyMap(),
     seenAt: LocalDateTime? = null,
+    /** Por nome normalizado. */
+    dns: Map<String, DnsInfo> = emptyMap(),
 ): List<HostRecord> {
     val sourcesByHost = mutableMapOf<String, MutableSet<String>>()
     for ((source, hosts) in sources) {
@@ -58,9 +61,13 @@ fun buildHostRecords(
             host = host,
             sources = sourcesByHost[host]?.toList().orEmpty(),
             inScope = host !in outHosts,
+            dns = dns[host],
             activeUrls = urlsByHost[host].orEmpty(),
             probes = probesByHost[host].orEmpty(),
-            tags = if (host in juicyHosts) listOf(HostTags.JUICY) else emptyList(),
+            tags = listOfNotNull(
+                HostTags.JUICY.takeIf { host in juicyHosts },
+                HostTags.WILDCARD.takeIf { dns[host]?.wildcard == true },
+            ),
             firstSeen = seenAt,
             lastSeen = seenAt,
         )

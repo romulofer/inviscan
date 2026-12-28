@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.service.pipeline
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
@@ -11,6 +12,7 @@ import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.RecordingSet
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
+import io.github.romulofer.inviscan.util.hostOf
 import io.github.romulofer.inviscan.util.secretValues
 import kotlinx.datetime.LocalDateTime
 
@@ -51,9 +53,15 @@ class ScanContext(
     /** Hosts vistos por cada etapa, inclusive os que outra já tinha achado. */
     val sources = mutableMapOf<String, Set<String>>()
 
+    /** Respostas de [DnsStage], por nome normalizado. Sem a etapa ou sem resposta confiável, o host não está aqui. */
+    var dns: Map<String, DnsInfo> = emptyMap()
+
     /** Preenchidas por [ScopeFilterStep], depois da descoberta. */
     var inScope: List<String> = emptyList()
     var outOfScope: List<String> = emptyList()
+
+    /** Hosts a verificar: os do escopo, menos os que o DNS afirmou não terem endereço. */
+    val probeTargets: List<String> get() = inScope.filter { dns[hostOf(it)]?.resolves != false }
 
     val active = mutableListOf<String>()
     var probes: List<ProbeResult> = emptyList()

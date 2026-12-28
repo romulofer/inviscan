@@ -12,4 +12,5 @@ interface DnsResolver {
     suspend fun resolve(host: String): DnsInfo
 }
 
-class DnsException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/** [onlyThisHost]: o problema é do nome consultado, e o servidor DNS continua funcionando. */
+class DnsException(message: String, cause: Throwable? = null, val onlyThisHost: Boolean = false) : Exception(message, cause)

@@ -26,8 +26,8 @@ class FallbackResolver(
         if (mutex.withLock { failures } >= maxFailures) return fallback.resolve(host)
         return try {
             primary.resolve(host).also { mutex.withLock { if (failures < maxFailures) failures = 0 } }
-        } catch (_: DnsException) {
-            mutex.withLock { failures++ }
+        } catch (e: DnsException) {
+            if (!e.onlyThisHost) mutex.withLock { failures++ }
             fallback.resolve(host)
         }
     }

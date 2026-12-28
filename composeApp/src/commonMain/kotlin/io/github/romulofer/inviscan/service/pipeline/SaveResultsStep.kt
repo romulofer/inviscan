@@ -36,7 +36,7 @@ class SaveResultsStep(
         saveJuicyTargets(ctx, scanDir)
 
         val earlier = firstSeenBefore(ctx.domain)
-        ctx.hosts = buildHostRecords(ctx.subdomains, ctx.outOfScope, ctx.active, ctx.juicy, ctx.probes, ctx.sources, ctx.startedAt)
+        ctx.hosts = buildHostRecords(ctx.subdomains, ctx.outOfScope, ctx.active, ctx.juicy, ctx.probes, ctx.sources, ctx.startedAt, ctx.dns)
             .map { it.copy(firstSeen = earlier[it.host] ?: it.firstSeen) }
         try {
             hostStore.save(scanDir, ctx.hosts)

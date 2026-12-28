@@ -11,6 +11,9 @@ data class DnsRecord(val name: String, val type: DnsType, val value: String)
 data class DnsAnswer(val rcode: Int, val records: List<DnsRecord>) {
     companion object {
         const val NO_ERROR = 0
+
+        /** Em geral, os servidores da zona do nome não respondem. */
+        const val SERVER_FAILURE = 2
         const val NX_DOMAIN = 3
     }
 }
@@ -24,12 +27,14 @@ fun encodeDnsQuery(name: String, type: DnsType): ByteArray {
     u16(1); u16(0); u16(0); u16(0)
     val labels = name.trimEnd('.').split('.')
     for (label in labels) {
-        if (label.isEmpty() || label.length > 63 || label.any { it.code !in 0x21..0x7e }) throw DnsException("nome inválido: $name")
+        if (label.isEmpty() || label.length > 63 || label.any { it.code !in 0x21..0x7e }) {
+            throw DnsException("nome inválido: $name", onlyThisHost = true)
+        }
         out += label.length.toByte()
         label.forEach { out += it.code.toByte() }
     }
     out += 0
-    if (labels.sumOf { it.length + 1 } + 1 > 255) throw DnsException("nome longo demais: $name")
+    if (labels.sumOf { it.length + 1 } + 1 > 255) throw DnsException("nome longo demais: $name", onlyThisHost = true)
     u16(type.code)
     u16(1) // Classe IN.
     return out.toByteArray()

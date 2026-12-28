@@ -114,13 +114,13 @@ class FakeHttpTransport : HttpTransport {
     }
 }
 
-/** Respostas por host; host sem resposta programada falha com [DnsException]. */
-class FakeDnsResolver(private val answers: Map<String, DnsInfo> = emptyMap()) : DnsResolver {
+/** Respostas por host; os demais recebem [otherwise] ou, sem ele, falham com [DnsException]. */
+class FakeDnsResolver(private val answers: Map<String, DnsInfo> = emptyMap(), private val otherwise: DnsInfo? = null) : DnsResolver {
     val queried = mutableListOf<String>()
 
     override suspend fun resolve(host: String): DnsInfo {
         queried += host
-        return answers[host] ?: throw DnsException("sem resposta para $host")
+        return answers[host] ?: otherwise ?: throw DnsException("sem resposta para $host")
     }
 }
 

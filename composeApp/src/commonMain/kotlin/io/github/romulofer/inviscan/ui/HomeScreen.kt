@@ -62,6 +62,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Assetfinder -> s.stageAssetfinder
     ScanStage.Crtsh -> s.stageCrtsh
     ScanStage.Ffuf -> s.stageFfuf
+    ScanStage.Dns -> s.stageDns
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Gowitness -> s.stageGowitness
 }

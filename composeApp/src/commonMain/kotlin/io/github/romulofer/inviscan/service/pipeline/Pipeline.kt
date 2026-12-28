@@ -55,7 +55,7 @@ class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
                 val startedAt = time.now()
                 val hostsBefore = ctx.subdomains.size
                 withContext(CommandRecorder(step.id, ctx.commands)) { step.run(ctx) }
-                ctx.timings += StageTiming(step.id, startedAt, time.now(), ctx.subdomains.size - hostsBefore)
+                ctx.timings += StageTiming(step.id, startedAt, time.now(), (ctx.subdomains.size - hostsBefore).coerceAtLeast(0))
             }
         }
     }

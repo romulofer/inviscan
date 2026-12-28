@@ -71,7 +71,10 @@ class DohResolver(
         if (response.statusCode != 200) throw DnsException("$endpoint respondeu HTTP ${response.statusCode}")
         val answer = decodeDnsAnswer(response.body)
         if (answer.rcode != DnsAnswer.NO_ERROR && answer.rcode != DnsAnswer.NX_DOMAIN) {
-            throw DnsException("$endpoint respondeu com o código DNS ${answer.rcode} para $name")
+            throw DnsException(
+                "$endpoint respondeu com o código DNS ${answer.rcode} para $name",
+                onlyThisHost = answer.rcode == DnsAnswer.SERVER_FAILURE,
+            )
         }
         return answer
     }

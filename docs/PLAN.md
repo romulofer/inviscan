@@ -64,7 +64,7 @@ scan and fails after editing an output file.
 
 ## Phase 2: DNS and enrichment
 
-1. **F5 DNS stage (M).** `DnsStage` after discovery: resolve all hosts, detect wildcards, drop wildcard noise
+1. **F5 DNS stage (M). Done.** `DnsStage` after discovery: resolve all hosts, detect wildcards, drop wildcard noise
    from ffuf results, tag hosts, log counts. The prober only receives hosts that resolve.
 2. **F4 enrichment (L).** Extend `ProbeResult` and the transport to expose the peer certificate; tech
    fingerprints (header and body rules in a resource file); IP and ASN fields behind the Q4 decision; make the

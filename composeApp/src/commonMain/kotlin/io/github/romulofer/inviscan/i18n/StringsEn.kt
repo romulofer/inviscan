@@ -242,7 +242,7 @@ object StringsEn : Strings {
     override val presetPassive: String =
         "Passive"
     override val presetPassiveDesc: String =
-        "Only queries public sources. Sends no traffic to the target."
+        "Only queries public sources and the DNS server. Sends no traffic directly to the target."
     override val presetQuick: String =
         "Quick"
     override val presetQuickDesc: String =
@@ -273,6 +273,8 @@ object StringsEn : Strings {
         "crt.sh: SSL certificates"
     override val stageFfuf: String =
         "ffuf: name guessing"
+    override val stageDns: String =
+        "DNS: resolves names and detects wildcards"
     override val stageHttprobe: String =
         "httprobe: checks which respond"
     override val stageGowitness: String =
@@ -491,6 +493,22 @@ object StringsEn : Strings {
         "[-] Error processing FFUF JSON: ${error}"
     override fun logFfufAdded(count: Int): String =
         "[+] ffuf added ${count} subdomains."
+    override fun logDnsStarting(count: Int): String =
+        "[*] Resolving ${count} names over DNS…"
+    override fun logDnsProgress(done: Int, total: Int): String =
+        "[*] DNS: ${done} of ${total} names."
+    override fun logDnsDone(resolved: Int, unresolved: Int, unanswered: Int): String =
+        "[+] DNS: ${resolved} resolve, ${unresolved} do not resolve, ${unanswered} without a reliable answer."
+    override fun logDnsWildcard(zone: String, answers: String): String =
+        "[!] Wildcard at *.${zone}: any name answers ${answers}."
+    override fun logDnsWildcardUnknown(domain: String): String =
+        "[!] Could not check whether ${domain} has a DNS wildcard."
+    override fun logDnsWildcardHosts(count: Int): String =
+        "[!] ${count} host(s) answer like the wildcard and were tagged wildcard."
+    override fun logDnsFfufDropped(count: Int): String =
+        "[!] ${count} ffuf result(s) dropped: they answer like the wildcard."
+    override fun logDnsNotProbed(count: Int): String =
+        "[*] ${count} host(s) do not resolve in DNS and will not be checked."
     override val logHttprobeNone: String =
         "[*] No subdomains to check with httprobe."
     override fun logHttprobeStarting(count: Int): String =
@@ -715,6 +733,8 @@ object StringsEn : Strings {
         "Findings"
     override val hostFirstSeenLabel: String =
         "First seen"
+    override val hostDnsUnresolved: String =
+        "The name does not resolve in DNS"
     override val hostTlsInvalid: String =
         "Invalid certificate"
     override val hostRedirectBlocked: String =

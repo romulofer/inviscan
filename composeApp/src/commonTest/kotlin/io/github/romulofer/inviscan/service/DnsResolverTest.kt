@@ -128,6 +128,20 @@ class DnsResolverTest {
     }
 
     @Test
+    fun nomeComProblemaNaoDesligaOServidorPrincipal() = runTest {
+        // SERVFAIL e nome inválido são do host; o servidor continua respondendo.
+        http.responder = { dns(2) }
+        val resolver = FallbackResolver(doh, FakeDnsResolver(otherwise = DnsInfo(true)), maxFailures = 2)
+        repeat(5) { resolver.resolve("quebrado$it.example.com") }
+        resolver.resolve("${"x".repeat(64)}.example.com")
+        assertEquals(5, http.requests.size)
+
+        http.responder = { response(429) }
+        repeat(5) { resolver.resolve("h$it.example.com") }
+        assertEquals(7, http.requests.size)
+    }
+
+    @Test
     fun resolveAllLimitaAConcorrenciaEOmiteFalhas() = runTest {
         var running = 0
         var peak = 0

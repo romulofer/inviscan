@@ -24,6 +24,7 @@ import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
+import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.support.FakeHttpTransport
@@ -89,7 +90,7 @@ class AuditTest {
     private val customCommands = { CommandKeys.customized(prefs) }
     private val service = ScanService(
         env, fs,
-        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http),
+        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http) { FakeDnsResolver() },
         installer, history, TimeSource { LocalDateTime(2026, 1, 2, hour, 0) }, { apiKeys }, customCommands,
     )
     private val runner = ScanRunner(service, profiles) { apiKeys }
@@ -144,7 +145,7 @@ class AuditTest {
         assertEquals(profile.scope, audit.profile?.scope)
         assertEquals(profile.rateLimit, audit.profile?.rateLimit)
         assertTrue(audit.usedNativeProber)
-        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "httprobe", "gowitness"), audit.stages.map { it.id })
+        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "dns", "httprobe", "gowitness"), audit.stages.map { it.id })
 
         // O prober nativo substitui o httprobe: nenhum comando para essa etapa.
         assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "gowitness"), audit.commands.map { it.stage })
@@ -268,7 +269,7 @@ class AuditTest {
         }
         val logs = mutableListOf<String>()
         val outcome = ScanService(
-            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), CrtshStage(http, prefs), http),
+            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), CrtshStage(http, prefs), http) { FakeDnsResolver() },
             installer, history,
         ).scanDomainWithProgress("example.com", StringsPt, passive, onLog = { logs += it })
         assertNull(assertNotNull(outcome.record).auditSha256)

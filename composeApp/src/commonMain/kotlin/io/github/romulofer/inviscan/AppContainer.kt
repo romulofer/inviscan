@@ -20,6 +20,7 @@ import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.audit.AuditStore
+import io.github.romulofer.inviscan.service.audit.CommandRecorder
 import io.github.romulofer.inviscan.service.audit.RecordingProcessRunner
 import io.github.romulofer.inviscan.service.audit.ScanReplayer
 import io.github.romulofer.inviscan.service.dns.DohResolver
@@ -55,7 +56,7 @@ class AppContainer(
 
     val scanService = ScanService(
         env, fs,
-        DefaultStageRunners(subprocess, CrtshStage(http, prefs), http),
+        DefaultStageRunners(subprocess, CrtshStage(http, prefs), http, ::newDnsResolver),
         installer, history, secrets = sourceKeys::secrets, customCommands = { CommandKeys.customized(prefs) },
     )
 
@@ -69,8 +70,12 @@ class AppContainer(
         sourceKeys.secrets() + profiles.getAll().flatMap { secretValues(profiles.withSecrets(it).headers) }
     })
 
-    /** Resolvedor para um scan, com o servidor escolhido nas Configurações. */
-    fun newDnsResolver(): DnsResolver = FallbackResolver(DohResolver(http, dnsSettings.endpoint), systemDns)
+    /** Resolvedor para um scan, com o servidor escolhido nas Configurações. A auditoria registra o servidor, não cada consulta. */
+    private suspend fun newDnsResolver(): DnsResolver {
+        val endpoint = dnsSettings.endpoint
+        CommandRecorder.record(listOf("GET", endpoint))
+        return FallbackResolver(DohResolver(http, endpoint), systemDns)
+    }
 
     init {
         installer.registerBinDir()
