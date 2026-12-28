@@ -70,16 +70,16 @@ class LivenessStage(private val runners: StageRunners) : Stage {
     }
 
     private suspend fun runProber(ctx: ScanContext, targets: List<String>) {
-        val profile = checkNotNull(ctx.profile)
+        val profile = ctx.profile
         ctx.log(ctx.strings.logProberStarting(targets.size))
         ctx.probeProgress.onStart()
         ctx.probes = runners.prober(
             targets,
-            headersFor(profile, HeaderTarget.Prober),
-            userAgentFor(profile, HeaderTarget.Prober),
+            profile?.let { headersFor(it, HeaderTarget.Prober) }.orEmpty(),
+            profile?.let { userAgentFor(it, HeaderTarget.Prober) },
             ctx.scope,
-            profile.rateLimit.concurrency ?: 20,
-            profile.rateLimit.requestsPerSecond,
+            profile?.rateLimit?.concurrency ?: ctx.preset.httprobeConcurrency ?: 20,
+            profile?.rateLimit?.requestsPerSecond,
             ctx.probeProgress.onProgress,
         )
         ctx.probeProgress.onEnd()

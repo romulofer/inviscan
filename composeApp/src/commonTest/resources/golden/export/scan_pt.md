@@ -28,7 +28,7 @@
 
 | Host | URLs | Status | Título | Tecnologias | IPs | Rótulos |
 | --- | --- | --- | --- | --- | --- | --- |
-| admin.example.com | https://admin.example.com; http://admin.example.com | 200; 301 | =cmd\|'x'\!A1, \!\[i\](http://evil.test/p.png) \<b\>"oi"\</b\> | nginx; PHP/8 | 203.0.113.5; 2001:db8::5 | juicy |
+| admin.example.com | https://admin.example.com; http://admin.example.com | 200; 301 | =cmd\|'x'\!A1, \!\[i\](http://evil.test/p.png) \<b\>"oi"\</b\> | nginx/1.25; WordPress/6.4; PHP/8 | 203.0.113.5; 2001:db8::5 | juicy |
 | www.example.com | https://www.example.com |  |  |  |  |  |
 
 ## Achados

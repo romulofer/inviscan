@@ -41,6 +41,8 @@ class DohResolver(
         )
     }
 
+    override suspend fun txt(name: String): List<String> = query(name, DnsType.Txt).values(DnsType.Txt)
+
     private fun DnsAnswer.values(type: DnsType) = records.filter { it.type == type }.map { it.value }.distinct()
 
     /** Destinos na ordem em que são seguidos, qualquer que seja a ordem na resposta. */

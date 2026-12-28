@@ -123,6 +123,7 @@ internal fun differenceLine(s: Strings, difference: ReplayDifference): String = 
     }
     is ReplayDifference.Profile -> s.repeatProfileChanged(difference.name)
     is ReplayDifference.Command -> s.repeatCommandChanged(stageLabel(s, difference.stage))
+    is ReplayDifference.Liveness -> if (difference.wasNative) s.repeatNowHttprobe else s.repeatNowNativeProber
 }
 
 @Composable

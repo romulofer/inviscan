@@ -38,6 +38,12 @@
           "2001:db8::5"
         ]
       },
+      "networks": [
+        {
+          "asn": 64500,
+          "organization": "TEST-NET - Test, US"
+        }
+      ],
       "activeUrls": [
         "https://admin.example.com",
         "http://admin.example.com"
@@ -49,7 +55,22 @@
           "statusCode": 200,
           "finalUrl": "https://admin.example.com/",
           "title": "=cmd|'x'!A1, ![i](http://evil.test/p.png)\n<b>\"oi\"</b>",
-          "server": "nginx"
+          "server": "nginx",
+          "tech": [
+            "nginx/1.25",
+            "WordPress/6.4"
+          ],
+          "certificate": {
+            "subject": "CN=admin.example.com",
+            "issuer": "CN=Test CA,O=Test",
+            "names": [
+              "admin.example.com",
+              "alt.admin.example.com"
+            ],
+            "notBefore": "2026-01-01T00:00",
+            "notAfter": "2026-04-01T12:30",
+            "sha256": "ab12"
+          }
         },
         {
           "host": "admin.example.com",

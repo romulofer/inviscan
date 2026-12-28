@@ -16,6 +16,8 @@ data class HostRecord(
     val inScope: Boolean = true,
     /** Nulo quando o host não foi resolvido por DNS neste scan. */
     val dns: DnsInfo? = null,
+    /** Redes que anunciam os IPs do host. Vazio sem DNS ou com a consulta desligada. */
+    val networks: List<NetworkInfo> = emptyList(),
     /** URLs que responderam, como no `subdominios_unicos_ativos.txt`. */
     val activeUrls: List<String> = emptyList(),
     /** Um resultado por esquema que respondeu; vazio quando o prober nativo não rodou. */
@@ -45,6 +47,14 @@ data class DnsInfo(
     val cname: List<String> = emptyList(),
     /** A resposta coincide com a do curinga da zona. */
     val wildcard: Boolean = false,
+)
+
+/** Sistema autônomo (ASN): quem anuncia um bloco de IPs na internet. */
+@Serializable
+data class NetworkInfo(
+    val asn: Long,
+    /** Como registrado, com sigla e país (`CLOUDFLARENET - Cloudflare, Inc., US`). Nulo se desconhecida. */
+    val organization: String? = null,
 )
 
 @Serializable

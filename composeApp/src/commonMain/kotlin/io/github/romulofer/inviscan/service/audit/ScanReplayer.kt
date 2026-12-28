@@ -12,6 +12,7 @@ import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ToolInstaller
+import io.github.romulofer.inviscan.service.pipeline.usesNativeProber
 import io.github.romulofer.inviscan.util.secretValues
 
 /** O que mudou desde o scan original e pode fazer a repetição dar outro resultado. */
@@ -24,6 +25,9 @@ sealed interface ReplayDifference {
     data class Profile(val name: String) : ReplayDifference
 
     data class Command(val stage: ScanStage) : ReplayDifference
+
+    /** Quem verifica os hosts ativos: o prober nativo ou o httprobe. */
+    data class Liveness(val wasNative: Boolean) : ReplayDifference
 }
 
 sealed interface ReplayPlan {
@@ -49,6 +53,7 @@ class ScanReplayer(
     private val profiles: ProfileRepository,
     private val customCommands: () -> Map<ScanStage, String>,
     private val secrets: () -> List<String>,
+    private val prefersHttprobe: () -> Boolean = { false },
 ) {
     private val store = AuditStore(fs)
 
@@ -67,6 +72,9 @@ class ScanReplayer(
             val current = maskedCommands(customCommands(), hidden)
             preset.stages.filter { current[it.storedName] != audit.customCommands[it.storedName] }
                 .mapTo(this) { ReplayDifference.Command(it) }
+            if (ScanStage.Httprobe in preset.stages && usesNativeProber(preset.stages, profile, prefersHttprobe()) != audit.usedNativeProber) {
+                add(ReplayDifference.Liveness(audit.usedNativeProber))
+            }
         }
         return ReplayPlan.Ready(ScanRequest(audit.domain, preset, profile?.id), differences)
     }

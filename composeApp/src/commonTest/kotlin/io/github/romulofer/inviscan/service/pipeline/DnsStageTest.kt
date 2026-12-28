@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service.pipeline
 
 import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.DnsException
@@ -20,6 +21,7 @@ class DnsStageTest {
     private val logs = mutableListOf<String>()
     private val queried = mutableListOf<String>()
     private val missing = DnsInfo(false)
+    private var asnLookup = false
 
     private fun ip(vararg addresses: String) = DnsInfo(true, addresses.toList())
     private fun alias(target: String, address: String) = DnsInfo(true, listOf(address), cname = listOf(target))
@@ -30,11 +32,20 @@ class DnsStageTest {
                 queried += host
                 return answer(host)
             }
+
+            override suspend fun txt(name: String): List<String> = when {
+                name.startsWith("AS") -> listOf("64500 | US | arin | 2020-01-01 | TEST-NET")
+                name.startsWith("1.2.0.192.") -> listOf("64500 | 192.0.2.0/24 | US | arin | 2020-01-01")
+                else -> emptyList()
+            }
         }
         // Só o DNS é usado: qualquer outra etapa faria o teste falhar.
         val runners = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(StageRunners::class.java)) { _, method, _ ->
-            check(method.name == "newDnsResolver") { method.name }
-            resolver
+            when (method.name) {
+                "newDnsResolver" -> resolver
+                "getAsnLookupEnabled" -> asnLookup
+                else -> error(method.name)
+            }
         } as StageRunners
         val ctx = ScanContext("example.com", StringsPt, ScanPreset.Complete, null, LocalDateTime(2026, 1, 2, 3, 4), { logs += it })
         for ((source, hosts) in sources) ctx.recorderFor(source) += hosts
@@ -157,6 +168,22 @@ class DnsStageTest {
         assertEquals(setOf("a.example.com"), ctx.subdomains)
         assertEquals(listOf("a.example.com"), ctx.probeTargets)
         assertTrue(StringsPt.logDnsWildcardUnknown("example.com") in logs)
+    }
+
+    @Test
+    fun identificaRedesSoComAOpcaoLigada() = runTest {
+        val hosts = ScanStage.Crtsh to listOf("a.example.com", "b.example.com")
+        val answer = { host: String ->
+            when (host) {
+                "a.example.com" -> ip("192.0.2.1")
+                "b.example.com" -> ip("198.51.100.1")
+                else -> missing
+            }
+        }
+        assertEquals(emptyMap(), run(hosts, answer = answer).networks)
+        asnLookup = true
+        assertEquals(mapOf("192.0.2.1" to listOf(NetworkInfo(64500, "TEST-NET"))), run(hosts, answer = answer).networks)
+        assertTrue(StringsPt.logDnsNetworks(1, 2, 1) in logs, logs.toString())
     }
 
     @Test

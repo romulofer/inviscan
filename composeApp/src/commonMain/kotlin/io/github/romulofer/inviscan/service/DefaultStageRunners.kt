@@ -17,6 +17,7 @@ class DefaultStageRunners(
     private val subprocess: SubprocessStages,
     private val crtsh: CrtshStage,
     private val http: HttpTransport,
+    private val asnLookup: () -> Boolean = { false },
     private val dns: suspend () -> DnsResolver,
 ) : StageRunners {
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
@@ -32,6 +33,8 @@ class DefaultStageRunners(
         subprocess.ffuf(domain, strings, extras, onLog)
 
     override suspend fun newDnsResolver() = dns()
+
+    override val asnLookupEnabled get() = asnLookup()
 
     override suspend fun httprobe(
         subdomains: Set<String>,

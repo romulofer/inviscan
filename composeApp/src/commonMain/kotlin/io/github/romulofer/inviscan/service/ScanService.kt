@@ -56,6 +56,9 @@ interface StageRunners {
 
     /** Resolvedor para um único scan. */
     suspend fun newDnsResolver(): DnsResolver
+
+    /** Se o scan deve identificar as redes (ASN) dos IPs. */
+    val asnLookupEnabled: Boolean
     suspend fun httprobe(
         subdomains: Set<String>,
         strings: Strings,
@@ -98,6 +101,8 @@ class ScanService(
     private val secrets: () -> List<String> = { emptyList() },
     /** Comandos que o usuário trocou nas Configurações, para a auditoria. */
     customCommands: () -> Map<ScanStage, String> = { emptyMap() },
+    /** Usar o httprobe na verificação de ativos, quando o perfil permitir. */
+    private val prefersHttprobe: () -> Boolean = { false },
 ) {
     private val pipeline: Pipeline
     private val auditRecorder = AuditRecorder(env, fs, installer, history, customCommands)
@@ -138,6 +143,7 @@ class ScanService(
             startedAt = time.now(),
             log = log,
             probeProgress = ProbeProgress(onHttprobeStart, onHttprobeProgress, onHttprobeEnd),
+            prefersHttprobe = prefersHttprobe(),
         )
 
         // Escopo do programa: bloqueia o scan se o domínio está fora dele.

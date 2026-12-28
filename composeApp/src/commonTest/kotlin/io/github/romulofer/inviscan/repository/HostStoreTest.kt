@@ -3,10 +3,12 @@ package io.github.romulofer.inviscan.repository
 import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
+import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.support.certificate
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,7 +30,8 @@ class HostStoreTest {
             inScope = false,
             dns = DnsInfo(true, listOf("192.0.2.1"), listOf("2001:db8::1"), listOf("x.example.net"), wildcard = true),
             activeUrls = listOf("https://a.example.com"),
-            probes = listOf(probe),
+            networks = listOf(NetworkInfo(4_200_000_000, "TEST-NET - Test, US"), NetworkInfo(64500)),
+            probes = listOf(probe.copy(tech = listOf("nginx/1.25"), certificate = certificate("a.example.com"))),
             findings = listOf(Finding("takeover", Severity.High, "CNAME sem destino", "takeover")),
             tags = listOf("juicy"),
             firstSeen = at,

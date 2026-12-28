@@ -3,9 +3,9 @@ package io.github.romulofer.inviscan.util
 import io.github.romulofer.inviscan.platform.DnsException
 
 /** Tipos de registro que o app lê. */
-enum class DnsType(val code: Int) { A(1), Cname(5), Aaaa(28) }
+enum class DnsType(val code: Int) { A(1), Cname(5), Txt(16), Aaaa(28) }
 
-/** Registro da resposta. [value] é o IP ou, em CNAME, o nome de destino em minúsculas. */
+/** Registro da resposta. [value] é o IP, o texto (TXT) ou, em CNAME, o nome de destino em minúsculas. */
 data class DnsRecord(val name: String, val type: DnsType, val value: String)
 
 data class DnsAnswer(val rcode: Int, val records: List<DnsRecord>) {
@@ -77,12 +77,25 @@ private class DnsReader(private val b: ByteArray) {
                         add(DnsRecord(owner, type, formatIp(b.copyOfRange(pos, end))))
                     }
                     DnsType.Cname -> add(DnsRecord(owner, type, name()))
+                    DnsType.Txt -> add(DnsRecord(owner, type, text(end)))
                     null -> Unit
                 }
                 pos = end
             }
         }
         return DnsAnswer(flags and 0x0f, records)
+    }
+
+    /** Um registro TXT é dividido em partes de até 255 bytes, cada uma com o tamanho na frente. */
+    private fun text(end: Int): String {
+        val out = mutableListOf<Byte>()
+        while (pos < end) {
+            val len = u8(pos++)
+            if (pos + len > end) throw DnsException("resposta DNS malformada")
+            out += b.slice(pos until pos + len)
+            pos += len
+        }
+        return out.toByteArray().decodeToString()
     }
 
     /** Lê um nome, seguindo ponteiros de compressão, e deixa [pos] logo depois dele. */

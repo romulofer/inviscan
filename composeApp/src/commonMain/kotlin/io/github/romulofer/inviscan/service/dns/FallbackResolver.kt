@@ -22,13 +22,17 @@ class FallbackResolver(
     private val mutex = Mutex()
     private var failures = 0
 
-    override suspend fun resolve(host: String): DnsInfo {
-        if (mutex.withLock { failures } >= maxFailures) return fallback.resolve(host)
+    override suspend fun resolve(host: String): DnsInfo = query { it.resolve(host) }
+
+    override suspend fun txt(name: String): List<String> = query { it.txt(name) }
+
+    private suspend fun <T> query(ask: suspend (DnsResolver) -> T): T {
+        if (mutex.withLock { failures } >= maxFailures) return ask(fallback)
         return try {
-            primary.resolve(host).also { mutex.withLock { if (failures < maxFailures) failures = 0 } }
+            ask(primary).also { mutex.withLock { if (failures < maxFailures) failures = 0 } }
         } catch (e: DnsException) {
             if (!e.onlyThisHost) mutex.withLock { failures++ }
-            fallback.resolve(host)
+            ask(fallback)
         }
     }
 }
@@ -41,10 +45,21 @@ suspend fun DnsResolver.resolveAll(
     hosts: Collection<String>,
     concurrency: Int = 20,
     onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
-): Map<String, DnsInfo> {
+): Map<String, DnsInfo> = queryAll(hosts, concurrency, onProgress, ::resolve)
+
+/** Registros TXT de cada um de [names], com as mesmas regras de [resolveAll]. */
+suspend fun DnsResolver.txtAll(names: Collection<String>, concurrency: Int = 20): Map<String, List<String>> =
+    queryAll(names, concurrency, { _, _ -> }, ::txt)
+
+private suspend fun <T : Any> queryAll(
+    names: Collection<String>,
+    concurrency: Int,
+    onProgress: (done: Int, total: Int) -> Unit,
+    query: suspend (String) -> T,
+): Map<String, T> {
     require(concurrency > 0)
-    val targets = hosts.distinct()
-    val results = arrayOfNulls<DnsInfo>(targets.size)
+    val targets = names.distinct()
+    val results = arrayOfNulls<Any>(targets.size)
     val mutex = Mutex()
     var next = 0
     var done = 0
@@ -55,7 +70,7 @@ suspend fun DnsResolver.resolveAll(
                     val i = mutex.withLock { if (next < targets.size) next++ else -1 }
                     if (i < 0) return@launch
                     try {
-                        results[i] = resolve(targets[i])
+                        results[i] = query(targets[i])
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: DnsException) {
@@ -66,5 +81,6 @@ suspend fun DnsResolver.resolveAll(
             }
         }
     }
-    return buildMap { targets.forEachIndexed { i, host -> results[i]?.let { put(host, it) } } }
+    @Suppress("UNCHECKED_CAST")
+    return buildMap { targets.forEachIndexed { i, name -> results[i]?.let { put(name, it as T) } } }
 }

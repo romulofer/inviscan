@@ -9,7 +9,7 @@ data class ScanPreset(
     val id: String,
     val stages: Set<ScanStage>,
     val noise: ScanNoise,
-    /** Conexões simultâneas do httprobe (`-c`). `null` usa o padrão da ferramenta. */
+    /** Conexões simultâneas da verificação de ativos (`-c` do httprobe). `null` usa o padrão. */
     val httprobeConcurrency: Int? = null,
 ) {
     /** Etapas que contatam o alvo diretamente. */

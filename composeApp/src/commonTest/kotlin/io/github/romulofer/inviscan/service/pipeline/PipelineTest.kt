@@ -89,8 +89,11 @@ class PipelineTest {
     }
 
     @Test
-    fun proberNativoSoComCabecalhosOuTaxa() {
-        fun uses(profile: ProgramProfile?, preset: ScanPreset = ScanPreset.Quick) = context(preset, profile).usesNativeProber
+    fun proberNativoEOPadraoEComCabecalhosOuTaxaEObrigatorio() {
+        assertTrue(usesNativeProber(ScanPreset.Quick.stages, null, prefersHttprobe = false))
+        assertFalse(usesNativeProber(ScanPreset.Passive.stages, null, prefersHttprobe = false))
+
+        fun uses(profile: ProgramProfile?, preset: ScanPreset = ScanPreset.Quick) = usesNativeProber(preset.stages, profile, prefersHttprobe = true)
         assertFalse(uses(null))
         assertFalse(uses(ProgramProfile("p", "P", rateLimit = RateLimit(concurrency = 5))))
         assertFalse(uses(ProgramProfile("p", "P", rateLimit = RateLimit(requestsPerSecond = 0))))

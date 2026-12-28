@@ -39,7 +39,14 @@ class DnsSettings(private val prefs: KeyValueStore) {
         return true
     }
 
+    /** Identificar a rede (ASN) dos IPs encontrados. */
+    var asnLookup: Boolean
+        get() = prefs.getString(KEY_ASN_LOOKUP) != OFF
+        set(value) = if (value) prefs.remove(KEY_ASN_LOOKUP) else prefs.putString(KEY_ASN_LOOKUP, OFF)
+
     companion object {
+        private const val KEY_ASN_LOOKUP = "asn_lookup"
+        private const val OFF = "off"
         private const val KEY_PROVIDER = "dns_provider"
         private const val KEY_CUSTOM_URL = "dns_custom_url"
         private val DEFAULT = DnsProvider.Cloudflare

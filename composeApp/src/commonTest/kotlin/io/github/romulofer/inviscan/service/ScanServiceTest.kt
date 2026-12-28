@@ -42,6 +42,7 @@ private class FakeRunners : StageRunners {
     var active = setOf("https://dev.example.com")
     var proberHeaders: List<HttpHeader>? = null
     var proberHosts: List<String>? = null
+    var proberConcurrency: Int? = null
     var ffufCalled = false
     var assetfinderLog: String? = null
     var dns = FakeDnsResolver()
@@ -56,6 +57,7 @@ private class FakeRunners : StageRunners {
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "crtsh"; return 0 }
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
     override suspend fun newDnsResolver() = dns
+    override val asnLookupEnabled = false
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
         onStart: () -> Unit, onProgress: (Int, Int) -> Unit, onEnd: () -> Unit,
@@ -65,7 +67,7 @@ private class FakeRunners : StageRunners {
         hosts: Collection<String>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?,
         concurrency: Int, requestsPerSecond: Int?, onProgress: (Int, Int) -> Unit,
     ): List<ProbeResult> {
-        ran += "prober"; proberHeaders = headers; proberHosts = hosts.toList()
+        ran += "prober"; proberHeaders = headers; proberHosts = hosts.toList(); proberConcurrency = concurrency
         return hosts.map { ProbeResult(host = it, url = "https://$it", statusCode = 200, finalUrl = "https://$it") }
     }
 
@@ -79,7 +81,8 @@ class ScanServiceTest {
     private val history = ScanHistoryRepository(env, fs)
     private val time = TimeSource { LocalDateTime(2026, 1, 2, 3, 4, 5) }
     private val installer = ToolInstaller(env, fs, NoNetworkPlatform(), Binaries(env, fs))
-    private val service = ScanService(env, fs, runners, installer, history, time)
+    private var prefersHttprobe = false
+    private val service = ScanService(env, fs, runners, installer, history, time, prefersHttprobe = { prefersHttprobe })
     private val logs = mutableListOf<String>()
 
     private suspend fun scan(preset: ScanPreset, profile: ProgramProfile? = null, domain: String = "https://Example.com/x") =
@@ -114,7 +117,17 @@ class ScanServiceTest {
     }
 
     @Test
-    fun presetRapidoUsaHttprobeEFiltraAtivos() = runTest {
+    fun semPerfilUsaOProberNativoComAConcorrenciaDoPreset() = runTest {
+        val out = scan(ScanPreset.Discreet)
+        assertFalse("httprobe" in runners.ran)
+        assertEquals(5, runners.proberConcurrency)
+        assertEquals(emptyList(), runners.proberHeaders)
+        assertEquals(3, out.active.size)
+    }
+
+    @Test
+    fun httprobePreferidoFiltraAtivos() = runTest {
+        prefersHttprobe = true
         val out = scan(ScanPreset.Quick)
         assertEquals(listOf("https://dev.example.com"), out.active)
         assertTrue("httprobe" in runners.ran)

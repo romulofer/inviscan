@@ -1,11 +1,13 @@
 package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.platform.DnsException
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.HttpResponse
 import io.github.romulofer.inviscan.service.dns.DohResolver
 import io.github.romulofer.inviscan.service.dns.FallbackResolver
+import io.github.romulofer.inviscan.service.dns.findNetworks
 import io.github.romulofer.inviscan.service.dns.resolveAll
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeHttpTransport
@@ -139,6 +141,39 @@ class DnsResolverTest {
         http.responder = { response(429) }
         repeat(5) { resolver.resolve("h$it.example.com") }
         assertEquals(7, http.requests.size)
+    }
+
+    @Test
+    fun identificaARedeComUmaConsultaPorBloco() = runTest {
+        val v6 = "1.0.0.0." + "0.".repeat(20) + "8.b.d.0.1.0.0.2.origin6.asn.cymru.com"
+        val resolver = FakeDnsResolver(texts = mapOf(
+            // Dois anúncios: vale o bloco mais específico, que tem dois ASNs.
+            "10.2.0.192.origin.asn.cymru.com" to listOf("64499 | 192.0.0.0/16 | US | arin | 2020-01-01", "64500 64501 | 192.0.2.0/24 | US | arin | 2020-01-01"),
+            v6 to listOf("64500 | 2001:db8::/32 | US | arin | 2020-01-01"),
+            "AS64500.asn.cymru.com" to listOf("64500 | US | arin | 2020-01-01 | TEST-NET - Test | Net, US"),
+        ))
+        val test = NetworkInfo(64500, "TEST-NET - Test | Net, US")
+        assertEquals(
+            mapOf("192.0.2.10" to listOf(test, NetworkInfo(64501)), "192.0.2.20" to listOf(test, NetworkInfo(64501)), "2001:db8::1" to listOf(test)),
+            resolver.findNetworks(listOf("192.0.2.10", "192.0.2.20", "2001:db8::1", "198.51.100.1", "192.0.2.10", "lixo")),
+        )
+        // Três blocos e dois ASNs.
+        assertEquals(5, resolver.queried.size)
+        assertTrue(FakeDnsResolver().findNetworks(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun txtPassaPeloServidorPrincipalEOReservaNaoSabe() = runTest {
+        http.responder = { dns(0, record("x.test", DnsType.Txt, byteArrayOf(2, 'o'.code.toByte(), 'k'.code.toByte()))) }
+        val noTxt = object : DnsResolver {
+            override suspend fun resolve(host: String) = DnsInfo(false)
+        }
+        val resolver = FallbackResolver(doh, noTxt)
+        assertEquals(listOf("ok"), resolver.txt("x.test"))
+        http.responder = { dns(3) }
+        assertEquals(emptyList(), resolver.txt("x.test"))
+        http.responder = { response(500) }
+        assertFailsWith<DnsException> { resolver.txt("x.test") }
     }
 
     @Test

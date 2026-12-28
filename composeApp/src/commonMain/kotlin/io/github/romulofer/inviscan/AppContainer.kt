@@ -10,6 +10,7 @@ import io.github.romulofer.inviscan.platform.SecretCipher
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.AnnotationsRepository
 import io.github.romulofer.inviscan.repository.DnsSettings
+import io.github.romulofer.inviscan.repository.LivenessSettings
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
@@ -49,6 +50,7 @@ class AppContainer(
     val profiles = ProfileRepository(prefs)
     val presets = ScanPresetRepository(prefs)
     val dnsSettings = DnsSettings(prefs)
+    val livenessSettings = LivenessSettings(prefs)
     val sourceKeys = SourceKeys(env, fs, cipher)
 
     private val subprocess = SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries)
@@ -56,14 +58,15 @@ class AppContainer(
 
     val scanService = ScanService(
         env, fs,
-        DefaultStageRunners(subprocess, CrtshStage(http, prefs), http, ::newDnsResolver),
+        DefaultStageRunners(subprocess, CrtshStage(http, prefs), http, dnsSettings::asnLookup, ::newDnsResolver),
         installer, history, secrets = sourceKeys::secrets, customCommands = { CommandKeys.customized(prefs) },
+        prefersHttprobe = livenessSettings::prefersHttprobe,
     )
 
     val scanRunner = ScanRunner(scanService, profiles, sourceKeys::secrets)
 
     val audits = AuditStore(fs)
-    val replayer = ScanReplayer(fs, installer, profiles, { CommandKeys.customized(prefs) }, sourceKeys::secrets)
+    val replayer = ScanReplayer(fs, installer, profiles, { CommandKeys.customized(prefs) }, sourceKeys::secrets, livenessSettings::prefersHttprobe)
 
     /** Mascara as chaves de API e os cabeçalhos sigilosos de todos os perfis. */
     val exporter = ScanExporter(env, fs, annotations, secrets = {

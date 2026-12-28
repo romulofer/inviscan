@@ -259,6 +259,7 @@ interface Strings {
     fun logDnsWildcardHosts(count: Int): String
     fun logDnsFfufDropped(count: Int): String
     fun logDnsNotProbed(count: Int): String
+    fun logDnsNetworks(identified: Int, total: Int, networks: Int): String
     val logHttprobeNone: String
     fun logHttprobeStarting(count: Int): String
     fun logHttprobeStartFailed(error: Any): String
@@ -372,6 +373,19 @@ interface Strings {
     val hostFindingsLabel: String
     val hostFirstSeenLabel: String
     val hostDnsUnresolved: String
+    val livenessSectionTitle: String
+    val livenessSectionHelper: String
+    val livenessNative: String
+    val asnLookupLabel: String
+    val asnLookupHelper: String
+    val hostNetworkLabel: String
+    val hostCertificateLabel: String
+    val certificateSubjectLabel: String
+    val certificateIssuerLabel: String
+    val certificateValidityLabel: String
+    val certificateNamesLabel: String
+    val repeatNowHttprobe: String
+    val repeatNowNativeProber: String
     val hostTlsInvalid: String
     val hostRedirectBlocked: String
     val copyList: String

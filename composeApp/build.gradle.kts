@@ -87,6 +87,8 @@ android {
     }
     // Wordlist do ffuf (appResources/common/wordlists/ffuf/wordlist.txt) vai como asset e é copiada no 1º uso.
     sourceSets["main"].assets.srcDir("appResources/common")
+    // O plugin do Android não enxerga os recursos do código comum (regras de tecnologia).
+    sourceSets["main"].resources.srcDir("src/commonMain/resources")
     // Assinatura do release via ambiente (CI); sem as variáveis o APK sai sem assinar.
     val keystorePath = System.getenv("INVISCAN_KEYSTORE")
     if (keystorePath != null) {

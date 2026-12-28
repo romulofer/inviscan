@@ -95,7 +95,8 @@ class AuditTest {
     )
     private val runner = ScanRunner(service, profiles) { apiKeys }
     private val store = AuditStore(fs)
-    private val replayer = ScanReplayer(fs, installer, profiles, customCommands) { apiKeys }
+    private var prefersHttprobe = false
+    private val replayer = ScanReplayer(fs, installer, profiles, customCommands, { apiKeys }) { prefersHttprobe }
 
     private val passive = ScanPreset.custom(setOf(ScanStage.Crtsh))
     private val profile = ProgramProfile(
@@ -319,6 +320,18 @@ class AuditTest {
         val lines = plan.differences.map { differenceLine(StringsPt, it) }
         assertEquals("assetfinder: ${tag["assetfinder"]}, agora versão desconhecida", lines[0])
         assertEquals("ffuf: executável diferente (${tag["ffuf"]})", lines[1])
+    }
+
+    @Test
+    fun repeticaoAvisaQueOVerificadorDeAtivosMudou() = runTest {
+        installTools()
+        profiles.save(profile)
+        val free = scan(ScanRequest("example.com", ScanPreset.Quick))
+        val withHeaders = scan(ScanRequest("example.com", ScanPreset.Quick, "p1"))
+        prefersHttprobe = true
+        assertEquals(listOf(ReplayDifference.Liveness(wasNative = true)), ready(free).differences)
+        // Com cabeçalhos no perfil, a preferência não muda nada.
+        assertEquals(emptyList(), ready(withHeaders).differences)
     }
 
     @Test

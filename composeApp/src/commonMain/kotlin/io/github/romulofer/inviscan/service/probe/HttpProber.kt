@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.service.probe
 
 import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.util.RateLimiter
 import io.github.romulofer.inviscan.util.ScopeMatcher
@@ -27,6 +28,10 @@ data class ProbeResult(
     val contentType: String? = null,
     /** Somente os nomes dos cookies, nunca os valores. */
     val cookieNames: List<String> = emptyList(),
+    /** Tecnologias reconhecidas, com versão quando informada (`nginx/1.25`). Ver [TechFingerprints]. */
+    val tech: List<String> = emptyList(),
+    /** O do próprio host, não o do destino de um redirecionamento. Nulo em `http`. */
+    val certificate: TlsCertificate? = null,
     /** Certificado inválido (autoassinado, expirado, nome divergente). */
     val tlsInvalid: Boolean = false,
     /**
@@ -83,6 +88,7 @@ class HttpProber(
     private val transport: HttpTransport,
     /** Cabeçalhos enviados em toda requisição ao alvo. */
     private val headers: List<HttpHeader> = emptyList(),
+    /** Nulo ou vazio usa [DEFAULT_USER_AGENT]. */
     private val userAgent: String? = null,
     /**
      * Escopo do programa. Usado para decidir se um redirecionamento para outro
@@ -94,6 +100,7 @@ class HttpProber(
     private val timeoutMs: Int = 8_000,
     private val maxRedirects: Int = 5,
     private val maxBodyBytes: Int = 64 * 1024,
+    private val fingerprints: TechFingerprints = TechFingerprints.bundled,
 ) {
     init {
         require(concurrency > 0)
@@ -145,6 +152,8 @@ class HttpProber(
         val start = ParsedUrl.parse(startUrl) ?: return null
         var url = startUrl
         var redirectBlocked = false
+        var tlsInvalid = false
+        var certificate: TlsCertificate? = null
         var response: io.github.romulofer.inviscan.platform.HttpResponse? = null
 
         for (hop in 0..maxRedirects) {
@@ -152,12 +161,14 @@ class HttpProber(
             val sent = transport.get(
                 url = url,
                 headers = headers.filter { it.name.isNotBlank() && it.value.isNotEmpty() }.map { it.name.trim() to it.value },
-                userAgent = userAgent?.takeIf { it.isNotEmpty() },
+                userAgent = userAgent?.takeIf { it.isNotEmpty() } ?: DEFAULT_USER_AGENT,
                 timeoutMs = timeoutMs,
                 maxBodyBytes = maxBodyBytes,
                 allowInvalidTls = true,
             )
             response = sent
+            if (hop == 0) certificate = sent.certificate
+            if (sent.tlsInvalid) tlsInvalid = true
 
             val location = sent.header("location")
             val isRedirect = sent.statusCode in 300..399 && location != null
@@ -165,7 +176,8 @@ class HttpProber(
 
             val target = resolveLocation(url, location!!)
             if (!mayFollow(start, target)) {
-                redirectBlocked = true
+                // De http para https no mesmo host não há o que avisar: o https é testado à parte.
+                redirectBlocked = ParsedUrl.parse(target)?.host != start.host
                 break
             }
             if (hop == maxRedirects) break
@@ -174,17 +186,21 @@ class HttpProber(
 
         val r = response ?: return null
         val mime = r.header("content-type")?.substringBefore(';')?.trim()?.lowercase()
+        val html = if (mime == "text/html") r.body.decodeToString() else null
+        val cookies = cookieNames(r.headers["set-cookie"])
         return ProbeResult(
             host = host,
             url = startUrl,
             statusCode = r.statusCode,
             finalUrl = url,
-            title = if (mime == "text/html") extractTitle(r.body) else null,
+            title = html?.let(::extractTitle),
             server = r.header("server"),
             poweredBy = r.header("x-powered-by"),
             contentType = mime,
-            cookieNames = cookieNames(r.headers["set-cookie"]),
-            tlsInvalid = r.tlsInvalid,
+            cookieNames = cookies,
+            tech = fingerprints.detect(r.headers, cookies, html),
+            certificate = certificate,
+            tlsInvalid = tlsInvalid,
             redirectBlocked = redirectBlocked,
             durationMs = started.elapsedNow().inWholeMilliseconds,
         )
@@ -206,8 +222,10 @@ class HttpProber(
         private val titleRegex = Regex("<title[^>]*>(.*?)</title>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         private val spaces = Regex("\\s+")
 
-        fun extractTitle(body: ByteArray): String? {
-            val text = body.decodeToString()
+        /** Sem um próprio, a JVM se identificaria como `Java/17`, que muitos firewalls recusam. */
+        const val DEFAULT_USER_AGENT = "Mozilla/5.0 (Compose; Inviscan)"
+
+        fun extractTitle(text: String): String? {
             val m = titleRegex.find(text) ?: return null
             val t = m.groupValues[1].replace(spaces, " ").trim()
             if (t.isEmpty()) return null

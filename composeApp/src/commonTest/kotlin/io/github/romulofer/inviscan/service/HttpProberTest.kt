@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan.service
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.service.probe.HttpProber
 import io.github.romulofer.inviscan.support.FakeHttpTransport
+import io.github.romulofer.inviscan.support.certificate
 import io.github.romulofer.inviscan.support.response
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import kotlinx.coroutines.test.runTest
@@ -41,6 +42,34 @@ class HttpProberTest {
     }
 
     @Test
+    fun semUserAgentNaoSeIdentificaComoJava() = runTest {
+        http.responder = { response(200) }
+        HttpProber(http, userAgent = "").probe(listOf("a.example.com"))
+        assertTrue(http.requests.all { it.userAgent == HttpProber.DEFAULT_USER_AGENT })
+    }
+
+    @Test
+    fun certificadoETlsInvalidoSaoDoHostETecnologiasDaPaginaFinal() = runTest {
+        http.responder = { r ->
+            when (r.url) {
+                "https://a.example.com" -> response(
+                    302, headers = mapOf("Location" to listOf("https://b.example.com/")), tlsInvalid = true, certificate = certificate("a.example.com"),
+                )
+                "https://b.example.com/" -> response(
+                    200, "<script src='/wp-content/x.js'></script>",
+                    mapOf("Content-Type" to listOf("text/html"), "Server" to listOf("nginx/1.25.3"), "Set-Cookie" to listOf("PHPSESSID=x")),
+                    certificate = certificate("b.example.com"),
+                )
+                else -> throw java.io.IOException("recusou")
+            }
+        }
+        val r = HttpProber(http, scope = ScopeMatcher(include = listOf("*.example.com"))).probe(listOf("a.example.com")).single()
+        assertEquals("CN=a.example.com", r.certificate?.subject)
+        assertTrue(r.tlsInvalid)
+        assertEquals(listOf("nginx/1.25.3", "PHP", "WordPress"), r.tech)
+    }
+
+    @Test
     fun naoSegueRedirecionamentoParaHostForaDoEscopoENemEnviaCabecalhos() = runTest {
         http.responder = { r ->
             if (r.url == "https://a.example.com") response(302, headers = mapOf("Location" to listOf("https://evil.com/x")))
@@ -51,6 +80,18 @@ class HttpProberTest {
         assertTrue(r.redirectBlocked)
         assertEquals(302, r.statusCode)
         assertTrue(http.requests.none { it.url.contains("evil.com") })
+    }
+
+    @Test
+    fun redirecionarParaHttpsNoMesmoHostNaoEBloqueio() = runTest {
+        http.responder = { r ->
+            if (r.url.startsWith("http://")) response(301, headers = mapOf("Location" to listOf("https://a.example.com/"))) else response(200)
+        }
+        val (https, plain) = HttpProber(http).probe(listOf("a.example.com"))
+        assertEquals(200, https.statusCode)
+        assertEquals(301, plain.statusCode)
+        assertFalse(plain.redirectBlocked)
+        assertEquals(2, http.requests.size)
     }
 
     @Test

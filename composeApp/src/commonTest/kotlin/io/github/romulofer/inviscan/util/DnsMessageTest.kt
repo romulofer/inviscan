@@ -40,6 +40,13 @@ class DnsMessageTest {
     }
 
     @Test
+    fun juntaAsPartesDoTxt() {
+        fun txt(length: String, data: String) = bytes("0000 8180 0000 0001 0000 0000 00 0010 0001 00000000 $length $data")
+        assertEquals("abcç", decodeDnsAnswer(txt("0007", "02 6162 03 63c3a7")).records.single().value)
+        assertFailsWith<DnsException> { decodeDnsAnswer(txt("0003", "05 6162")) }
+    }
+
+    @Test
     fun ignoraTiposDesconhecidos() {
         val soa = "0000 8183 0000 0001 0000 0000 00 0006 0001 00000000 0003 aabbcc"
         assertEquals(DnsAnswer(DnsAnswer.NX_DOMAIN, emptyList()), decodeDnsAnswer(bytes(soa)))

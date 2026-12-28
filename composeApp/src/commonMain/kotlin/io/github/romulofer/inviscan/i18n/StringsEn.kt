@@ -46,7 +46,7 @@ object StringsEn : Strings {
     override val scanning: String =
         "Scanning..."
     override val verifyingHttprobe: String =
-        "Checking with httprobe..."
+        "Checking which respond..."
     override val executionLog: String =
         "Execution log:"
     override val copyLogs: String =
@@ -276,7 +276,7 @@ object StringsEn : Strings {
     override val stageDns: String =
         "DNS: resolves names and detects wildcards"
     override val stageHttprobe: String =
-        "httprobe: checks which respond"
+        "Liveness check: tests which respond"
     override val stageGowitness: String =
         "gowitness: screenshots"
     override val stagePassiveTag: String =
@@ -284,7 +284,7 @@ object StringsEn : Strings {
     override val stageActiveTag: String =
         "active"
     override val customNeedsHttprobe: String =
-        "Screenshots require the liveness check (httprobe)."
+        "Screenshots require the liveness check."
     override val customNoStages: String =
         "Pick at least one step."
     override val authDialogTitle: String =
@@ -507,6 +507,8 @@ object StringsEn : Strings {
         "[!] ${count} host(s) answer like the wildcard and were tagged wildcard."
     override fun logDnsFfufDropped(count: Int): String =
         "[!] ${count} ffuf result(s) dropped: they answer like the wildcard."
+    override fun logDnsNetworks(identified: Int, total: Int, networks: Int): String =
+        "[+] Network (ASN) identified for ${identified} of ${total} IPs, in ${networks} network(s)."
     override fun logDnsNotProbed(count: Int): String =
         "[*] ${count} host(s) do not resolve in DNS and will not be checked."
     override val logHttprobeNone: String =
@@ -733,12 +735,38 @@ object StringsEn : Strings {
         "Findings"
     override val hostFirstSeenLabel: String =
         "First seen"
+    override val livenessSectionTitle: String =
+        "Liveness check"
+    override val livenessSectionHelper: String =
+        "The native checker also collects title, technologies and certificate; httprobe only tells which addresses respond. With headers or a rate limit in the profile, the app always uses the native one."
+    override val livenessNative: String =
+        "Native"
+    override val asnLookupLabel: String =
+        "Identify the network (ASN) of the IPs"
+    override val asnLookupHelper: String =
+        "Queries the public Team Cymru database through the DNS server above, which receives the IPs found."
+    override val hostNetworkLabel: String =
+        "Network"
+    override val hostCertificateLabel: String =
+        "Certificate"
+    override val certificateSubjectLabel: String =
+        "Subject"
+    override val certificateIssuerLabel: String =
+        "Issuer"
+    override val certificateValidityLabel: String =
+        "Validity (UTC)"
+    override val certificateNamesLabel: String =
+        "Names"
+    override val repeatNowHttprobe: String =
+        "Liveness check: was native, now uses httprobe"
+    override val repeatNowNativeProber: String =
+        "Liveness check: used httprobe, now is native"
     override val hostDnsUnresolved: String =
         "The name does not resolve in DNS"
     override val hostTlsInvalid: String =
         "Invalid certificate"
     override val hostRedirectBlocked: String =
-        "Redirect to an out-of-scope host was not followed"
+        "Redirect to another host was not followed"
     override val copyList: String =
         "Copy"
     override val toolStatusInstalled: String =

@@ -1,6 +1,7 @@
 package io.github.romulofer.inviscan.support
 
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.platform.DnsException
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
@@ -10,6 +11,7 @@ import io.github.romulofer.inviscan.platform.Os
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
 import io.github.romulofer.inviscan.util.Abi
+import kotlinx.datetime.LocalDateTime
 import java.security.MessageDigest
 
 class FakeEnv(
@@ -115,12 +117,22 @@ class FakeHttpTransport : HttpTransport {
 }
 
 /** Respostas por host; os demais recebem [otherwise] ou, sem ele, falham com [DnsException]. */
-class FakeDnsResolver(private val answers: Map<String, DnsInfo> = emptyMap(), private val otherwise: DnsInfo? = null) : DnsResolver {
+class FakeDnsResolver(
+    private val answers: Map<String, DnsInfo> = emptyMap(),
+    private val otherwise: DnsInfo? = null,
+    /** Registros TXT; nome ausente não tem nenhum. */
+    private val texts: Map<String, List<String>> = emptyMap(),
+) : DnsResolver {
     val queried = mutableListOf<String>()
 
     override suspend fun resolve(host: String): DnsInfo {
         queried += host
         return answers[host] ?: otherwise ?: throw DnsException("sem resposta para $host")
+    }
+
+    override suspend fun txt(name: String): List<String> {
+        queried += name
+        return texts[name].orEmpty()
     }
 }
 
@@ -129,4 +141,9 @@ fun response(
     body: String = "",
     headers: Map<String, List<String>> = emptyMap(),
     tlsInvalid: Boolean = false,
-) = HttpResponse(status, headers.mapKeys { it.key.lowercase() }, body.encodeToByteArray(), tlsInvalid)
+    certificate: TlsCertificate? = null,
+) = HttpResponse(status, headers.mapKeys { it.key.lowercase() }, body.encodeToByteArray(), tlsInvalid, certificate)
+
+fun certificate(host: String, sha256: String = "ab12") = TlsCertificate(
+    "CN=$host", "CN=Test CA,O=Test", listOf(host, "alt.$host"), LocalDateTime(2026, 1, 1, 0, 0), LocalDateTime(2026, 4, 1, 12, 30), sha256,
+)

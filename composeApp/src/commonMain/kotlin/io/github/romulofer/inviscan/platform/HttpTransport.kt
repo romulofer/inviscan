@@ -1,5 +1,7 @@
 package io.github.romulofer.inviscan.platform
 
+import io.github.romulofer.inviscan.model.TlsCertificate
+
 /** Resposta HTTP já lida (corpo limitado) e sem redirecionamento seguido. */
 class HttpResponse(
     val statusCode: Int,
@@ -8,6 +10,8 @@ class HttpResponse(
     val body: ByteArray,
     /** O certificado do servidor foi rejeitado pela validação padrão (e aceito mesmo assim). */
     val tlsInvalid: Boolean,
+    /** Do servidor, sem a cadeia. Nulo em `http`. */
+    val certificate: TlsCertificate? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]?.firstOrNull()
 }

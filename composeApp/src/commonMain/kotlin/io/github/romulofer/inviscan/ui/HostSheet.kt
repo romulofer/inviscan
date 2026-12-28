@@ -27,9 +27,13 @@ import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.HostAnnotation
 import io.github.romulofer.inviscan.model.HostRecord
+import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.util.certificates
 import io.github.romulofer.inviscan.util.display
 import io.github.romulofer.inviscan.util.ips
+import io.github.romulofer.inviscan.util.label
+import io.github.romulofer.inviscan.util.tech
 
 /** Tudo o que o scan sabe sobre [host], com o favorito e a nota. A nota é gravada ao fechar. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -84,12 +88,15 @@ private fun HostFacts(s: Strings, host: HostRecord) {
         if (host.dns?.resolves == false) Text(s.hostDnsUnresolved)
         Fact("IP", host.ips.joinToString())
         Fact("CNAME", host.dns?.cname?.joinToString())
+        Fact(s.hostNetworkLabel, host.networks.joinToString { it.label })
+        Fact(s.filterTech, host.tech.joinToString())
         if (host.findings.isNotEmpty()) {
             Text(s.hostFindingsLabel, style = MaterialTheme.typography.titleSmall)
             host.findings.sortedByDescending { it.severity }.forEach { Text("${it.severity.name.lowercase()} ${it.kind}: ${it.evidence}") }
         }
         val probed = host.probes.mapTo(hashSetOf()) { it.url }
         host.probes.forEach { ProbeFacts(s, it) }
+        host.certificates.forEach { CertificateFacts(s, it) }
         // O httprobe só informa quais URLs responderam.
         host.activeUrls.filterNot { it in probed }.forEach { Text(it, style = MaterialTheme.typography.titleSmall) }
     }
@@ -106,6 +113,16 @@ private fun ProbeFacts(s: Strings, probe: ProbeResult) {
     Fact("Cookies", probe.cookieNames.joinToString())
     if (probe.tlsInvalid) Text(s.hostTlsInvalid, color = MaterialTheme.colorScheme.error)
     if (probe.redirectBlocked) Text(s.hostRedirectBlocked, color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun CertificateFacts(s: Strings, certificate: TlsCertificate) {
+    Text(s.hostCertificateLabel, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleSmall)
+    Fact(s.certificateSubjectLabel, certificate.subject)
+    Fact(s.certificateIssuerLabel, certificate.issuer)
+    Fact(s.certificateValidityLabel, "${certificate.notBefore.date} – ${certificate.notAfter.date}")
+    Fact(s.certificateNamesLabel, certificate.names.joinToString())
+    Fact("SHA-256", certificate.sha256)
 }
 
 @Composable

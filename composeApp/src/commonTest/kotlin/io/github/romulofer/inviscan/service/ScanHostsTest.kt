@@ -49,6 +49,7 @@ private class OverlappingRunners : StageRunners {
         setOf("dev.example.com", "new.example.com")
 
     override suspend fun newDnsResolver() = FakeDnsResolver()
+    override val asnLookupEnabled = false
 
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
@@ -77,6 +78,7 @@ class ScanHostsTest {
     private val at = LocalDateTime(2026, 1, 2, 3, 4, 5)
     private val service = ScanService(
         env, fs, OverlappingRunners(), ToolInstaller(env, fs, OfflinePlatform, Binaries(env, fs)), history, TimeSource { at },
+        prefersHttprobe = { true },
     )
     private val logs = mutableListOf<String>()
 

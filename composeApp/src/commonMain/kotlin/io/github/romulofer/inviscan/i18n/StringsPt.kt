@@ -46,7 +46,7 @@ object StringsPt : Strings {
     override val scanning: String =
         "Escaneando..."
     override val verifyingHttprobe: String =
-        "Verificando com httprobe..."
+        "Verificando quais respondem..."
     override val executionLog: String =
         "Log de execução:"
     override val copyLogs: String =
@@ -276,7 +276,7 @@ object StringsPt : Strings {
     override val stageDns: String =
         "DNS: resolve os nomes e detecta curingas"
     override val stageHttprobe: String =
-        "httprobe: verifica quais respondem"
+        "Verificação de ativos: testa quais respondem"
     override val stageGowitness: String =
         "gowitness: screenshots"
     override val stagePassiveTag: String =
@@ -284,7 +284,7 @@ object StringsPt : Strings {
     override val stageActiveTag: String =
         "ativa"
     override val customNeedsHttprobe: String =
-        "Screenshots exigem a verificação de ativos (httprobe)."
+        "Screenshots exigem a verificação de ativos."
     override val customNoStages: String =
         "Escolha ao menos uma etapa."
     override val authDialogTitle: String =
@@ -507,6 +507,8 @@ object StringsPt : Strings {
         "[!] ${count} host(s) respondem como o curinga e receberam o rótulo wildcard."
     override fun logDnsFfufDropped(count: Int): String =
         "[!] ${count} resultado(s) do ffuf descartados: respondem como o curinga."
+    override fun logDnsNetworks(identified: Int, total: Int, networks: Int): String =
+        "[+] Rede (ASN) identificada para ${identified} de ${total} IPs, em ${networks} rede(s)."
     override fun logDnsNotProbed(count: Int): String =
         "[*] ${count} host(s) não resolvem no DNS e não serão verificados."
     override val logHttprobeNone: String =
@@ -733,12 +735,38 @@ object StringsPt : Strings {
         "Achados"
     override val hostFirstSeenLabel: String =
         "Visto pela primeira vez"
+    override val livenessSectionTitle: String =
+        "Verificação de ativos"
+    override val livenessSectionHelper: String =
+        "O verificador nativo também coleta título, tecnologias e certificado; o httprobe só diz quais endereços respondem. Com cabeçalhos ou limite de taxa no perfil, o app sempre usa o nativo."
+    override val livenessNative: String =
+        "Nativo"
+    override val asnLookupLabel: String =
+        "Identificar a rede (ASN) dos IPs"
+    override val asnLookupHelper: String =
+        "Consulta a base pública da Team Cymru pelo servidor DNS acima, que recebe os IPs encontrados."
+    override val hostNetworkLabel: String =
+        "Rede"
+    override val hostCertificateLabel: String =
+        "Certificado"
+    override val certificateSubjectLabel: String =
+        "Titular"
+    override val certificateIssuerLabel: String =
+        "Emissor"
+    override val certificateValidityLabel: String =
+        "Validade (UTC)"
+    override val certificateNamesLabel: String =
+        "Nomes"
+    override val repeatNowHttprobe: String =
+        "Verificação de ativos: era nativa, agora é pelo httprobe"
+    override val repeatNowNativeProber: String =
+        "Verificação de ativos: era pelo httprobe, agora é nativa"
     override val hostDnsUnresolved: String =
         "O nome não resolve no DNS"
     override val hostTlsInvalid: String =
         "Certificado inválido"
     override val hostRedirectBlocked: String =
-        "Redirecionamento para fora do escopo não foi seguido"
+        "Redirecionamento para outro host não foi seguido"
     override val copyList: String =
         "Copiar"
     override val toolStatusInstalled: String =

@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan.service.pipeline
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HostRecord
+import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
@@ -23,6 +24,14 @@ class ProbeProgress(
     val onEnd: () -> Unit = {},
 )
 
+/**
+ * Se a verificação de ativos usa o prober nativo. Mesmo com o httprobe preferido, um
+ * perfil com cabeçalhos ou limite de taxa exige o nativo: o httprobe não suporta nenhum dos dois.
+ */
+fun usesNativeProber(stages: Set<ScanStage>, profile: ProgramProfile?, prefersHttprobe: Boolean): Boolean =
+    ScanStage.Httprobe in stages &&
+        (!prefersHttprobe || profile != null && (profile.hasHeaders || (profile.rateLimit.requestsPerSecond ?: 0) > 0))
+
 /** Entradas de um scan e o que as etapas já descobriram. Vale para um único scan. */
 class ScanContext(
     /** Já validado e normalizado: é interpolado nos comandos das ferramentas. */
@@ -33,6 +42,8 @@ class ScanContext(
     val startedAt: LocalDateTime,
     val log: LogSink = {},
     val probeProgress: ProbeProgress = ProbeProgress(),
+    /** Escolha do usuário, que o perfil pode contrariar: ver [usesNativeProber]. */
+    private val prefersHttprobe: Boolean = false,
 ) {
     /** Nulo quando o perfil não define escopo: nada é filtrado. */
     val scope: ScopeMatcher? = profile?.scope?.takeUnless { it.isEmpty }
@@ -56,6 +67,9 @@ class ScanContext(
     /** Respostas de [DnsStage], por nome normalizado. Sem a etapa ou sem resposta confiável, o host não está aqui. */
     var dns: Map<String, DnsInfo> = emptyMap()
 
+    /** Redes de cada IP em [dns]. Vazio com a consulta de ASN desligada. */
+    var networks: Map<String, List<NetworkInfo>> = emptyMap()
+
     /** Preenchidas por [ScopeFilterStep], depois da descoberta. */
     var inScope: List<String> = emptyList()
     var outOfScope: List<String> = emptyList()
@@ -71,13 +85,7 @@ class ScanContext(
     var juicy: List<String> = emptyList()
     var hosts: List<HostRecord> = emptyList()
 
-    /**
-     * Prober nativo no lugar do httprobe: é o único que envia cabeçalhos e
-     * limita a taxa (o httprobe não suporta nenhum dos dois).
-     */
-    val usesNativeProber: Boolean
-        get() = ScanStage.Httprobe in stages && profile != null &&
-            (profile.hasHeaders || (profile.rateLimit.requestsPerSecond ?: 0) > 0)
+    val usesNativeProber: Boolean get() = usesNativeProber(stages, profile, prefersHttprobe)
 
     fun skip(stage: ScanStage) {
         if (stages.remove(stage)) skipped += stage

@@ -7,11 +7,13 @@ import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostAnnotation
 import io.github.romulofer.inviscan.model.HostRecord
+import io.github.romulofer.inviscan.model.NetworkInfo
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.support.certificate
 import kotlinx.datetime.LocalDateTime
 import java.io.File
 import kotlin.test.Test
@@ -33,10 +35,11 @@ class ScanReportGoldenTest {
             HostRecord(
                 "admin.example.com", listOf("subfinder", "crtsh"),
                 dns = DnsInfo(resolves = true, a = listOf("203.0.113.5"), aaaa = listOf("2001:db8::5")),
+                networks = listOf(NetworkInfo(64500, "TEST-NET - Test, US")),
                 activeUrls = listOf("https://admin.example.com", "http://admin.example.com"),
                 probes = listOf(
                     // O título é controlado pelo alvo: tenta virar fórmula, imagem e coluna.
-                    ProbeResult("admin.example.com", "https://admin.example.com", 200, "https://admin.example.com/", title = "=cmd|'x'!A1, ![i](http://evil.test/p.png)\n<b>\"oi\"</b>", server = "nginx"),
+                    ProbeResult("admin.example.com", "https://admin.example.com", 200, "https://admin.example.com/", title = "=cmd|'x'!A1, ![i](http://evil.test/p.png)\n<b>\"oi\"</b>", server = "nginx", tech = listOf("nginx/1.25", "WordPress/6.4"), certificate = certificate("admin.example.com")),
                     ProbeResult("admin.example.com", "http://admin.example.com", 301, "https://admin.example.com/", server = "nginx", poweredBy = "PHP/8"),
                 ),
                 findings = listOf(
@@ -78,7 +81,7 @@ class ScanReportGoldenTest {
     fun csv() {
         check("scan.csv", ExportFormat.Csv)
         val rows = parseCsv(full.export(ExportFormat.Csv, StringsPt))
-        assertEquals(listOf(13), rows.map { it.size }.distinct())
+        assertEquals(listOf(18), rows.map { it.size }.distinct())
         assertEquals(5, rows.size)
     }
 
@@ -107,7 +110,7 @@ class ScanReportGoldenTest {
         val secret = "tok-123"
         val host = full.hosts[0].let { h ->
             h.copy(
-                probes = h.probes.map { it.copy(finalUrl = "https://a/?t=$secret", title = secret, server = secret, poweredBy = secret, contentType = secret) },
+                probes = h.probes.map { it.copy(finalUrl = "https://a/?t=$secret", title = secret, server = secret, poweredBy = secret, contentType = secret, tech = listOf(secret)) },
                 findings = h.findings.map { it.copy(evidence = "achou $secret") },
             )
         }

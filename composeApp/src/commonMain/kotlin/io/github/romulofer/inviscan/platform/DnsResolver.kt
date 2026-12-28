@@ -10,6 +10,9 @@ interface DnsResolver {
      * SERVFAIL), lança [DnsException].
      */
     suspend fun resolve(host: String): DnsInfo
+
+    /** Registros TXT de [name]; vazio se não houver. Lança [DnsException] se não deu para saber. */
+    suspend fun txt(name: String): List<String> = throw DnsException("este resolvedor não consulta TXT")
 }
 
 /** [onlyThisHost]: o problema é do nome consultado, e o servidor DNS continua funcionando. */

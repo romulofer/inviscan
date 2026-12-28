@@ -65,7 +65,13 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
             "x.other.com" to DnsInfo(true, listOf("198.51.100.1")),
         ),
         otherwise = DnsInfo(true, listOf("192.0.2.99")),
+        texts = mapOf(
+            "1.2.0.192.origin.asn.cymru.com" to listOf("64500 | 192.0.2.0/24 | US | arin | 2020-01-01"),
+            "AS64500.asn.cymru.com" to listOf("64500 | US | arin | 2020-01-01 | TEST-NET - Test, US"),
+        ),
     ).also { events += "RUN dns" }
+
+    override val asnLookupEnabled = true
 
     override suspend fun httprobe(
         subdomains: Set<String>, strings: Strings, concurrency: Int?, onLog: LogSink,
@@ -124,13 +130,14 @@ class ScanServiceGoldenTest {
         Regex("\"appVersion\": \"[^\"]*\"") to "\"appVersion\": \"VERSION\"",
     )
 
-    private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null): String {
+    private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null, httprobe: Boolean = false): String {
         val fs = FakeFileSystem()
         val env = FakeEnv()
         val events = mutableListOf<String>()
         val service = ScanService(
             env, fs, TracingRunners(events), ToolInstaller(env, fs, UnreachablePlatform, Binaries(env, fs)),
             ScanHistoryRepository(env, fs), TimeSource { LocalDateTime(2026, 1, 2, 3, 4, 5) },
+            prefersHttprobe = { httprobe },
         )
         val outcome = service.scanDomainWithProgress(
             "https://Example.com/x", StringsPt, preset, profile,
@@ -156,6 +163,8 @@ class ScanServiceGoldenTest {
             trace("passivo", ScanPreset.Passive),
             trace("discreto", ScanPreset.Discreet),
             trace("completo", ScanPreset.Complete),
+            trace("discreto com httprobe", ScanPreset.Discreet, httprobe = true),
+            trace("completo com perfil e httprobe preferido", ScanPreset.Complete, fullProfile, httprobe = true),
             trace("so ffuf", ScanPreset.custom(setOf(ScanStage.Ffuf))),
             trace("completo com perfil", ScanPreset.Complete, fullProfile),
             trace("passivo com perfil", ScanPreset.Passive, fullProfile),

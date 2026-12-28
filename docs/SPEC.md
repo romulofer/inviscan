@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6) and DNS resolution with wildcard handling (F5) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5) and live-host enrichment (F4) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -156,7 +156,16 @@ come in Phase 5.
   no database to bundle or update, no new service to configure, and passive. Results are cached per scan, and a
   setting turns ASN lookup off. TLS details need a transport that exposes the
   peer certificate (JVM `HttpsURLConnection` does).
-- **UI:** columns in the results list, and a host detail sheet.
+- **Fingerprints:** rules live in `composeApp/src/commonMain/resources/fingerprints/tech.json`: regular expressions over
+  headers, cookie names, the `generator` meta tag and the HTML body, with an optional capture group for the version.
+  Body rules must not have unbounded repetition, since the body comes from the target. A `Server` or `X-Powered-By`
+  value that no rule recognizes is still shown as a technology.
+- **Certificate:** the one from the probed host itself, even when the probe follows a redirect to another host.
+- **Network:** one origin query per /24 (IPv4) or /48 (IPv6) block; the most specific announcement wins. The lookup runs
+  inside the DNS stage, so it needs that stage.
+- **Liveness tool:** the native prober by default, httprobe selectable in Settings. A profile with headers or a rate limit
+  always uses the native prober. "Repeat this scan" warns when the tool differs from the original scan.
+- **UI:** columns in the results list, and a host detail sheet. The CSV export has `networks` and `cert_*` columns at the end.
 - **Acceptance:** fixtures for headers and bodies produce the expected `tech`; certificate fields round-trip
   through `hosts.json`.
 
@@ -222,7 +231,7 @@ come in Phase 5.
     since it usually feeds other tools; the CSV and JSON mark the scope of each host.
   - Page titles and server headers come from the target. The CSV neutralizes spreadsheet formulas and the Markdown
     escapes links, images and HTML.
-  - Until F4 adds fingerprints, `tech` has the `Server` and `X-Powered-By` headers.
+  - `tech` has the recognized technologies; scans older than F4 have the `Server` and `X-Powered-By` headers.
 - **Import scope:** parse HackerOne and Bugcrowd scope exports (CSV and JSON) into a profile's include and
   exclude rules, with a preview and a per-row accept before saving. The existing `ScopeImport` is the base.
   - Accepted text, pasted into the profile editor: the CSV that HackerOne offers on the scope page, the JSON of its
@@ -334,7 +343,8 @@ come in Phase 5.
   text files on read.
 - **Performance:** DNS and HTTP stages use bounded concurrency; memory stays flat on 100k hosts.
 - **Privacy:** no telemetry. Third-party sources only receive the base domain being scanned, and the UI lists
-  which source gets it. The exception is the DNS server chosen in Settings, which receives every host name.
+  which source gets it. The exception is the DNS server chosen in Settings, which receives every host
+  name and, for the network lookup, the addresses found; the latter also reach Team Cymru.
 
 ## 6. Decisions and open questions
 

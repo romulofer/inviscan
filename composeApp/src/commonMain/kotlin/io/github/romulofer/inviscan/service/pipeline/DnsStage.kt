@@ -3,14 +3,16 @@ package io.github.romulofer.inviscan.service.pipeline
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.service.StageRunners
 import io.github.romulofer.inviscan.service.dns.Wildcard
+import io.github.romulofer.inviscan.service.dns.findNetworks
 import io.github.romulofer.inviscan.service.dns.findWildcards
 import io.github.romulofer.inviscan.service.dns.resolveAll
 import io.github.romulofer.inviscan.service.dns.suspectZones
 import io.github.romulofer.inviscan.util.hostOf
+import io.github.romulofer.inviscan.util.ips
 
 /**
  * Resolve todos os hosts descobertos e marca os que só existem por causa de um
- * curinga. Passiva: as consultas vão para o servidor DNS, não para o alvo, e por
+ * curinga. Também identifica as redes dos IPs. Passiva: as consultas vão para o servidor DNS, não para o alvo, e por
  * isso inclui os hosts fora do escopo.
  */
 class DnsStage(private val runners: StageRunners) : Stage {
@@ -41,6 +43,12 @@ class DnsStage(private val runners: StageRunners) : Stage {
         dropWildcardNoise(ctx)
         val flagged = ctx.dns.values.count { it.wildcard }
         if (flagged > 0) ctx.log(s.logDnsWildcardHosts(flagged))
+
+        if (!runners.asnLookupEnabled) return
+        val ips = ctx.dns.values.flatMapTo(linkedSetOf()) { it.ips }
+        if (ips.isEmpty()) return
+        ctx.networks = resolver.findNetworks(ips)
+        ctx.log(s.logDnsNetworks(ctx.networks.size, ips.size, ctx.networks.values.flatten().distinctBy { it.asn }.size))
     }
 
     /** Tira da lista o que só o ffuf achou e responde como o curinga. Host visto por outra fonte fica. */

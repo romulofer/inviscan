@@ -3,6 +3,8 @@ package io.github.romulofer.inviscan.util
 import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HostTags
+import io.github.romulofer.inviscan.model.NetworkInfo
+import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import kotlinx.datetime.LocalDateTime
 
@@ -40,6 +42,8 @@ fun buildHostRecords(
     seenAt: LocalDateTime? = null,
     /** Por nome normalizado. */
     dns: Map<String, DnsInfo> = emptyMap(),
+    /** Por IP. */
+    networks: Map<String, List<NetworkInfo>> = emptyMap(),
 ): List<HostRecord> {
     val sourcesByHost = mutableMapOf<String, MutableSet<String>>()
     for ((source, hosts) in sources) {
@@ -62,6 +66,7 @@ fun buildHostRecords(
             sources = sourcesByHost[host]?.toList().orEmpty(),
             inScope = host !in outHosts,
             dns = dns[host],
+            networks = dns[host]?.ips.orEmpty().flatMap { networks[it].orEmpty() }.distinct(),
             activeUrls = urlsByHost[host].orEmpty(),
             probes = probesByHost[host].orEmpty(),
             tags = listOfNotNull(
@@ -76,11 +81,27 @@ fun buildHostRecords(
 
 internal val HostRecord.statuses get() = probes.map { "${it.statusCode}" }.distinct()
 internal val HostRecord.titles get() = probes.mapNotNull(ProbeResult::title).distinct()
-internal val HostRecord.tech get() = probes.flatMap { listOfNotNull(it.server, it.poweredBy) }.distinct()
-internal val HostRecord.ips get() = dns?.let { it.a + it.aaaa }.orEmpty()
+internal val DnsInfo.ips get() = a + aaaa
+internal val HostRecord.ips get() = dns?.ips.orEmpty()
+internal val HostRecord.certificates: List<TlsCertificate> get() = probes.mapNotNull { it.certificate }.distinct()
+
+/** `AS13335 CLOUDFLARENET - Cloudflare, Inc., US` */
+internal val NetworkInfo.label get() = listOfNotNull("AS$asn", organization).joinToString(" ")
+
+/**
+ * Tecnologias reconhecidas, mais o que `Server` e `X-Powered-By` dizem e nenhuma
+ * regra reconheceu. Scans antigos só têm os cabeçalhos.
+ */
+internal val HostRecord.tech: List<String>
+    get() {
+        val found = probes.flatMap { it.tech }.distinct()
+        val versioned = found.filter { '/' in it }.mapTo(hashSetOf(), ::techName)
+        val names = found.mapTo(hashSetOf(), ::techName)
+        return found.filter { '/' in it || techName(it) !in versioned } +
+            probes.flatMap { listOfNotNull(it.server, it.poweredBy) }.distinct().filter { techName(it) !in names }
+    }
 
 /** Nomes de [tech] sem versão nem comentário: `Apache/2.4 (Ubuntu)` vira `apache`. */
-internal val HostRecord.techNames: Set<String>
-    get() = tech.mapNotNullTo(linkedSetOf()) { value ->
-        value.substringBefore('/').substringBefore('(').trim().lowercase().ifEmpty { null }
-    }
+internal val HostRecord.techNames: Set<String> get() = tech.mapTo(linkedSetOf(), ::techName).apply { remove("") }
+
+private fun techName(value: String) = value.substringBefore('/').substringBefore('(').trim().lowercase()

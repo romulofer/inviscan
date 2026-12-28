@@ -42,7 +42,9 @@ import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.util.HostFacets
 import io.github.romulofer.inviscan.util.HostFilter
 import io.github.romulofer.inviscan.util.HostSort
+import io.github.romulofer.inviscan.util.label
 import io.github.romulofer.inviscan.util.statuses
+import io.github.romulofer.inviscan.util.tech
 import io.github.romulofer.inviscan.util.titles
 
 private fun sortLabel(s: Strings, sort: HostSort) = when (sort) {
@@ -145,6 +147,8 @@ fun HostRow(s: Strings, host: HostRecord, annotation: HostAnnotation?, onFavorit
                 .filter { it.isNotEmpty() }
                 .ifEmpty { if (host.isActive) listOf(s.filterActive) else emptyList() }
             if (details.isNotEmpty()) SmallLine(details.joinToString(" · "))
+            val origin = listOf(host.tech.joinToString(), host.networks.joinToString { it.label }).filter { it.isNotEmpty() }
+            if (origin.isNotEmpty()) SmallLine(origin.joinToString(" · "))
             if (!host.inScope) Text(s.hostOutOfScope, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             annotation?.note?.takeIf { it.isNotBlank() }?.let { SmallLine("${s.hostNoteLabel}: ${it.replace('\n', ' ')}") }
         }
