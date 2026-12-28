@@ -79,6 +79,18 @@ interface Strings {
     val dnsCustomUrlLabel: String
     val dnsCustomUrlHelper: String
     val dnsCustomUrlInvalid: String
+    val sourceKeysSectionTitle: String
+    val sourceKeysSectionHelper: String
+    val sourceKeysUnreadable: String
+    val sourceKeyMissing: String
+    val sourceKeySaved: String
+    val sourceKeySession: String
+    val sourceKeyInvalid: String
+    val sourceKeySessionOnlyLabel: String
+    val sourceKeySaveAction: String
+    val sourceKeyRemoveAction: String
+    fun sourceKeyInputLabel(source: String): String
+    fun sourceKeyError(error: Any): String
     val saveAllButton: String
     val languageLabel: String
     val languagePortuguese: String

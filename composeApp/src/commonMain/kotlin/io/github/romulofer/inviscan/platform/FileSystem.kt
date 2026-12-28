@@ -10,6 +10,12 @@ interface FileSystem {
 
     /** Troca o conteúdo de [path] de uma vez: uma queda no meio deixa o arquivo antigo inteiro. */
     fun writeTextAtomic(path: String, text: String)
+
+    /**
+     * Como [writeTextAtomic], num arquivo que só o dono lê e escreve. No Windows vale
+     * a permissão da pasta. Falha, sem gravar, se não der para restringir o acesso.
+     */
+    fun writePrivate(path: String, bytes: ByteArray)
     fun readBytes(path: String): ByteArray
     fun writeBytes(path: String, bytes: ByteArray)
     fun mkdirs(path: String)

@@ -12,6 +12,8 @@ import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.isAndroid
+import io.github.romulofer.inviscan.repository.KeyedSource
+import io.github.romulofer.inviscan.repository.SourceKeysStatus
 import io.github.romulofer.inviscan.service.ChecksumMismatchException
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
@@ -193,6 +195,37 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
 
     fun cancelScan() {
         job?.cancel()
+    }
+
+    // Chaves de API
+    var sourceKeys by mutableStateOf<SourceKeysStatus?>(null)
+        private set
+    var sourceKeysError by mutableStateOf<String?>(null)
+        private set
+
+    fun refreshSourceKeys() = changeSourceKeys {}
+
+    fun saveSourceKey(source: KeyedSource, value: String, sessionOnly: Boolean) =
+        changeSourceKeys { container.sourceKeys.set(source, value, sessionOnly) }
+
+    fun removeSourceKey(source: KeyedSource) = changeSourceKeys { container.sourceKeys.remove(source) }
+
+    private fun changeSourceKeys(change: suspend () -> Unit) {
+        val s = strings
+        scope.launch(Dispatchers.IO) {
+            sourceKeysError = try {
+                change()
+                null
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                s.sourceKeyError(e.message ?: e)
+            }
+            // Mesmo após uma falha, mostra o que de fato ficou guardado.
+            runCatching { container.sourceKeys.status() }
+                .onSuccess { sourceKeys = it }
+                .onFailure { sourceKeysError = s.sourceKeyError(it.message ?: it) }
+        }
     }
 
     // Ferramentas

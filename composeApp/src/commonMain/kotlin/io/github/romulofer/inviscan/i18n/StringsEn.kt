@@ -155,6 +155,30 @@ object StringsEn : Strings {
         "E.g. https://dns.example.com/dns-query. Until the URL is valid, the previous choice applies."
     override val dnsCustomUrlInvalid: String =
         "Invalid URL: use an https address. The previous choice still applies."
+    override val sourceKeysSectionTitle: String =
+        "API keys"
+    override val sourceKeysSectionHelper: String =
+        "For external data sources. No stage uses these keys yet. Saved keys are encrypted on this device: this prevents accidental exposure, such as in backups, but does not protect against programs running as your user."
+    override val sourceKeysUnreadable: String =
+        "The saved keys could not be decrypted. Enter them again; saving replaces the old file."
+    override val sourceKeyMissing: String =
+        "No key"
+    override val sourceKeySaved: String =
+        "Saved, encrypted"
+    override val sourceKeySession: String =
+        "This session only"
+    override val sourceKeyInvalid: String =
+        "Invalid key: use at least 8 letters, digits, dots, hyphens, underscores or tildes."
+    override val sourceKeySessionOnlyLabel: String =
+        "Do not save: use in this session only"
+    override val sourceKeySaveAction: String =
+        "Set key"
+    override val sourceKeyRemoveAction: String =
+        "Remove key"
+    override fun sourceKeyInputLabel(source: String): String =
+        "$source key"
+    override fun sourceKeyError(error: Any): String =
+        "Could not access the keys: $error"
     override val saveAllButton: String =
         "Save all"
     override val languageLabel: String =

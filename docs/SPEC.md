@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3) and the annotations store (2.4) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4) and the credentials store (2.5) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -84,7 +84,12 @@ them itself, with no dependency on the OS keychain:
   the data folder alone, screenshots), not against malware running as the same user.
 - Keys never appear in exports, logs, audit records or the Markdown report. A "session only" toggle keeps a key
   in memory without writing it.
-- Deleting a key overwrites the entry and rewrites the file.
+- Deleting a key rewrites the file without the entry; deleting the last one removes both files.
+- The encryption key is in `source_keys.key`, next to the data file. If the data cannot be decrypted, Settings says
+  so and the next save replaces both files.
+- A key must have at least 8 characters from `A-Z a-z 0-9 . _ ~ -`. These do not change inside a URL, so log
+  masking also catches keys sent as query parameters.
+- On Windows the files rely on the access rules of the user's `%APPDATA%` folder.
 
 ### 2.6 Headless entry point
 

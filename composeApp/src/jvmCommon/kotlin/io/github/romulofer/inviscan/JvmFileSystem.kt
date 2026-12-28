@@ -14,14 +14,20 @@ class JvmFileSystem : FileSystem {
         File(path).apply { parentFile?.mkdirs() }.writeText(text)
     }
 
-    override fun writeTextAtomic(path: String, text: String) {
+    override fun writeTextAtomic(path: String, text: String) =
+        writeAtomic(path, text.encodeToByteArray(), private = false)
+
+    override fun writePrivate(path: String, bytes: ByteArray) = writeAtomic(path, bytes, private = true)
+
+    private fun writeAtomic(path: String, bytes: ByteArray, private: Boolean) {
         // Caminho real: trocar um link simbólico o substituiria por um arquivo comum.
         val target = File(path).canonicalFile
         target.parentFile?.mkdirs()
         val tmp = File(target.path + ".tmp")
         try {
+            if (private) createPrivate(tmp)
             tmp.outputStream().use {
-                it.write(text.encodeToByteArray())
+                it.write(bytes)
                 it.fd.sync()
             }
             replace(tmp, target)
@@ -29,6 +35,16 @@ class JvmFileSystem : FileSystem {
             tmp.delete()
             throw e
         }
+    }
+
+    /** Cria [file] vazio e restringe o acesso antes de receber conteúdo. */
+    private fun createPrivate(file: File) {
+        file.delete()
+        if (!file.createNewFile()) throw IOException("não foi possível criar ${file.path}")
+        if (File.separatorChar == '\\') return
+        val restricted = file.setReadable(false, false) && file.setWritable(false, false) &&
+            file.setReadable(true, true) && file.setWritable(true, true)
+        if (!restricted) throw IOException("não foi possível restringir o acesso a ${file.path}")
     }
 
     /** `java.nio.file` só existe no Android 8+; `renameTo` só substitui o destino fora do Windows. */

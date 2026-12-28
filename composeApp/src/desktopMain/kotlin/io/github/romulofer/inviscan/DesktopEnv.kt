@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan
 
+import io.github.romulofer.inviscan.platform.JvmAesGcmCipher
 import io.github.romulofer.inviscan.platform.JvmFileSystem
 import io.github.romulofer.inviscan.platform.JvmHttpTransport
 import io.github.romulofer.inviscan.platform.JvmProcessRunner
@@ -53,5 +54,6 @@ fun createDesktopContainer(): AppContainer {
         toolPlatform = JvmToolPlatform(),
         prefs = PropertiesKeyValueStore(File(env.supportDir, "preferences.properties")),
         systemDns = JvmSystemDnsResolver(),
+        cipher = JvmAesGcmCipher(),
     )
 }

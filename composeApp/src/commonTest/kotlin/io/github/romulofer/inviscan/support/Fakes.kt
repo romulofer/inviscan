@@ -27,6 +27,7 @@ class FakeFileSystem : FileSystem {
     val files = mutableMapOf<String, ByteArray>()
     private val dirs = mutableSetOf<String>()
     val executables = mutableSetOf<String>()
+    val privates = mutableSetOf<String>()
 
     private fun norm(p: String) = p.trimEnd('/')
 
@@ -40,6 +41,7 @@ class FakeFileSystem : FileSystem {
     override fun readText(path: String) = (files[norm(path)] ?: error("não existe: $path")).decodeToString()
     override fun writeText(path: String, text: String) = writeBytes(path, text.encodeToByteArray())
     override fun writeTextAtomic(path: String, text: String) = writeText(path, text)
+    override fun writePrivate(path: String, bytes: ByteArray) { writeBytes(path, bytes); privates += norm(path) }
     override fun readBytes(path: String) = files[norm(path)] ?: error("não existe: $path")
     override fun writeBytes(path: String, bytes: ByteArray) { files[norm(path)] = bytes }
     override fun mkdirs(path: String) { dirs += norm(path) }

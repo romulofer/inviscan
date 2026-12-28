@@ -40,7 +40,7 @@ Goal: change the shape of the code, not behavior. The existing 20+ test files mu
 3. **DnsResolver (M). Done.** Interface, DoH (RFC 8484) implementation over `HttpTransport`, system-resolver fallback,
    fake for tests, concurrency and rate limiting. Setting for the resolver endpoint.
 4. **Annotations store (S). Done.** `AnnotationsRepository` with atomic writes, like `ScanHistoryRepository`.
-5. **Source credentials (M).** `SourceKeys` repository on top of `KeyValueStore` with the policy chosen in Q1,
+5. **Source credentials (M). Done.** `SourceKeys` repository on top of `KeyValueStore` with the policy chosen in Q1,
    masked in logs, a Settings section skeleton. Tests assert keys never appear in any exported or logged text.
 6. **Headless runner (M).** Extract the scan start logic from `AppState.startScan` into `ScanRunner` used by
    the UI. A desktop CLI entry (`--scan`) comes later in Phase 5.
@@ -148,7 +148,8 @@ Q1, Q2, Q3, Q4 and Q6 are decided (see `SPEC.md`, section 6). Q5 and Q7 use thei
 Consequences for the plan:
 
 - Phase 0 task 5 builds the encrypted `source_keys.enc` store (AES-GCM, separate key file, session-only
-  toggle) instead of a plain `KeyValueStore` entry.
+  toggle) instead of a plain `KeyValueStore` entry. The Settings helper text says that no stage uses the keys yet:
+  remove that sentence when Phase 3 adds the first keyed source.
 - Phase 0 task 3 ships Cloudflare as the default endpoint with a selector for Google and custom URLs. Quad9 was
   dropped: it only accepts HTTP/2 and the app transport speaks HTTP/1.1.
 - Phase 2 task 2 gets the Team Cymru ASN lookup (TXT queries over the resolver, per-scan cache, off switch).

@@ -32,6 +32,7 @@ import io.github.romulofer.inviscan.util.ToolExtras
 import io.github.romulofer.inviscan.util.buildScanMeta
 import io.github.romulofer.inviscan.util.newId
 import io.github.romulofer.inviscan.util.prettyJson
+import io.github.romulofer.inviscan.util.redactSecrets
 import io.github.romulofer.inviscan.util.validateAndNormalizeDomain
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDateTime
@@ -81,6 +82,8 @@ class ScanService(
     installer: ToolInstaller,
     private val history: ScanHistoryRepository,
     private val time: TimeSource = TimeSource.System,
+    /** Valores que nunca podem aparecer no log, lidos no início de cada scan. */
+    private val secrets: () -> List<String> = { emptyList() },
 ) {
     private val pipeline: Pipeline
 
@@ -106,6 +109,8 @@ class ScanService(
         onHttprobeProgress: (current: Int, total: Int) -> Unit = { _, _ -> },
         onHttprobeEnd: () -> Unit = {},
     ): ScanOutcome {
+        val hidden = secrets()
+        val log: LogSink = { onLog(redactSecrets(it, hidden)) }
         val ctx = ScanContext(
             // Valida e normaliza. Rejeita espaços, aspas e metacaracteres que
             // permitiriam injeção de argumento no comando do ffuf (DOMAIN é
@@ -115,13 +120,13 @@ class ScanService(
             preset = preset,
             profile = profile,
             startedAt = time.now(),
-            log = onLog,
+            log = log,
             probeProgress = ProbeProgress(onHttprobeStart, onHttprobeProgress, onHttprobeEnd),
         )
 
         // Escopo do programa: bloqueia o scan se o domínio está fora dele.
         if (ctx.scope?.allowsScanOf(ctx.domain) == false) {
-            onLog(strings.logScopeBlocked(ctx.domain, profile!!.name))
+            log(strings.logScopeBlocked(ctx.domain, profile!!.name))
             return ScanOutcome(ctx.subdomains, ctx.active)
         }
 

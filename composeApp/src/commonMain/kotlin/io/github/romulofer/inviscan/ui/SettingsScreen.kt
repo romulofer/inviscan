@@ -46,6 +46,7 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit) {
             }
             ToolsSettingsSection(state)
             DnsSettingsSection(state)
+            SourceKeysSettingsSection(state)
             CommandsSettingsSection(state, onSaved = onBack)
         }
     }

@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan
 
 import android.content.Context
 import java.io.File
+import io.github.romulofer.inviscan.platform.JvmAesGcmCipher
 import io.github.romulofer.inviscan.platform.JvmFileSystem
 import io.github.romulofer.inviscan.platform.JvmHttpTransport
 import io.github.romulofer.inviscan.platform.JvmProcessRunner
@@ -67,4 +68,5 @@ private fun buildAndroidContainer(context: Context): AppContainer = AppContainer
     toolPlatform = JvmToolPlatform(),
     prefs = SharedPreferencesKeyValueStore(context),
     systemDns = JvmSystemDnsResolver(),
+    cipher = JvmAesGcmCipher(),
 )

@@ -40,12 +40,15 @@ private class FakeRunners : StageRunners {
     var proberHeaders: List<HttpHeader>? = null
     var proberHosts: List<String>? = null
     var ffufCalled = false
+    var assetfinderLog: String? = null
 
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
         ran += "subfinder"; accumulator += sub; return sub.size
     }
 
-    override suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "assetfinder"; return 0 }
+    override suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
+        ran += "assetfinder"; assetfinderLog?.let(onLog); return 0
+    }
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "crtsh"; return 0 }
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
     override suspend fun httprobe(
@@ -92,6 +95,17 @@ class ScanServiceTest {
         assertEquals("example.com", rec.domain)
         assertEquals("passive", rec.preset)
         assertEquals(3, rec.subdomainsFound)
+    }
+
+    @Test
+    fun chaveDeApiNaoApareceNoLogNemNosArquivos() = runTest {
+        val key = "shodan-key-123"
+        runners.assetfinderLog = "GET https://api.example.org/x?key=$key falhou: $key"
+        val service = ScanService(env, fs, runners, installer, history, time, secrets = { listOf(key) })
+        service.scanDomainWithProgress("example.com", StringsPt, ScanPreset.Passive, onLog = { logs += it })
+        assertTrue("GET https://api.example.org/x?key=**** falhou: ****" in logs)
+        assertTrue(logs.none { key in it })
+        assertTrue(fs.files.values.none { key in it.decodeToString() })
     }
 
     @Test

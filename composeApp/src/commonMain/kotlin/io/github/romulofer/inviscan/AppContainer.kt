@@ -6,12 +6,14 @@ import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
+import io.github.romulofer.inviscan.platform.SecretCipher
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.AnnotationsRepository
 import io.github.romulofer.inviscan.repository.DnsSettings
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
+import io.github.romulofer.inviscan.repository.SourceKeys
 import io.github.romulofer.inviscan.service.DefaultStageRunners
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
@@ -30,6 +32,7 @@ class AppContainer(
     toolPlatform: ToolPlatform,
     val prefs: KeyValueStore,
     private val systemDns: DnsResolver,
+    cipher: SecretCipher,
 ) {
     val binaries = Binaries(env, fs)
     val installer = ToolInstaller(env, fs, toolPlatform, binaries)
@@ -38,6 +41,7 @@ class AppContainer(
     val profiles = ProfileRepository(prefs)
     val presets = ScanPresetRepository(prefs)
     val dnsSettings = DnsSettings(prefs)
+    val sourceKeys = SourceKeys(env, fs, cipher)
 
     private val subprocess = SubprocessStages(env, fs, processes, prefs, binaries)
     val subprocessStages: SubprocessStages get() = subprocess
@@ -45,7 +49,7 @@ class AppContainer(
     val scanService = ScanService(
         env, fs,
         DefaultStageRunners(subprocess, CrtshStage(http, prefs), http),
-        installer, history,
+        installer, history, secrets = sourceKeys::secrets,
     )
 
     /** Resolvedor para um scan, com o servidor escolhido nas Configurações. */

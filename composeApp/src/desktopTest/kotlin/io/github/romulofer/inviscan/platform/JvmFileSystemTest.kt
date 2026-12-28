@@ -2,8 +2,10 @@ package io.github.romulofer.inviscan.platform
 
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
 
@@ -45,5 +47,18 @@ class JvmFileSystemTest {
         fs.writeTextAtomic(link.path, "novo")
         assertEquals("novo", fs.readText(real))
         assertEquals(true, Files.isSymbolicLink(link.toPath()))
+    }
+
+    @Test
+    fun escritaPrivadaSoDaAcessoAoDonoMesmoSobreArquivoAberto() {
+        if (File.separatorChar == '\\') return
+        val path = joinPath(dir.path, "sub", "chave")
+        fs.writeText(path, "legível por todos")
+        // Sobra de uma gravação interrompida, com permissões abertas.
+        fs.writeText("$path.tmp", "resto")
+        fs.writePrivate(path, byteArrayOf(1, 2, 3))
+        assertContentEquals(byteArrayOf(1, 2, 3), fs.readBytes(path))
+        assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(File(path).toPath())))
+        assertEquals(listOf("chave"), fs.list(joinPath(dir.path, "sub")))
     }
 }

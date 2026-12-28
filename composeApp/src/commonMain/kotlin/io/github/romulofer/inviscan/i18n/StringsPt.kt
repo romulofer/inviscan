@@ -155,6 +155,30 @@ object StringsPt : Strings {
         "Ex.: https://dns.exemplo.com/dns-query. Até a URL ser válida, vale a escolha anterior."
     override val dnsCustomUrlInvalid: String =
         "URL inválida: use um endereço https. A escolha anterior continua valendo."
+    override val sourceKeysSectionTitle: String =
+        "Chaves de API"
+    override val sourceKeysSectionHelper: String =
+        "Para fontes de dados externas. Nenhuma etapa usa estas chaves ainda. As salvas ficam cifradas neste dispositivo: isso evita exposição acidental, como em backups, mas não protege contra programas rodando com o seu usuário."
+    override val sourceKeysUnreadable: String =
+        "Não foi possível decifrar as chaves salvas. Digite-as de novo; salvar substitui o arquivo antigo."
+    override val sourceKeyMissing: String =
+        "Sem chave"
+    override val sourceKeySaved: String =
+        "Salva, cifrada"
+    override val sourceKeySession: String =
+        "Só nesta sessão"
+    override val sourceKeyInvalid: String =
+        "Chave inválida: use pelo menos 8 letras, números, pontos, hifens, sublinhados ou tis."
+    override val sourceKeySessionOnlyLabel: String =
+        "Não salvar: usar só nesta sessão"
+    override val sourceKeySaveAction: String =
+        "Guardar chave"
+    override val sourceKeyRemoveAction: String =
+        "Remover chave"
+    override fun sourceKeyInputLabel(source: String): String =
+        "Chave do $source"
+    override fun sourceKeyError(error: Any): String =
+        "Falha ao acessar as chaves: $error"
     override val saveAllButton: String =
         "Salvar tudo"
     override val languageLabel: String =
