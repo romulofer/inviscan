@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
@@ -116,5 +117,26 @@ class ScanHostsTest {
         assertFalse(hosts.getValue("x.other.com").inScope)
         assertTrue(hosts.getValue("x.other.com").probes.isEmpty())
         assertEquals(200, hosts.getValue("a.example.com").probes.single().statusCode)
+    }
+
+    @Test
+    fun primeiraVezVemDoScanMaisAntigoDoMesmoDominio() = runTest {
+        suspend fun earlier(id: String, domain: String, time: LocalDateTime, vararg hosts: String) {
+            HostStore(fs).save("/old/$id", hosts.map { HostRecord(it, firstSeen = time) })
+            history.append(ScanRecord(id, domain, time, outputDir = "/old/$id"))
+        }
+        val first = LocalDateTime(2025, 1, 1, 0, 0)
+        val second = LocalDateTime(2025, 6, 1, 0, 0)
+        earlier("1", "example.com", first, "a.example.com")
+        // O host ausente do scan mais recente ainda conta pelo mais antigo.
+        earlier("2", "example.com", second, "dev.example.com")
+        earlier("3", "other.com", first, "new.example.com")
+        history.append(ScanRecord("4", "example.com", first, outputDir = "/apagada"))
+
+        val hosts = hostsAfter(ScanPreset.Complete)
+        assertEquals(first, hosts.getValue("a.example.com").firstSeen)
+        assertEquals(second, hosts.getValue("dev.example.com").firstSeen)
+        assertEquals(at, hosts.getValue("new.example.com").firstSeen)
+        assertEquals(at, hosts.getValue("a.example.com").lastSeen)
     }
 }

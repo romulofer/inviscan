@@ -53,7 +53,7 @@ Exit criteria: all existing tests pass; a scan writes `hosts.json`; coverage of 
 2. **F8 export (M). Done.** `Exporter` with TXT, CSV, JSON, Markdown; export menu on the scan detail screen and on
    the results screen; golden-file tests. Scope import for HackerOne and Bugcrowd on top of `ScopeImport`, with a
    preview dialog in the profile editor.
-3. **F9 search and filter (L).** `HostFilter` (pure, tested on 100k generated hosts), filter chips and a search
+3. **F9 search and filter (L). Done.** `HostFilter` (pure, tested on 100k generated hosts), filter chips and a search
    field in scan detail, sort options, favorites and notes through the annotations store, a host detail sheet.
 4. **U6 audit (L).** `AuditRecorder` collecting versions, masked commands, profile snapshot, hashes, timings;
    `audit.json` with the hash chain; verification function and a "verify" action in scan detail; "repeat this

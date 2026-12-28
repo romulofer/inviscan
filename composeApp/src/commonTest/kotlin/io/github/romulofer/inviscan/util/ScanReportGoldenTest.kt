@@ -96,6 +96,13 @@ class ScanReportGoldenTest {
         check("vazio.md", ScanReport(ScanRecord("id", "example.com", start), emptyList()).export(ExportFormat.Markdown, StringsPt))
 
     @Test
+    fun exportacaoFiltradaDizQueEParcial() {
+        val partial = full.copy(hosts = full.hosts.take(1), totalHosts = 4)
+        assertTrue(StringsPt.reportFilteredNote(1, 4) in partial.export(ExportFormat.Markdown, StringsPt))
+        assertTrue("\"filtered_from\": 4" in partial.export(ExportFormat.Json, StringsPt))
+    }
+
+    @Test
     fun mascaraSegredosEmTodosOsFormatos() {
         val secret = "tok-123"
         val host = full.hosts[0].let { h ->

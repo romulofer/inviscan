@@ -7,6 +7,7 @@ import io.github.romulofer.inviscan.AppContainer
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsEn
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.HostAnnotation
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
@@ -130,22 +131,61 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         private set
     var selectedArtifacts by mutableStateOf<ScanArtifacts?>(null)
         private set
+    /** Favoritos e notas do domínio selecionado, indexados pelo host. */
+    var selectedAnnotations by mutableStateOf<Map<String, HostAnnotation>>(emptyMap())
+        private set
+    var annotationError by mutableStateOf<String?>(null)
+        private set
+    private var annotationsJob: Job? = null
 
     /** Seleciona [record] e carrega seus artefatos fora da thread principal. */
     fun selectRecord(record: ScanRecord) {
+        clearSelectedRecord()
         selectedRecord = record
-        selectedArtifacts = null
         scope.launch {
             val loaded = withContext(Dispatchers.IO) { loadScanArtifacts(container.fs, record) }
             if (selectedRecord?.id == record.id) selectedArtifacts = loaded
         }
+        annotationsJob = scope.launch {
+            container.annotations.revision.collect {
+                selectedAnnotations = withContext(Dispatchers.IO) {
+                    runCatching { container.annotations.forDomain(record.domain) }.getOrDefault(emptyMap())
+                }
+            }
+        }
     }
 
-    /** Exporta [record] e devolve a mensagem para o usuário, de sucesso ou de falha. */
-    suspend fun exportScan(record: ScanRecord, format: ExportFormat): String {
+    fun setFavorite(host: String, favorite: Boolean) = annotate { container.annotations.setFavorite(it, host, favorite) }
+
+    fun setNote(host: String, note: String) = annotate { container.annotations.setNote(it, host, note) }
+
+    /** Roda [change] no domínio selecionado. Continua mesmo que a tela feche logo depois. */
+    private fun annotate(change: suspend (domain: String) -> Unit) {
+        val domain = selectedRecord?.domain ?: return
+        val s = strings
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { change(domain) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                annotationError = s.annotationSaveError(e.message ?: e)
+            }
+        }
+    }
+
+    fun dismissAnnotationError() {
+        annotationError = null
+    }
+
+    /**
+     * Exporta [record], ou só os hosts de [only], e devolve a mensagem para o
+     * usuário, de sucesso ou de falha.
+     */
+    suspend fun exportScan(record: ScanRecord, format: ExportFormat, only: Set<String>? = null): String {
         val s = strings
         return try {
-            s.resultsExportedTo(withContext(Dispatchers.IO) { container.exporter.export(record, format, s) })
+            s.resultsExportedTo(withContext(Dispatchers.IO) { container.exporter.export(record, format, s, only) })
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -154,8 +194,11 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     }
 
     fun clearSelectedRecord() {
+        annotationsJob?.cancel()
         selectedRecord = null
         selectedArtifacts = null
+        selectedAnnotations = emptyMap()
+        annotationError = null
     }
 
     // Scan

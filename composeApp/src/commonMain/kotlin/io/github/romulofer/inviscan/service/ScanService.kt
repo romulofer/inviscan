@@ -99,7 +99,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(ScopeFilterStep, liveness, SaveResultsStep(env, fs, time), screenshots),
+                listOf(ScopeFilterStep, liveness, SaveResultsStep(env, fs, time, history), screenshots),
             time,
         )
     }

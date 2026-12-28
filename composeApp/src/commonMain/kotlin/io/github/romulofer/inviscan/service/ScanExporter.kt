@@ -27,9 +27,12 @@ class ScanExporter(
 ) {
     private val hosts = HostStore(fs)
 
-    /** Grava `<documentos>/inviscan/scan_results_<domínio>_<hora>` no [format] pedido e devolve o caminho. */
-    fun export(record: ScanRecord, format: ExportFormat, strings: Strings): String {
-        val text = load(record).redacted(secrets()).export(format, strings)
+    /**
+     * Grava `<documentos>/inviscan/scan_results_<domínio>_<hora>` no [format]
+     * pedido e devolve o caminho. [only] limita a exportação a esses hosts.
+     */
+    fun export(record: ScanRecord, format: ExportFormat, strings: Strings, only: Set<String>? = null): String {
+        val text = load(record, only).redacted(secrets()).export(format, strings)
         val dir = joinPath(env.documentsDir, "inviscan")
         fs.mkdirs(dir)
         val path = joinPath(dir, "scan_results_${safeFileName(record.domain)}_${time.now().folderStamp()}${format.suffix}")
@@ -37,19 +40,21 @@ class ScanExporter(
         return path
     }
 
-    private fun load(record: ScanRecord): ScanReport {
+    private fun load(record: ScanRecord, only: Set<String>?): ScanReport {
         val dir = record.outputDir.orEmpty()
         // Sem a pasta, a exportação sairia vazia como se o scan não tivesse achado nada.
         require(dir.isNotBlank() && fs.isDirectory(dir)) { "pasta do scan não encontrada: $dir" }
         val metaPath = joinPath(dir, "meta.json")
         val meta = if (fs.isFile(metaPath)) fs.readText(metaPath) else "{}"
+        val all = hosts.load(dir, record.startedAt).sortedBy { it.host }
         return ScanReport(
             record = record,
-            hosts = hosts.load(dir, record.startedAt).sortedBy { it.host },
+            hosts = if (only == null) all else all.filter { it.host in only },
             annotations = annotations.forDomain(record.domain),
             timings = parseStageTimings(meta),
             profile = parseAppliedProfile(meta),
             skippedStages = parseSkippedStages(meta),
+            totalHosts = all.size,
         )
     }
 }

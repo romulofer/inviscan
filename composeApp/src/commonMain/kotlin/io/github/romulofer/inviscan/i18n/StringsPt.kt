@@ -593,6 +593,76 @@ object StringsPt : Strings {
         "Tempo por etapa"
     override fun stageHostsAdded(count: Int): String =
         "Subdomínios novos: ${count}"
+    override val exportFilteredMenu: String =
+        "Exportar filtrados"
+    override fun reportFilteredNote(shown: Int, total: Int): String =
+        "Relatório filtrado: ${shown} de ${total} hosts do scan."
+    override val hostsSection: String =
+        "Hosts"
+    override fun hostsShown(shown: Int, total: Int): String =
+        "Hosts (${shown} de ${total})"
+    override val hostsNoMatch: String =
+        "Nenhum host atende aos filtros."
+    override val hostSearchLabel: String =
+        "Buscar por host ou título"
+    override val copyHosts: String =
+        "Copiar hosts"
+    override val copyUrls: String =
+        "Copiar URLs"
+    override fun hostsCopied(count: Int): String =
+        "Itens copiados: ${count}"
+    override val filterFavorites: String =
+        "Favoritos"
+    override val filterActive: String =
+        "Ativos"
+    override val filterScope: String =
+        "Escopo"
+    override val hostInScope: String =
+        "Dentro do escopo"
+    override val hostOutOfScope: String =
+        "Fora do escopo"
+    override val filterStatus: String =
+        "Status"
+    override val filterTags: String =
+        "Rótulos"
+    override val filterSources: String =
+        "Fontes"
+    override val filterTech: String =
+        "Tecnologias"
+    override val filterSeverity: String =
+        "Severidade"
+    override val filterClear: String =
+        "Limpar filtros"
+    override fun sortBy(order: String): String =
+        "Ordem: ${order}"
+    override val sortHost: String =
+        "host"
+    override val sortStatus: String =
+        "status"
+    override val sortFirstSeen: String =
+        "descobertos por último"
+    override val favoriteAdd: String =
+        "Marcar como favorito"
+    override val favoriteRemove: String =
+        "Remover dos favoritos"
+    override val hostNoteLabel: String =
+        "Nota"
+    override val hostNoteHelp: String =
+        "Vale para todos os scans deste domínio. Salva ao fechar."
+    override fun annotationSaveError(error: Any): String =
+        "Não foi possível salvar a marcação: ${error}"
+    override val hostTitleLabel: String =
+        "Título"
+    override val hostFinalUrlLabel: String =
+        "URL final"
+    override val hostFindingsLabel: String =
+        "Achados"
+    override val hostFirstSeenLabel: String =
+        "Visto pela primeira vez"
+    override val hostTlsInvalid: String =
+        "Certificado inválido"
+    override val hostRedirectBlocked: String =
+        "Redirecionamento para fora do escopo não foi seguido"
     override val copyList: String =
         "Copiar"
     override val toolStatusInstalled: String =

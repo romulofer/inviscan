@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.ui
 
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.util.HostFilter
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,16 +19,16 @@ class ScanDetailArtifactsTest {
     }
 
     @Test
-    fun parsesTextFilesDroppingBlanksAndSorting() {
+    fun scanAntigoSemTabelaDeHostsVemDosArquivosDeTexto() {
         val fs = FakeFileSystem()
         fs.mkdirs("/out")
         fs.writeText("/out/subdominios_unicos.txt", "b.example.com\n\n a.example.com \n")
-        fs.writeText("/out/subdominios_unicos_ativos.txt", "https://z.example.com\nhttps://y.example.com")
-        fs.writeText("/out/juicy_targets.txt", "\nadmin.example.com\n")
+        fs.writeText("/out/subdominios_unicos_ativos.txt", "https://a.example.com\nhttp://a.example.com")
+        fs.writeText("/out/juicy_targets.txt", "\nhttps://a.example.com\n")
         val a = loadScanArtifacts(fs, record("/out"))
-        assertEquals(listOf("a.example.com", "b.example.com"), a.subdomains)
-        assertEquals(listOf("https://y.example.com", "https://z.example.com"), a.active)
-        assertEquals(listOf("admin.example.com"), a.juicy)
+        assertEquals(listOf("a.example.com", "b.example.com"), a.hosts.query(HostFilter()).map { it.host })
+        assertEquals(listOf("https://a.example.com", "http://a.example.com"), a.hosts["a.example.com"]?.activeUrls)
+        assertEquals(mapOf("juicy" to 1), a.hosts.facets.tags)
         assertTrue(a.screenshots.isEmpty())
     }
 

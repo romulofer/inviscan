@@ -25,20 +25,25 @@ private fun formatLabel(s: Strings, format: ExportFormat) = when (format) {
     ExportFormat.Markdown -> "Markdown"
 }
 
-/** Botão que exporta [record] no formato escolhido e avisa o resultado em [snackbar]. */
+/**
+ * Botão que exporta [record] no formato escolhido e avisa o resultado em
+ * [snackbar]. Com [only], exporta apenas esses hosts, e o botão diz isso.
+ */
 @Composable
-fun ExportMenu(state: AppState, record: ScanRecord, snackbar: SnackbarHostState) {
+fun ExportMenu(state: AppState, record: ScanRecord, snackbar: SnackbarHostState, only: Set<String>? = null) {
     val scope = rememberCoroutineScope()
     var open by remember { mutableStateOf(false) }
     Box {
-        TextButton(onClick = { open = true }) { Text(state.strings.exportMenu) }
+        TextButton(onClick = { open = true }, enabled = only == null || only.isNotEmpty()) {
+            Text(if (only == null) state.strings.exportMenu else state.strings.exportFilteredMenu)
+        }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             ExportFormat.entries.forEach { format ->
                 DropdownMenuItem(
                     text = { Text(formatLabel(state.strings, format)) },
                     onClick = {
                         open = false
-                        scope.launch { snackbar.showSnackbar(state.exportScan(record, format)) }
+                        scope.launch { snackbar.showSnackbar(state.exportScan(record, format, only)) }
                     },
                 )
             }

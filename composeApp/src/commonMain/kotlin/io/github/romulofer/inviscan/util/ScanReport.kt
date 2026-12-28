@@ -6,7 +6,6 @@ import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.i18n.presetName
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
-import io.github.romulofer.inviscan.service.probe.ProbeResult
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -35,7 +34,11 @@ data class ScanReport(
     val timings: List<StageTiming> = emptyList(),
     val profile: AppliedProfile? = null,
     val skippedStages: List<String> = emptyList(),
+    /** Quantos hosts o scan tem. Maior que [hosts] quando a exportação é filtrada. */
+    val totalHosts: Int = hosts.size,
 ) {
+    private val isFiltered get() = totalHosts > hosts.size
+
     /** Mascara [secrets] nos textos que vieram do alvo ou foram digitados pelo usuário. */
     fun redacted(secrets: List<String>): ScanReport {
         if (secrets.isEmpty()) return this
@@ -94,6 +97,7 @@ data class ScanReport(
             put("started_at", record.startedAt.toString())
             put("finished_at", record.finishedAt?.toString())
             put("total_subdomains", hosts.size)
+            if (isFiltered) put("filtered_from", totalHosts)
             putJsonArray("active_subdomains") { activeUrls.forEach { add(JsonPrimitive(it)) } }
             putJsonArray("juicy_targets") { identifyJuicyTargets(activeUrls).forEach { add(JsonPrimitive(it)) } }
             put("profile", profile?.let {
@@ -129,6 +133,10 @@ data class ScanReport(
         }
 
         section(s.reportSummarySection)
+        if (isFiltered) {
+            appendLine(md(s.reportFilteredNote(hosts.size, totalHosts)))
+            appendLine()
+        }
         fact(s.reportStarted, record.startedAt.display())
         fact(s.reportFinished, record.finishedAt?.display())
         fact(s.reportPreset, record.preset?.let { presetName(s, it) })
@@ -176,11 +184,6 @@ data class ScanReport(
 }
 
 private fun List<String>.joined() = joinToString("; ")
-
-private val HostRecord.statuses get() = probes.map { "${it.statusCode}" }.distinct()
-private val HostRecord.titles get() = probes.mapNotNull(ProbeResult::title).distinct()
-private val HostRecord.tech get() = probes.flatMap { listOfNotNull(it.server, it.poweredBy) }.distinct()
-private val HostRecord.ips get() = dns?.let { it.a + it.aaaa }.orEmpty()
 
 private val markdownSpecial = Regex("""[\\`*_{}\[\]<>#|!~&]""")
 private val whitespace = Regex("""\s+""")

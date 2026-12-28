@@ -66,3 +66,14 @@ fun buildHostRecords(
         )
     }
 }
+
+internal val HostRecord.statuses get() = probes.map { "${it.statusCode}" }.distinct()
+internal val HostRecord.titles get() = probes.mapNotNull(ProbeResult::title).distinct()
+internal val HostRecord.tech get() = probes.flatMap { listOfNotNull(it.server, it.poweredBy) }.distinct()
+internal val HostRecord.ips get() = dns?.let { it.a + it.aaaa }.orEmpty()
+
+/** Nomes de [tech] sem versão nem comentário: `Apache/2.4 (Ubuntu)` vira `apache`. */
+internal val HostRecord.techNames: Set<String>
+    get() = tech.mapNotNullTo(linkedSetOf()) { value ->
+        value.substringBefore('/').substringBefore('(').trim().lowercase().ifEmpty { null }
+    }

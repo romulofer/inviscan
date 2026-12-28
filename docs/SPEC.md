@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) the scan runner of 2.6, per-stage timing (F7) and the export and import formats (F8) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8) and search, favorites and notes (F9) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -43,7 +43,7 @@ compatibility):
 | `probe` | Existing `ProbeResult` fields, plus `tech` and `tls` details (see F4). |
 | `findings` | List of `Finding` (takeover, nuclei, exposure), each with severity, evidence and source. |
 | `tags` | Free labels (`juicy`, `ghost`, `wildcard`, `new`). |
-| `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. |
+| `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. `firstSeen` is the earliest one among the scans of the same domain still in the history. |
 
 `ScanRecord` gains optional `hostCount`, `activeCount`, `findingCount`, `schemaVersion`. All new fields are
 nullable or defaulted so old history files still load (`ignoreUnknownKeys` is already on).
@@ -231,8 +231,12 @@ come in Phase 5.
 
 - **Filter:** by status code class, tech, tag, source, finding severity, in-scope, favorite, and free text
   (host, title). Combinable, with the filter shown as chips. Sort by host, status, first seen.
+  - Values of one criterion are alternatives; different criteria must all match. Every word of the text must appear.
+    `tech` ignores versions: `nginx/1.18` counts as `nginx`.
+  - Sorting by status uses the lowest code of the host. Sorting by first seen puts the newest hosts first.
+  - Copy and export act on the filtered list. A filtered JSON or Markdown export states the size of the full scan.
 - **Favorites and notes:** star a host, add a text note; both persist via 2.4 and show in later scans of the
-  same domain.
+  same domain. The note is edited in the host detail sheet and saved when the sheet closes.
 - **Scale:** in-memory filtering over `hosts.json`; must stay responsive at 100,000 hosts (lazy list, indexed
   lowercase text). Q5 covers when to move to SQLite.
 - **Acceptance:** filter logic tested on a generated 100k-host list within a time budget.

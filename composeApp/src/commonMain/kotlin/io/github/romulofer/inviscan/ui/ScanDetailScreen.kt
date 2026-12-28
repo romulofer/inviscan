@@ -1,14 +1,18 @@
 package io.github.romulofer.inviscan.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,11 +20,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -28,23 +38,29 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.joinPath
+import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
+import io.github.romulofer.inviscan.util.HostFilter
+import io.github.romulofer.inviscan.util.HostIndex
+import io.github.romulofer.inviscan.util.HostSort
 import io.github.romulofer.inviscan.util.display
 import io.github.romulofer.inviscan.util.parseStageTimings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Artefatos lidos do diretório de saída de um scan passado. */
 class ScanArtifacts(
-    val subdomains: List<String>,
-    val active: List<String>,
-    val juicy: List<String>,
-    val screenshots: List<String>,
+    val hosts: HostIndex = HostIndex(emptyList()),
+    val screenshots: List<String> = emptyList(),
     /** Vazio em scans antigos, que não registravam os tempos. */
     val timings: List<StageTiming> = emptyList(),
 ) {
-    val isEmpty: Boolean get() = subdomains.isEmpty() && active.isEmpty() && juicy.isEmpty() && screenshots.isEmpty()
+    val isEmpty: Boolean get() = hosts.size == 0 && screenshots.isEmpty()
 }
 
 private val ImageExtensions = setOf("png", "jpg", "jpeg", "webp")
@@ -52,13 +68,7 @@ private val ImageExtensions = setOf("png", "jpg", "jpeg", "webp")
 /** Lê os artefatos de [record]; diretório ausente/ilegível resulta em artefatos vazios. Bloqueante. */
 fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
     val dir = record.outputDir?.takeIf { it.isNotBlank() }
-    val none = ScanArtifacts(emptyList(), emptyList(), emptyList(), emptyList())
-    if (dir == null || runCatching { !fs.isDirectory(dir) }.getOrDefault(true)) return none
-
-    fun lines(name: String): List<String> = runCatching {
-        val p = joinPath(dir, name)
-        if (fs.isFile(p)) fs.readText(p).lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList() else emptyList()
-    }.getOrDefault(emptyList())
+    if (dir == null || runCatching { !fs.isDirectory(dir) }.getOrDefault(true)) return ScanArtifacts()
 
     val shots = runCatching {
         val shotDir = joinPath(dir, "gowitness")
@@ -70,9 +80,7 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
     }.getOrDefault(emptyList())
 
     return ScanArtifacts(
-        subdomains = lines("subdominios_unicos.txt").sorted(),
-        active = lines("subdominios_unicos_ativos.txt").sorted(),
-        juicy = lines("juicy_targets.txt").sorted(),
+        hosts = HostIndex(runCatching { HostStore(fs).load(dir, record.startedAt) }.getOrDefault(emptyList())),
         screenshots = shots,
         timings = runCatching { parseStageTimings(fs.readText(joinPath(dir, "meta.json"))) }.getOrDefault(emptyList()),
     )
@@ -84,7 +92,34 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
     val s = state.strings
     val record = state.selectedRecord
     val artifacts = state.selectedArtifacts
+    val annotations = state.selectedAnnotations
+    val index = artifacts?.hosts
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+
+    var filter by remember { mutableStateOf(HostFilter()) }
+    var sort by remember { mutableStateOf(HostSort.Host) }
+    var openHost by remember { mutableStateOf<String?>(null) }
+    var shown by remember { mutableStateOf<List<HostRecord>?>(null) }
+
+    // Marcar um favorito só refaz a busca quando o filtro depende disso.
+    val favorites = remember(annotations, filter.favoritesOnly) {
+        if (filter.favoritesOnly) annotations.values.filter { it.favorite }.mapTo(hashSetOf()) { it.host } else emptySet()
+    }
+    LaunchedEffect(index, filter, sort, favorites) {
+        shown = index?.let { withContext(Dispatchers.Default) { it.query(filter, sort, favorites) } }
+    }
+    LaunchedEffect(state.annotationError) {
+        state.annotationError?.let {
+            snackbar.showSnackbar(it)
+            state.dismissAnnotationError()
+        }
+    }
+    fun copy(items: List<String>) {
+        clipboard.setText(AnnotatedString(items.joinToString("\n")))
+        scope.launch { snackbar.showSnackbar(s.hostsCopied(items.size)) }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -95,64 +130,101 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null) }
                 },
                 actions = {
-                    if (record != null && artifacts?.isEmpty == false) ExportMenu(state, record, snackbar)
+                    if (record != null && artifacts?.isEmpty == false) {
+                        val only = if (filter.isEmpty) null else shown.orEmpty().mapTo(hashSetOf()) { it.host }
+                        ExportMenu(state, record, snackbar, only)
+                    }
                 },
             )
         },
     ) { padding ->
-        Column(
-            Modifier.padding(padding).padding(16.dp).fillMaxSize().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (record != null) {
-                Text(s.domainLabel(record.domain), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    s.scanListSubtitle(record.startedAt.display(), record.finishedAt?.display() ?: "-", record.subdomainsFound),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        LazyColumn(Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize()) {
+            if (record != null) item {
+                Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(s.domainLabel(record.domain), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        s.scanListSubtitle(record.startedAt.display(), record.finishedAt?.display() ?: "-", record.subdomainsFound),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (artifacts != null) ScanExtras(s, artifacts) { copy(it) }
+                }
             }
-            if (artifacts != null) {
-                if (artifacts.timings.isNotEmpty()) StageTimingsSection(s, artifacts.timings)
-                if (artifacts.isEmpty) {
-                    Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium)
-                } else {
-                    DetailSection(s.sectionWithCount(s.subdomainsFoundSection, artifacts.subdomains.size), artifacts.subdomains, s.copyList)
-                    DetailSection(s.sectionWithCount(s.activeSubdomainsSection, artifacts.active.size), artifacts.active, s.copyList)
-                    DetailSection(s.sectionWithCount(s.juicyTargetsSection, artifacts.juicy.size), artifacts.juicy, s.copyList)
-                    if (artifacts.screenshots.isNotEmpty()) {
-                        DetailSection(s.sectionWithCount(s.screenshotsSection, artifacts.screenshots.size), artifacts.screenshots, s.copyList)
+            if (artifacts?.isEmpty == true) item { Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium) }
+            if (index != null && index.size > 0) {
+                stickyHeader {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        HostSearchField(s, filter.text, { filter = filter.copy(text = it) }, Modifier.padding(bottom = 8.dp))
+                    }
+                }
+                item { HostFilterChips(s, index.facets, filter, sort, onFilter = { filter = it }, onSort = { sort = it }) }
+                shown?.let { hosts ->
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                if (hosts.size == index.size) s.sectionWithCount(s.hostsSection, index.size) else s.hostsShown(hosts.size, index.size),
+                                style = MaterialTheme.typography.titleSmall,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(onClick = { copy(hosts.map { it.host }) }, enabled = hosts.isNotEmpty()) { Text(s.copyHosts) }
+                            TextButton(onClick = { copy(hosts.flatMap { it.activeUrls }) }, enabled = hosts.any { it.isActive }) { Text(s.copyUrls) }
+                        }
+                    }
+                    if (hosts.isEmpty()) item { Text(s.hostsNoMatch, style = MaterialTheme.typography.bodyMedium) }
+                    items(hosts, key = { it.host }) { host ->
+                        HostRow(
+                            s, host, annotations[host.host],
+                            onFavorite = { state.setFavorite(host.host, it) },
+                            onOpen = { openHost = host.host },
+                        )
                     }
                 }
             }
         }
     }
+
+    openHost?.let { index?.get(it) }?.let { host ->
+        HostSheet(
+            s, host, annotations[host.host],
+            onFavorite = { state.setFavorite(host.host, it) },
+            onNote = { state.setNote(host.host, it) },
+            onClose = { openHost = null },
+        )
+    }
 }
 
+/** Tempos e capturas de tela, recolhidos para a lista de hosts começar logo no topo. */
 @Composable
-private fun StageTimingsSection(s: Strings, timings: List<StageTiming>) {
-    Text(s.stageTimingsSection, style = MaterialTheme.typography.titleSmall)
-    for (timing in timings) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(stageLabel(s, timing.id), style = MaterialTheme.typography.bodyMedium)
-                if (timing.id.findsHosts) Text(s.stageHostsAdded(timing.hostsAdded), style = MaterialTheme.typography.bodySmall)
-            }
-            Text(timing.duration.display(), style = MaterialTheme.typography.bodyMedium)
+private fun ScanExtras(s: Strings, artifacts: ScanArtifacts, onCopy: (List<String>) -> Unit) {
+    if (artifacts.timings.isNotEmpty()) {
+        Collapsible(s.stageTimingsSection) { artifacts.timings.forEach { TimingRow(s, it) } }
+    }
+    val shots = artifacts.screenshots
+    if (shots.isNotEmpty()) {
+        Collapsible(s.sectionWithCount(s.screenshotsSection, shots.size)) {
+            TextButton(onClick = { onCopy(shots) }) { Text(s.copyList) }
+            shots.take(200).forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
+            if (shots.size > 200) Text("… +${shots.size - 200}", style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
 @Composable
-private fun DetailSection(title: String, items: List<String>, copyLabel: String) {
-    val clipboard = LocalClipboardManager.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Collapsible(title: String, content: @Composable () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-        TextButton(onClick = { clipboard.setText(AnnotatedString(items.joinToString("\n"))) }, enabled = items.isNotEmpty()) {
-            Text(copyLabel)
-        }
+        Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null)
     }
-    Column {
-        items.take(200).forEach { Text(it, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall) }
-        if (items.size > 200) Text("… +${items.size - 200}", style = MaterialTheme.typography.bodySmall)
+    if (open) content()
+}
+
+@Composable
+private fun TimingRow(s: Strings, timing: StageTiming) {
+    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(stageLabel(s, timing.id), style = MaterialTheme.typography.bodyMedium)
+            if (timing.id.findsHosts) Text(s.stageHostsAdded(timing.hostsAdded), style = MaterialTheme.typography.bodySmall)
+        }
+        Text(timing.duration.display(), style = MaterialTheme.typography.bodyMedium)
     }
 }

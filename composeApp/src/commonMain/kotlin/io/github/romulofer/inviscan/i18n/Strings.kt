@@ -301,6 +301,41 @@ interface Strings {
     val scanArtifactsMissing: String
     val stageTimingsSection: String
     fun stageHostsAdded(count: Int): String
+    val exportFilteredMenu: String
+    fun reportFilteredNote(shown: Int, total: Int): String
+    val hostsSection: String
+    fun hostsShown(shown: Int, total: Int): String
+    val hostsNoMatch: String
+    val hostSearchLabel: String
+    val copyHosts: String
+    val copyUrls: String
+    fun hostsCopied(count: Int): String
+    val filterFavorites: String
+    val filterActive: String
+    val filterScope: String
+    val hostInScope: String
+    val hostOutOfScope: String
+    val filterStatus: String
+    val filterTags: String
+    val filterSources: String
+    val filterTech: String
+    val filterSeverity: String
+    val filterClear: String
+    fun sortBy(order: String): String
+    val sortHost: String
+    val sortStatus: String
+    val sortFirstSeen: String
+    val favoriteAdd: String
+    val favoriteRemove: String
+    val hostNoteLabel: String
+    val hostNoteHelp: String
+    fun annotationSaveError(error: Any): String
+    val hostTitleLabel: String
+    val hostFinalUrlLabel: String
+    val hostFindingsLabel: String
+    val hostFirstSeenLabel: String
+    val hostTlsInvalid: String
+    val hostRedirectBlocked: String
     val copyList: String
     val toolStatusInstalled: String
     val toolStatusMissing: String

@@ -593,6 +593,76 @@ object StringsEn : Strings {
         "Time per stage"
     override fun stageHostsAdded(count: Int): String =
         "New subdomains: ${count}"
+    override val exportFilteredMenu: String =
+        "Export filtered"
+    override fun reportFilteredNote(shown: Int, total: Int): String =
+        "Filtered report: ${shown} of the ${total} hosts in the scan."
+    override val hostsSection: String =
+        "Hosts"
+    override fun hostsShown(shown: Int, total: Int): String =
+        "Hosts (${shown} of ${total})"
+    override val hostsNoMatch: String =
+        "No host matches the filters."
+    override val hostSearchLabel: String =
+        "Search by host or title"
+    override val copyHosts: String =
+        "Copy hosts"
+    override val copyUrls: String =
+        "Copy URLs"
+    override fun hostsCopied(count: Int): String =
+        "Items copied: ${count}"
+    override val filterFavorites: String =
+        "Favorites"
+    override val filterActive: String =
+        "Active"
+    override val filterScope: String =
+        "Scope"
+    override val hostInScope: String =
+        "In scope"
+    override val hostOutOfScope: String =
+        "Out of scope"
+    override val filterStatus: String =
+        "Status"
+    override val filterTags: String =
+        "Tags"
+    override val filterSources: String =
+        "Sources"
+    override val filterTech: String =
+        "Tech"
+    override val filterSeverity: String =
+        "Severity"
+    override val filterClear: String =
+        "Clear filters"
+    override fun sortBy(order: String): String =
+        "Sort: ${order}"
+    override val sortHost: String =
+        "host"
+    override val sortStatus: String =
+        "status"
+    override val sortFirstSeen: String =
+        "newest first"
+    override val favoriteAdd: String =
+        "Add to favorites"
+    override val favoriteRemove: String =
+        "Remove from favorites"
+    override val hostNoteLabel: String =
+        "Note"
+    override val hostNoteHelp: String =
+        "Applies to every scan of this domain. Saved on close."
+    override fun annotationSaveError(error: Any): String =
+        "Could not save the annotation: ${error}"
+    override val hostTitleLabel: String =
+        "Title"
+    override val hostFinalUrlLabel: String =
+        "Final URL"
+    override val hostFindingsLabel: String =
+        "Findings"
+    override val hostFirstSeenLabel: String =
+        "First seen"
+    override val hostTlsInvalid: String =
+        "Invalid certificate"
+    override val hostRedirectBlocked: String =
+        "Redirect to an out-of-scope host was not followed"
     override val copyList: String =
         "Copy"
     override val toolStatusInstalled: String =

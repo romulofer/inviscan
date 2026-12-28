@@ -26,9 +26,13 @@ import io.github.romulofer.inviscan.util.ExportFormat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.datetime.LocalDateTime
 import java.io.IOException
 import kotlin.test.Test
@@ -153,6 +157,34 @@ class ScanRunnerTest {
         assertFalse("token-secreto" in csv)
         val report = fs.readText(container.exporter.export(record, ExportFormat.Markdown, StringsPt))
         assertTrue("Programa" in report && "crtsh" in report, report)
+    }
+
+    @Test
+    fun exportaSoOsHostsFiltrados() = runTest {
+        val record = assertNotNull(assertIs<ScanRunOutcome.Completed>(run(ScanRequest("example.com", passive))).result.record)
+        val path = container.exporter.export(record, ExportFormat.TxtHosts, StringsPt, only = setOf("www.example.com"))
+        assertEquals("www.example.com\n", fs.readText(path))
+    }
+
+    @Test
+    fun favoritosENotasValemParaOutroScanDoMesmoDominio() = runTest {
+        val scope = CoroutineScope(Dispatchers.Default)
+        val state = AppState(container, scope)
+        fun record(id: String, domain: String = "example.com") = ScanRecord(id, domain, LocalDateTime(2026, 1, 2, 3, 4), outputDir = "/x")
+        suspend fun waitFor(condition: () -> Boolean) = withContext(Dispatchers.Default) {
+            withTimeout(5_000) { while (!condition()) delay(5) }
+        }
+        state.selectRecord(record("1"))
+        state.setFavorite("www.example.com", true)
+        state.setNote("www.example.com", "testar IDOR")
+        waitFor { state.selectedAnnotations["www.example.com"]?.let { it.favorite && it.note == "testar IDOR" } == true }
+
+        state.selectRecord(record("2"))
+        waitFor { state.selectedAnnotations["www.example.com"]?.note == "testar IDOR" }
+        state.selectRecord(record("3", "other.com"))
+        waitFor { state.selectedArtifacts != null }
+        assertEquals(emptyMap(), state.selectedAnnotations)
+        scope.cancel()
     }
 
     @Test
