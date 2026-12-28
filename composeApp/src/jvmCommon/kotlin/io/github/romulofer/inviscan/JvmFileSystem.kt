@@ -1,6 +1,9 @@
 package io.github.romulofer.inviscan.platform
 
 import java.io.File
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 class JvmFileSystem : FileSystem {
     override fun exists(path: String) = File(path).exists()
@@ -9,6 +12,32 @@ class JvmFileSystem : FileSystem {
     override fun readText(path: String) = File(path).readText()
     override fun writeText(path: String, text: String) {
         File(path).apply { parentFile?.mkdirs() }.writeText(text)
+    }
+
+    override fun writeTextAtomic(path: String, text: String) {
+        // Caminho real: trocar um link simbólico o substituiria por um arquivo comum.
+        val target = File(path).canonicalFile
+        target.parentFile?.mkdirs()
+        val tmp = File(target.path + ".tmp")
+        try {
+            tmp.outputStream().use {
+                it.write(text.encodeToByteArray())
+                it.fd.sync()
+            }
+            replace(tmp, target)
+        } catch (e: IOException) {
+            tmp.delete()
+            throw e
+        }
+    }
+
+    /** `java.nio.file` só existe no Android 8+; `renameTo` só substitui o destino fora do Windows. */
+    private fun replace(from: File, to: File) {
+        if (File.separatorChar == '\\') {
+            Files.move(from.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        } else if (!from.renameTo(to)) {
+            throw IOException("não foi possível substituir ${to.path}")
+        }
     }
 
     override fun readBytes(path: String) = File(path).readBytes()

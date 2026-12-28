@@ -39,6 +39,7 @@ class FakeFileSystem : FileSystem {
 
     override fun readText(path: String) = (files[norm(path)] ?: error("não existe: $path")).decodeToString()
     override fun writeText(path: String, text: String) = writeBytes(path, text.encodeToByteArray())
+    override fun writeTextAtomic(path: String, text: String) = writeText(path, text)
     override fun readBytes(path: String) = files[norm(path)] ?: error("não existe: $path")
     override fun writeBytes(path: String, bytes: ByteArray) { files[norm(path)] = bytes }
     override fun mkdirs(path: String) { dirs += norm(path) }

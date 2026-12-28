@@ -1,0 +1,49 @@
+package io.github.romulofer.inviscan.platform
+
+import java.io.File
+import java.nio.file.Files
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+
+class JvmFileSystemTest {
+    private val fs = JvmFileSystem()
+    private val dir: File = Files.createTempDirectory("inviscan-fs").toFile()
+
+    @AfterTest
+    fun limpa() {
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun escritaAtomicaCriaPastaESubstituiSemDeixarSobras() {
+        val path = joinPath(dir.path, "sub", "a.json")
+        fs.writeTextAtomic(path, "conteúdo antigo e mais longo")
+        fs.writeTextAtomic(path, "ação")
+        assertEquals("ação", fs.readText(path))
+        assertEquals(listOf("a.json"), fs.list(joinPath(dir.path, "sub")))
+    }
+
+    @Test
+    fun falhaAoSubstituirMantemODestinoELimpaOTemporario() {
+        // Uma pasta não vazia no destino impede a troca.
+        val target = joinPath(dir.path, "a.json")
+        fs.writeText(joinPath(target, "dentro.txt"), "intacto")
+        assertFails { fs.writeTextAtomic(target, "novo") }
+        assertEquals("intacto", fs.readText(joinPath(target, "dentro.txt")))
+        assertEquals(listOf("a.json"), fs.list(dir.path))
+    }
+
+    @Test
+    fun escritaAtomicaSegueLinkSimbolico() {
+        if (File.separatorChar == '\\') return
+        val real = joinPath(dir.path, "real", "a.json")
+        fs.writeText(real, "antigo")
+        val link = File(dir, "a.json")
+        Files.createSymbolicLink(link.toPath(), File(real).toPath())
+        fs.writeTextAtomic(link.path, "novo")
+        assertEquals("novo", fs.readText(real))
+        assertEquals(true, Files.isSymbolicLink(link.toPath()))
+    }
+}

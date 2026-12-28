@@ -7,6 +7,7 @@ import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
 import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.AnnotationsRepository
 import io.github.romulofer.inviscan.repository.DnsSettings
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
@@ -33,6 +34,7 @@ class AppContainer(
     val binaries = Binaries(env, fs)
     val installer = ToolInstaller(env, fs, toolPlatform, binaries)
     val history = ScanHistoryRepository(env, fs)
+    val annotations = AnnotationsRepository(env, fs)
     val profiles = ProfileRepository(prefs)
     val presets = ScanPresetRepository(prefs)
     val dnsSettings = DnsSettings(prefs)

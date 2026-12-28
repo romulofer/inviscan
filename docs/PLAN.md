@@ -39,7 +39,7 @@ Goal: change the shape of the code, not behavior. The existing 20+ test files mu
    Risk: `ScanService` is 323 lines of interleaved concerns; do it as small extractions, tests green at each step.
 3. **DnsResolver (M). Done.** Interface, DoH (RFC 8484) implementation over `HttpTransport`, system-resolver fallback,
    fake for tests, concurrency and rate limiting. Setting for the resolver endpoint.
-4. **Annotations store (S).** `AnnotationsRepository` with atomic writes, like `ScanHistoryRepository`.
+4. **Annotations store (S). Done.** `AnnotationsRepository` with atomic writes, like `ScanHistoryRepository`.
 5. **Source credentials (M).** `SourceKeys` repository on top of `KeyValueStore` with the policy chosen in Q1,
    masked in logs, a Settings section skeleton. Tests assert keys never appear in any exported or logged text.
 6. **Headless runner (M).** Extract the scan start logic from `AppState.startScan` into `ScanRunner` used by

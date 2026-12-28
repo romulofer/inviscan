@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2) and the DNS resolver (2.3) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3) and the annotations store (2.4) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -69,7 +69,8 @@ fallback gives A/AAAA only.
 ### 2.4 Annotations store
 
 Favorites and notes belong to a host across scans, so they live in `annotations.json` keyed by
-`domain` + `host`, not in a scan folder. Same atomic-write approach as `ScanHistoryRepository`.
+`domain` + `host`, not in a scan folder. Same atomic-write approach as `ScanHistoryRepository`: write to a temporary file, then
+replace. An unreadable file is copied to `annotations.corrupt-N.json` before the first new write.
 
 ### 2.5 Credentials for data sources (decision Q1)
 

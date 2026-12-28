@@ -33,7 +33,7 @@ class ScanHistoryRepository(private val env: PlatformEnv, private val fs: FileSy
     fun getAll(): List<ScanRecord> = ScanRecord.listFromJson(fs.readText(historyFile()))
 
     private fun saveAll(items: List<ScanRecord>) {
-        fs.writeText(historyFile(), ScanRecord.listToJson(items))
+        fs.writeTextAtomic(historyFile(), ScanRecord.listToJson(items))
         _revision.value++
     }
 

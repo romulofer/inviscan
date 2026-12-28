@@ -7,6 +7,9 @@ interface FileSystem {
     fun isDirectory(path: String): Boolean
     fun readText(path: String): String
     fun writeText(path: String, text: String)
+
+    /** Troca o conteúdo de [path] de uma vez: uma queda no meio deixa o arquivo antigo inteiro. */
+    fun writeTextAtomic(path: String, text: String)
     fun readBytes(path: String): ByteArray
     fun writeBytes(path: String, bytes: ByteArray)
     fun mkdirs(path: String)
