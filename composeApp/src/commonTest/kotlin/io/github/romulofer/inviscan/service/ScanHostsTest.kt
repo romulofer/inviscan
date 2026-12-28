@@ -6,6 +6,7 @@ import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.ToolPlatform
@@ -44,6 +45,8 @@ private class OverlappingRunners : StageRunners {
 
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink) =
         accumulator.addCounting("dev.example.com")
+
+    override suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink) = 0
 
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         setOf("dev.example.com", "new.example.com")

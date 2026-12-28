@@ -1154,6 +1154,302 @@ https://admin.example.com
 ==== /docs/scan_history.json
 [{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":6,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":5,"activeCount":3,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
+######## passivo com fontes extras
+LOG [*] Baixando ferramentas: subfinder, assetfinder
+LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+RUN subfinder example.com ToolExtras(args=[], secrets=[])
+LOG [+] subfinder encontrou 3 subdomínios.
+RUN assetfinder example.com
+LOG [+] assetfinder encontrou 1 subdomínios.
+RUN crtsh example.com
+LOG crtsh interno
+RUN source certspotter example.com
+RUN source wayback example.com
+LOG [*] Resolvendo 6 nomes por DNS…
+RUN dns
+LOG [!] Curinga em *.example.com: qualquer nome responde 192.0.2.99.
+LOG [+] DNS: 5 resolvem, 1 não resolvem, 0 sem resposta confiável.
+LOG [!] 3 host(s) respondem como o curinga e receberam o rótulo wildcard.
+LOG [+] Rede (ASN) identificada para 2 de 3 IPs, em 1 rede(s).
+LOG [+] Total de subdomínios únicos encontrados: 7
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG [+] Juicy targets salvos em: /docs/inviscan/02012026_030405/juicy_targets.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 7
+LOG → Subdomínios ativos identificados: 0
+LOG → Juicy Targets encontrados: 2
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.example.com, dev.example.com, certspotter.example.com, wayback.example.com], active=[])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "passive",
+        "stages": [
+            "subfinder",
+            "assetfinder",
+            "crtsh",
+            "certspotter",
+            "wayback",
+            "dns"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "subfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 3
+        },
+        {
+            "id": "assetfinder",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "crtsh",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "certspotter",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "wayback",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 1
+        },
+        {
+            "id": "dns",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "d33a7db87a69a5904b7091036799c074f36e8c97542c40a3f303401039e65490"
+        },
+        {
+            "path": "juicy_targets.txt",
+            "sha256": "b75d188c4aea477938059d4b4d74219b8d426f15e42f3159ea4010eb845fca7d"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "323b8f91756bda355e528acd1a940c15adf313b888cc88562a972dbe3e76d536"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "2924c5b8d05cd2340205e109269e59cdb49d0d304251258e7ca383be77783c4a"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "previous": null
+}
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","certspotter","wayback"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"certspotter.example.com","sources":["certspotter"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"wayback.example.com","sources":["wayback"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"tags":["wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/juicy_targets.txt
+Dev.example.com
+dev.example.com
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "passive",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    {
+      "id": "subfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 3
+    },
+    {
+      "id": "assetfinder",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "crtsh",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "certspotter",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "wayback",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 1
+    },
+    {
+      "id": "dns",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    }
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+a.example.com
+Dev.example.com
+x.other.com
+b.example.com
+dev.example.com
+certspotter.example.com
+wayback.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":7,"outputDir":"/docs/inviscan/02012026_030405","preset":"passive","hostCount":6,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
+
+######## personalizado com fonte desligada
+LOG [*] Fontes desligadas nas Configurações, ignoradas: Shodan.
+RUN source wayback example.com
+LOG [+] Total de subdomínios únicos encontrados: 2
+LOG [+] Criado diretório base: /docs/inviscan
+LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
+LOG [+] Subdomínios únicos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos.txt
+LOG [+] Subdomínios ativos salvos em: /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+LOG -----------------------------------------------------------
+LOG [Resumo das descobertas]
+LOG -----------------------------------------------------------
+LOG → Subdomínios únicos encontrados: 2
+LOG → Subdomínios ativos identificados: 0
+LOG → Juicy Targets encontrados: 0
+LOG → Screenshots salvos: Não
+LOG → Diretório do scan: /docs/inviscan/02012026_030405
+LOG -----------------------------------------------------------
+LOG [✓] Histórico atualizado.
+OUTCOME ScanOutcome(subdomains=[b.example.com, wayback.example.com], active=[])
+==== /docs/inviscan/02012026_030405/audit.json
+{
+    "formatVersion": 1,
+    "scanId": "ID",
+    "domain": "example.com",
+    "startedAt": "2026-01-02T03:04:05",
+    "finishedAt": "2026-01-02T03:04:05",
+    "appVersion": "VERSION",
+    "platform": "LinuxX64",
+    "preset": {
+        "id": "custom",
+        "stages": [
+            "wayback"
+        ],
+        "httprobeConcurrency": null
+    },
+    "skippedStages": [],
+    "usedNativeProber": false,
+    "stages": [
+        {
+            "id": "wayback",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 2
+        }
+    ],
+    "tools": [],
+    "commands": [],
+    "customCommands": {},
+    "profile": null,
+    "authorization": null,
+    "files": [
+        {
+            "path": "hosts.json",
+            "sha256": "047f91014219dff8d143834789160552c60aa02e4ba937a51657ef04680195a3"
+        },
+        {
+            "path": "meta.json",
+            "sha256": "605a4781daae44e8918839edb14b9edb3e8fa5fcab2333e4da37813d29fd9e8e"
+        },
+        {
+            "path": "subdominios_unicos.txt",
+            "sha256": "797c59513666d9588c1cf46b4de13a69ff67a21d01904f4ae3e7b40e7d4e2872"
+        },
+        {
+            "path": "subdominios_unicos_ativos.txt",
+            "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+    ],
+    "previous": null
+}
+==== /docs/inviscan/02012026_030405/hosts.json
+[{"host":"b.example.com","sources":["wayback"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"wayback.example.com","sources":["wayback"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+==== /docs/inviscan/02012026_030405/meta.json
+{
+  "domain": "example.com",
+  "preset": "custom",
+  "startedAt": "2026-01-02T03:04:05",
+  "finishedAt": "2026-01-02T03:04:05",
+  "stages": [
+    {
+      "id": "wayback",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 2
+    }
+  ],
+  "skippedStages": [],
+  "usedNativeProber": false,
+  "profile": null
+}
+==== /docs/inviscan/02012026_030405/subdominios_unicos.txt
+b.example.com
+wayback.example.com
+==== /docs/inviscan/02012026_030405/subdominios_unicos_ativos.txt
+
+==== /docs/scan_history.json
+[{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":2,"outputDir":"/docs/inviscan/02012026_030405","preset":"custom","hostCount":2,"activeCount":0,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
+
 ######## so ffuf
 LOG [*] Baixando ferramentas: ffuf
 LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede

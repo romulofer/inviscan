@@ -123,6 +123,10 @@ internal fun differenceLine(s: Strings, difference: ReplayDifference): String = 
     }
     is ReplayDifference.Profile -> s.repeatProfileChanged(difference.name)
     is ReplayDifference.Command -> s.repeatCommandChanged(stageLabel(s, difference.stage))
+    is ReplayDifference.Sources -> s.repeatSourcesChanged(
+        difference.before.joinToString(", ") { it.sourceLabel.orEmpty() }.ifEmpty { s.logNone },
+        difference.now.joinToString(", ") { it.sourceLabel.orEmpty() }.ifEmpty { s.logNone },
+    )
     is ReplayDifference.Liveness -> if (difference.wasNative) s.repeatNowHttprobe else s.repeatNowNativeProber
 }
 

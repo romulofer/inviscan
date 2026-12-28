@@ -1,0 +1,8 @@
+http://www.iana.org:80/
+https://www.iana.org/!161
+https://www.iana.org/!168
+https://www.iana.org/!179
+http://data.iana.org:80/
+https://data.iana.org/TLD/tlds-alpha-by-domain.txt
+http://www.iana.org.evil.test/
+http://bad%20host.iana.org/

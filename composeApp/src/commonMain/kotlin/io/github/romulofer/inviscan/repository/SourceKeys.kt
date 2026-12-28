@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.repository
 
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.SecretCipher
@@ -16,6 +17,12 @@ enum class KeyedSource(val id: String, val label: String) {
     SecurityTrails("securitytrails", "SecurityTrails"),
     Shodan("shodan", "Shodan"),
     VirusTotal("virustotal", "VirusTotal"),
+    ;
+
+    companion object {
+        /** Chave usada pela fonte [stage], ou `null` se ela não precisa de uma. */
+        fun of(stage: ScanStage): KeyedSource? = entries.firstOrNull { it.id == stage.storedName }
+    }
 }
 
 enum class SourceKeyState { Missing, SessionOnly, Saved }

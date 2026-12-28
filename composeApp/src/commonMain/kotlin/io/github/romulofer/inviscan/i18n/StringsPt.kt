@@ -198,9 +198,23 @@ object StringsPt : Strings {
     override val dnsCustomUrlInvalid: String =
         "URL inválida: use um endereço https. A escolha anterior continua valendo."
     override val sourceKeysSectionTitle: String =
-        "Chaves de API"
+        "Fontes extras"
     override val sourceKeysSectionHelper: String =
-        "Para fontes de dados externas. Nenhuma etapa usa estas chaves ainda. As salvas ficam cifradas neste dispositivo: isso evita exposição acidental, como em backups, mas não protege contra programas rodando com o seu usuário."
+        "Serviços externos que recebem o domínio do scan e devolvem subdomínios conhecidos; nenhum contata o alvo. As ligadas entram em todos os tipos de scan; no Personalizado, você escolhe quais. As chaves salvas ficam cifradas neste dispositivo: isso evita exposição acidental, como em backups, mas não protege contra programas rodando com o seu usuário."
+    override val sourceCertSpotterHelper: String =
+        "Certificados emitidos para o domínio. Poucas consultas por hora sem conta."
+    override val sourceWaybackHelper: String =
+        "Páginas arquivadas. Leva até dois minutos e meio e fica fora do ar às vezes."
+    override val sourceCommonCrawlHelper: String =
+        "Páginas do rastreamento mais recente. Leva cerca de meio minuto e falha às vezes."
+    override val sourceSecurityTrailsHelper: String =
+        "Uma consulta da sua cota por scan."
+    override val sourceShodanHelper: String =
+        "De 1 a 5 créditos de consulta por scan."
+    override val sourceVirusTotalHelper: String =
+        "Até 10 requisições da sua cota por scan, no ritmo da API gratuita: até 2 minutos e meio."
+    override val sourceNeedsKey: String =
+        "Cadastre a chave para ligar esta fonte."
     override val sourceKeysUnreadable: String =
         "Não foi possível decifrar as chaves salvas. Digite-as de novo; salvar substitui o arquivo antigo."
     override val sourceKeyMissing: String =
@@ -259,6 +273,8 @@ object StringsPt : Strings {
         "Personalizado"
     override val presetCustomDesc: String =
         "Você escolhe as etapas."
+    override fun presetExtraSources(names: String): String =
+        "Fontes extras ligadas: $names."
     override val noiseNone: String =
         "Ruído no alvo: nenhum"
     override val noiseLow: String =
@@ -275,6 +291,8 @@ object StringsPt : Strings {
         "ffuf: tentativa de nomes"
     override val stageDns: String =
         "DNS: resolve os nomes e detecta curingas"
+    override fun stageSource(name: String): String =
+        "$name: fonte pública"
     override val stageHttprobe: String =
         "Verificação de ativos: testa quais respondem"
     override val stageGowitness: String =
@@ -430,7 +448,7 @@ object StringsPt : Strings {
     override val summaryAffected: String =
         "Enviam cabeçalhos: ffuf, prober nativo e gowitness (sem os sensíveis)."
     override val summaryNotAffected: String =
-        "Não enviam cabeçalhos: subfinder, assetfinder, crt.sh (consultas públicas), httprobe e nmap."
+        "Não enviam cabeçalhos: subfinder, assetfinder, crt.sh e fontes extras (consultas públicas), httprobe e nmap."
     override fun summaryScope(include: Int, exclude: Int): String =
         "Escopo: ${include} regra(s) dentro, ${exclude} fora."
     override val summaryNoScope: String =
@@ -477,6 +495,26 @@ object StringsPt : Strings {
         "[-] Erro ao consultar/parsing crt.sh: ${error}"
     override fun logCrtshAdded(count: Int): String =
         "[+] crt.sh adicionou ${count} subdomínios."
+    override fun logSourceQuerying(name: String): String =
+        "[*] Consultando $name…"
+    override fun logSourceNoKey(name: String): String =
+        "[-] $name: sem chave de API, fonte ignorada. Cadastre a chave nas Configurações."
+    override fun logSourceStatus(name: String, status: Int): String =
+        "[-] $name respondeu com status $status."
+    override fun logSourceRateLimited(name: String): String =
+        "[-] $name: limite de consultas atingido (429). O scan segue sem o restante desta fonte."
+    override fun logSourceKeyRejected(name: String, status: Int): String =
+        "[-] $name recusou a chave de API ou ela não tem acesso a esta consulta ($status)."
+    override fun logSourceBadResponse(name: String): String =
+        "[-] $name: resposta em formato inesperado."
+    override fun logSourceFailed(name: String, error: Any): String =
+        "[-] Falha ao consultar $name: $error"
+    override fun logSourcePartial(name: String): String =
+        "[*] $name tinha mais resultados do que o app lê por scan: a lista está incompleta."
+    override fun logSourceAdded(name: String, count: Int): String =
+        "[+] $name adicionou $count subdomínios."
+    override fun logSourcesOff(names: String): String =
+        "[*] Fontes desligadas nas Configurações, ignoradas: $names."
     override val logFfufEmpty: String =
         "[-] Comando do FFUF vazio."
     override fun logFfufRunning(command: String): String =
@@ -759,6 +797,8 @@ object StringsPt : Strings {
         "Nomes"
     override val repeatNowHttprobe: String =
         "Verificação de ativos: era nativa, agora é pelo httprobe"
+    override fun repeatSourcesChanged(before: String, now: String): String =
+        "Fontes extras: antes $before; agora $now"
     override val repeatNowNativeProber: String =
         "Verificação de ativos: era pelo httprobe, agora é nativa"
     override val hostDnsUnresolved: String =

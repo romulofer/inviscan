@@ -26,6 +26,9 @@ sealed interface ReplayDifference {
 
     data class Command(val stage: ScanStage) : ReplayDifference
 
+    /** Fontes passivas consultadas antes e as que seriam agora, pelo que está ligado nas Configurações. */
+    data class Sources(val before: List<ScanStage>, val now: List<ScanStage>) : ReplayDifference
+
     /** Quem verifica os hosts ativos: o prober nativo ou o httprobe. */
     data class Liveness(val wasNative: Boolean) : ReplayDifference
 }
@@ -54,6 +57,7 @@ class ScanReplayer(
     private val customCommands: () -> Map<ScanStage, String>,
     private val secrets: () -> List<String>,
     private val prefersHttprobe: () -> Boolean = { false },
+    private val enabledSources: () -> Set<ScanStage> = { emptySet() },
 ) {
     private val store = AuditStore(fs)
 
@@ -72,6 +76,9 @@ class ScanReplayer(
             val current = maskedCommands(customCommands(), hidden)
             preset.stages.filter { current[it.storedName] != audit.customCommands[it.storedName] }
                 .mapTo(this) { ReplayDifference.Command(it) }
+            val sourcesBefore = ScanStage.Sources.filter { it.storedName in audit.preset.stages }
+            val sourcesNow = preset.withSources(enabledSources()).stages.filter { it.isSource }.sorted()
+            if (sourcesBefore != sourcesNow) add(ReplayDifference.Sources(sourcesBefore, sourcesNow))
             if (ScanStage.Httprobe in preset.stages && usesNativeProber(preset.stages, profile, prefersHttprobe()) != audit.usedNativeProber) {
                 add(ReplayDifference.Liveness(audit.usedNativeProber))
             }
@@ -82,8 +89,9 @@ class ScanReplayer(
     /** Preset gravado, ou `null` se ele tem etapas que esta versão do app não conhece. */
     private fun presetOf(saved: AuditPreset): ScanPreset? {
         val stages = saved.stages.map { ScanStage.fromName(it) ?: return null }.toSet()
+        // As fontes de um preset pronto vêm das Configurações, não dele.
         // O preset de mesmo nome pode ter mudado numa atualização: valem as etapas gravadas.
-        return ScanPreset.byId(saved.id)?.takeIf { it.stages == stages && it.httprobeConcurrency == saved.httprobeConcurrency }
+        return ScanPreset.byId(saved.id)?.takeIf { it.stages == stages.filterNot(ScanStage::isSource).toSet() && it.httprobeConcurrency == saved.httprobeConcurrency }
             ?: ScanPreset.custom(stages).copy(httprobeConcurrency = saved.httprobeConcurrency)
     }
 

@@ -7,10 +7,21 @@ package io.github.romulofer.inviscan.model
  * alvo) ou **ativa** (contata o alvo diretamente). Etapas ativas exigem
  * confirmação de autorização antes de rodar.
  */
-enum class ScanStage(val isActive: Boolean, val tool: String? = null) {
+enum class ScanStage(
+    val isActive: Boolean,
+    val tool: String? = null,
+    /** Nome do serviço, nas fontes que só rodam se ligadas nas Configurações. */
+    val sourceLabel: String? = null,
+) {
     Subfinder(isActive = false, tool = "subfinder"),
     Assetfinder(isActive = false, tool = "assetfinder"),
     Crtsh(isActive = false),
+    CertSpotter(isActive = false, sourceLabel = "Cert Spotter"),
+    Wayback(isActive = false, sourceLabel = "Wayback Machine"),
+    CommonCrawl(isActive = false, sourceLabel = "CommonCrawl"),
+    SecurityTrails(isActive = false, sourceLabel = "SecurityTrails"),
+    Shodan(isActive = false, sourceLabel = "Shodan"),
+    VirusTotal(isActive = false, sourceLabel = "VirusTotal"),
     Ffuf(isActive = true, tool = "ffuf"),
     Dns(isActive = false),
     Httprobe(isActive = true, tool = "httprobe"),
@@ -20,6 +31,9 @@ enum class ScanStage(val isActive: Boolean, val tool: String? = null) {
     val requires: Set<ScanStage>
         get() = if (this == Gowitness) setOf(Httprobe) else emptySet()
 
+    /** Fonte passiva opcional; ver [ScanPreset.withSources]. */
+    val isSource: Boolean get() = sourceLabel != null
+
     /** Descobre subdomínios; as demais só trabalham com os já descobertos. */
     val findsHosts: Boolean get() = this != Dns && this != Httprobe && this != Gowitness
 
@@ -27,6 +41,9 @@ enum class ScanStage(val isActive: Boolean, val tool: String? = null) {
     val storedName: String get() = name.lowercase()
 
     companion object {
+        /** Todas as fontes passivas opcionais, na ordem em que rodam. */
+        val Sources: List<ScanStage> = entries.filter { it.isSource }
+
         fun fromName(name: String): ScanStage? = entries.firstOrNull { it.storedName == name }
     }
 }

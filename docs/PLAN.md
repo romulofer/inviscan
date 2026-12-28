@@ -75,7 +75,7 @@ Exit criteria: a scan of a wildcard test zone produces no false positives; enric
 
 ## Phase 3: Sources and detection
 
-1. **F2 passive sources (L).** `PassiveSource` interface and stage; implement CT extras, Wayback CDX and
+1. **F2 passive sources (L). Done.** `PassiveSource` interface and stage; implement CT extras, Wayback CDX and
    CommonCrawl first (no keys), then SecurityTrails, Shodan and VirusTotal. Per-source fixtures, error isolation,
    Settings section with switches and keys.
 2. **U1 candidates (M).** Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
@@ -148,8 +148,7 @@ Q1, Q2, Q3, Q4 and Q6 are decided (see `SPEC.md`, section 6). Q5 and Q7 use thei
 Consequences for the plan:
 
 - Phase 0 task 5 builds the encrypted `source_keys.enc` store (AES-GCM, separate key file, session-only
-  toggle) instead of a plain `KeyValueStore` entry. The Settings helper text says that no stage uses the keys yet:
-  remove that sentence when Phase 3 adds the first keyed source.
+  toggle) instead of a plain `KeyValueStore` entry. Phase 3 task 1 uses the keys.
 - Phase 0 task 3 ships Cloudflare as the default endpoint with a selector for Google and custom URLs. Quad9 was
   dropped: it only accepts HTTP/2 and the app transport speaks HTTP/1.1.
 - Phase 2 task 2 gets the Team Cymru ASN lookup (TXT queries over the resolver, per-scan cache, off switch).

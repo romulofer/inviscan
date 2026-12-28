@@ -12,17 +12,20 @@ class HttpResponse(
     val tlsInvalid: Boolean,
     /** Do servidor, sem a cadeia. Nulo em `http`. */
     val certificate: TlsCertificate? = null,
+    /** O corpo foi cortado por um dos limites da requisição e pode estar incompleto. */
+    val truncated: Boolean = false,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]?.firstOrNull()
 }
 
-/** Cliente HTTP mínimo usado pelo crt.sh e pelo prober. */
+/** Cliente HTTP mínimo usado pelas fontes passivas, pelo DNS e pelo prober. */
 interface HttpTransport {
     /**
      * GET sem seguir redirecionamentos. Lê no máximo [maxBodyBytes] do corpo.
      * Com [allowInvalidTls], aceita certificados inválidos e marca
      * [HttpResponse.tlsInvalid]. [keepAlive] reaproveita a conexão: só para
-     * muitas requisições ao mesmo servidor. Lança em erro de rede ou timeout.
+     * muitas requisições ao mesmo servidor. Com [maxDurationMs], a leitura do corpo para
+     * depois desse tempo e devolve o que chegou. Lança em erro de rede ou timeout.
      */
     suspend fun get(
         url: String,
@@ -32,5 +35,6 @@ interface HttpTransport {
         maxBodyBytes: Int = 64 * 1024,
         allowInvalidTls: Boolean = false,
         keepAlive: Boolean = false,
+        maxDurationMs: Int? = null,
     ): HttpResponse
 }

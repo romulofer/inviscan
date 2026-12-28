@@ -1,0 +1,11 @@
+{
+  "endpoint": "/v1/domain/example.com/subdomains",
+  "subdomains": [
+    "api",
+    "em",
+    "mail",
+    "www",
+    "_dmarc",
+    "a.b"
+  ]
+}

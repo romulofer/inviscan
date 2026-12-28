@@ -1,0 +1,18 @@
+[
+  {
+    "id": "CC-MAIN-2026-51",
+    "name": "December 2026 Index",
+    "timegate": "https://index.commoncrawl.org/CC-MAIN-2026-51/",
+    "cdx-api": "https://index.commoncrawl.org/CC-MAIN-2026-51-index",
+    "from": "2026-12-01T07:48:56",
+    "to": "2026-12-14T08:38:56"
+  },
+  {
+    "id": "CC-MAIN-2026-47",
+    "name": "November 2026 Index",
+    "timegate": "https://index.commoncrawl.org/CC-MAIN-2026-47/",
+    "cdx-api": "https://index.commoncrawl.org/CC-MAIN-2026-47-index",
+    "from": "2026-11-06T12:17:38",
+    "to": "2026-11-19T07:53:09"
+  }
+]

@@ -1,0 +1,59 @@
+[
+  {
+    "id": "17893124858",
+    "tbs_sha256": "b76bbb4f4414254bae37afa482f5d0d9d4d740b1e228492220e36ee027dc991f",
+    "cert_sha256": "9bc2d484fa35acdb7b3fe49c18da9fa73b8803601c9fb29f6bc317483840b008",
+    "dns_names": [
+      "emudhra-lab.example.com"
+    ],
+    "pubkey_sha256": "3f05ab575a7f39c3681cd043ab4ef6abc03e59b49260e3a6d2451d167894e42a",
+    "not_before": "2026-10-20T20:27:24Z",
+    "not_after": "2027-05-03T20:27:24Z",
+    "ca": false,
+    "server_auth": true,
+    "revoked": null
+  },
+  {
+    "id": "17893446547",
+    "tbs_sha256": "91930e37e8492d1fc76ce71df8fa05984449b6e4db3f665b86cc8194c8baaa9e",
+    "cert_sha256": "8d5657322adb3f62fc70b15512ffe4f2263c769d5f23d3d6b27cdb9c7336143e",
+    "dns_names": [
+      "emudhra-lab.example.com"
+    ],
+    "pubkey_sha256": "c965539d9bf1c30c849f62c8c30acb62b13c97996fbf0a45259d7ca961e47681",
+    "not_before": "2026-10-20T19:58:47Z",
+    "not_after": "2027-01-18T19:58:47Z",
+    "ca": false,
+    "server_auth": true,
+    "revoked": null
+  },
+  {
+    "id": "17893546019",
+    "tbs_sha256": "00ebc1d3b4122d5ce4b1a6d43f6ad95c6ac0a6a866cc1c81e3404ddf6decebf5",
+    "cert_sha256": "917d6ba636204d17829560dc34acceb6946ad819b7984e38edfe0a9f26dfd8d8",
+    "dns_names": [
+      "emudhra-lab.example.com"
+    ],
+    "pubkey_sha256": "f4906cf701726eccb260701a52cdcdb89a63634d89986c07bce941f1786a4492",
+    "not_before": "2026-10-20T21:15:44Z",
+    "not_after": "2027-05-03T21:15:44Z",
+    "ca": false,
+    "server_auth": true,
+    "revoked": null
+  },
+  {
+    "id": "18605570098",
+    "tbs_sha256": "1b85883ba3ddf15ec8ac6f7c94f983ec17ac23e3b58bfb17153fcbf2458d140a",
+    "cert_sha256": "ab8d6c0c43518b797d79b80b1c08e4eec5bcab687bbb39003023dbd3d110c150",
+    "dns_names": [
+      "*.example.com",
+      "example.com"
+    ],
+    "pubkey_sha256": "13a31407484a71d5590e40cd052e787d3395038b718d2a3a22a05f4d02905d1d",
+    "not_before": "2026-11-24T23:29:00Z",
+    "not_after": "2027-02-22T23:34:12Z",
+    "ca": false,
+    "server_auth": true,
+    "revoked": false
+  }
+]

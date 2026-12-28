@@ -65,6 +65,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Dns -> s.stageDns
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Gowitness -> s.stageGowitness
+    else -> s.stageSource(stage.sourceLabel.orEmpty())
 }
 
 fun presetDescription(s: Strings, id: String) = when (id) {
@@ -101,7 +102,7 @@ fun HomeScreen(state: AppState, onScan: (String, AuthorizationAck?) -> Unit, onO
             error = e.message
             return
         }
-        if (state.preset.stages.isEmpty()) {
+        if (state.preset.withSources(state.enabledSources).stages.isEmpty()) {
             error = s.customNoStages
             return
         }
@@ -249,8 +250,14 @@ private fun PresetSelector(state: AppState) {
             "${presetDescription(s, state.preset.id)} • ${noiseLabel(s, state.preset.noise)}",
             style = MaterialTheme.typography.bodySmall,
         )
+        if (state.preset.id != ScanPreset.CustomId && state.enabledSources.isNotEmpty()) {
+            Text(
+                s.presetExtraSources(state.enabledSources.sorted().joinToString(", ") { it.sourceLabel.orEmpty() }),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
         if (state.preset.id == ScanPreset.CustomId) {
-            ScanStage.entries.forEach { stage ->
+            ScanStage.entries.filter { !it.isSource || it in state.enabledSources }.forEach { stage ->
                 val checked = stage in state.customStages
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked, onCheckedChange = { on ->

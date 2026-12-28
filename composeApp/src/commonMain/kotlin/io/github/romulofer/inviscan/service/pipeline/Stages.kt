@@ -36,6 +36,13 @@ class CertificateStage(private val runners: StageRunners) : Stage {
     }
 }
 
+/** Fonte passiva opcional. Como no crt.sh, o runner registra a contagem no log. */
+class SourceStage(override val id: ScanStage, private val runners: StageRunners) : Stage {
+    override suspend fun run(ctx: ScanContext) {
+        runners.source(id, ctx.domain, ctx.recorderFor(id), ctx.strings, ctx.log)
+    }
+}
+
 class FfufStage(private val runners: StageRunners) : Stage {
     override val id = ScanStage.Ffuf
 

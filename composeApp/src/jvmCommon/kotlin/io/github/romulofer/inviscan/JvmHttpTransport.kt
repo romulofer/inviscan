@@ -8,6 +8,7 @@ import kotlinx.datetime.toLocalDateTime
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.security.cert.CertificateException
@@ -19,6 +20,7 @@ import javax.net.ssl.SSLException
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 import kotlin.time.Instant
+import kotlin.time.TimeSource
 
 class JvmHttpTransport : HttpTransport {
     override suspend fun get(
@@ -29,14 +31,15 @@ class JvmHttpTransport : HttpTransport {
         maxBodyBytes: Int,
         allowInvalidTls: Boolean,
         keepAlive: Boolean,
+        maxDurationMs: Int?,
     ): HttpResponse = withContext(Dispatchers.IO) {
         try {
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, trustAll = false)
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, trustAll = false)
         } catch (e: SSLException) {
             if (!allowInvalidTls) throw e
             // Certificado inválido (autoassinado, expirado, nome divergente): tenta de novo sem validar e marca.
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, trustAll = true).let {
-                HttpResponse(it.statusCode, it.headers, it.body, tlsInvalid = true, it.certificate)
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, trustAll = true).let {
+                HttpResponse(it.statusCode, it.headers, it.body, tlsInvalid = true, it.certificate, it.truncated)
             }
         }
     }
@@ -48,6 +51,7 @@ class JvmHttpTransport : HttpTransport {
         timeoutMs: Int,
         maxBodyBytes: Int,
         keepAlive: Boolean,
+        maxDurationMs: Int?,
         trustAll: Boolean,
     ): HttpResponse {
         val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
@@ -70,9 +74,10 @@ class JvmHttpTransport : HttpTransport {
                 for ((k, v) in conn.headerFields) if (k != null) put(k.lowercase(), v)
             }
             val stream = if (status >= 400) conn.errorStream else conn.inputStream
-            val body = stream?.let { readLimited(it, maxBodyBytes) } ?: ByteArray(0)
+            val body = ByteArrayOutputStream()
+            val complete = stream == null || readLimited(stream, body, maxBodyBytes, maxDurationMs)
             reusable = keepAlive
-            return HttpResponse(status, responseHeaders, body, tlsInvalid = false, certificate)
+            return HttpResponse(status, responseHeaders, body.toByteArray(), tlsInvalid = false, certificate, truncated = !complete)
         } finally {
             // Sem disconnect, a conexão lida até o fim volta para o pool da plataforma.
             if (!reusable) conn.disconnect()
@@ -100,18 +105,28 @@ class JvmHttpTransport : HttpTransport {
 
     private fun utc(date: Date) = Instant.fromEpochMilliseconds(date.time).toLocalDateTime(TimeZone.UTC)
 
-    /** Lê até [max] bytes e interrompe a transferência. */
-    private fun readLimited(input: InputStream, max: Int): ByteArray {
-        val out = ByteArrayOutputStream()
+    /**
+     * Lê até [max] bytes, por até [maxDurationMs], e interrompe a transferência.
+     * Devolve se chegou ao fim; ao parar exatamente em [max] bytes, supõe que não.
+     */
+    private fun readLimited(input: InputStream, out: ByteArrayOutputStream, max: Int, maxDurationMs: Int?): Boolean {
+        val start = TimeSource.Monotonic.markNow()
         val buf = ByteArray(8192)
         input.use {
             while (out.size() < max) {
-                val n = it.read(buf, 0, minOf(buf.size, max - out.size()))
-                if (n < 0) break
+                if (maxDurationMs != null && start.elapsedNow().inWholeMilliseconds >= maxDurationMs) return false
+                val n = try {
+                    it.read(buf, 0, minOf(buf.size, max - out.size()))
+                } catch (e: SocketTimeoutException) {
+                    // Com limite de duração, quem chama aceita uma resposta parcial.
+                    if (maxDurationMs == null || out.size() == 0) throw e
+                    return false
+                }
+                if (n < 0) return true
                 out.write(buf, 0, n)
             }
         }
-        return out.toByteArray()
+        return false
     }
 
     private companion object {

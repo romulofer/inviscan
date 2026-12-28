@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.service.probe.HttpProber
@@ -9,14 +10,16 @@ import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
+import io.github.romulofer.inviscan.service.source.PassiveSources
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
 
-/** Etapas reais: ferramentas externas, crt.sh, DNS e prober nativo. */
+/** Etapas reais: ferramentas externas, fontes passivas, DNS e prober nativo. */
 class DefaultStageRunners(
     private val subprocess: SubprocessStages,
     private val crtsh: CrtshStage,
     private val http: HttpTransport,
+    private val sources: PassiveSources,
     private val asnLookup: () -> Boolean = { false },
     private val dns: suspend () -> DnsResolver,
 ) : StageRunners {
@@ -28,6 +31,9 @@ class DefaultStageRunners(
 
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink) =
         crtsh.run(domain, accumulator, strings, onLog)
+
+    override suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink) =
+        sources.run(stage, domain, accumulator, strings, onLog)
 
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.ffuf(domain, strings, extras, onLog)

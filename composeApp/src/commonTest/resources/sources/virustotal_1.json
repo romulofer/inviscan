@@ -1,0 +1,20 @@
+{
+  "data": [
+    {
+      "id": "mail.example.com",
+      "type": "domain",
+      "attributes": {}
+    },
+    {
+      "id": "www.example.com",
+      "type": "domain"
+    }
+  ],
+  "links": {
+    "next": "https://www.virustotal.com/api/v3/domains/example.com/subdomains?cursor=eyJ=&limit=40"
+  },
+  "meta": {
+    "cursor": "eyJ=",
+    "count": 3
+  }
+}

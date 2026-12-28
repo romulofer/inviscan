@@ -89,6 +89,15 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         selectPreset(ScanPreset.custom(stages))
     }
 
+    /** Fontes passivas opcionais ligadas nas Configurações. */
+    var enabledSources by mutableStateOf(container.sourceSettings.enabled)
+        private set
+
+    fun setSource(source: ScanStage, on: Boolean) {
+        container.sourceSettings.set(source, on)
+        enabledSources = container.sourceSettings.enabled
+    }
+
     fun setActiveProfile(id: String?) {
         container.profiles.setActive(id)
         activeProfileId = id
@@ -271,7 +280,11 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     fun saveSourceKey(source: KeyedSource, value: String, sessionOnly: Boolean) =
         changeSourceKeys { container.sourceKeys.set(source, value, sessionOnly) }
 
-    fun removeSourceKey(source: KeyedSource) = changeSourceKeys { container.sourceKeys.remove(source) }
+    /** Sem a chave, a fonte não roda: também a desliga. */
+    fun removeSourceKey(source: KeyedSource) {
+        ScanStage.fromName(source.id)?.let { setSource(it, false) }
+        changeSourceKeys { container.sourceKeys.remove(source) }
+    }
 
     private fun changeSourceKeys(change: suspend () -> Unit) {
         val s = strings

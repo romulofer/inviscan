@@ -6,8 +6,13 @@ import com.sun.net.httpserver.HttpsServer
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.net.InetSocketAddress
+import java.net.SocketTimeoutException
 import java.nio.file.Files
 import java.security.KeyStore
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLException
@@ -15,6 +20,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -72,5 +78,33 @@ class JvmHttpTransportTest {
     fun httpNaoTemCertificado() = runTest {
         val port = start(HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0))
         assertNull(JvmHttpTransport().get("http://127.0.0.1:$port/").certificate)
+    }
+
+    /** Manda uma linha e trava, como um índice lento. */
+    @Test
+    fun limiteDeDuracaoDevolveOQueChegou() = runTest {
+        val created = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val release = CountDownLatch(1)
+        created.executor = Executors.newCachedThreadPool()
+        created.createContext("/lento") { exchange ->
+            exchange.sendResponseHeaders(200, 0)
+            exchange.responseBody.write("linha\n".encodeToByteArray())
+            exchange.responseBody.flush()
+            release.await(10, TimeUnit.SECONDS)
+            exchange.close()
+        }
+        val port = start(created)
+        try {
+            val url = "http://127.0.0.1:$port/lento"
+            val partial = JvmHttpTransport().get(url, timeoutMs = 300, maxDurationMs = 200)
+            assertEquals("linha\n", partial.body.decodeToString())
+            assertTrue(partial.truncated)
+            assertFailsWith<SocketTimeoutException> { JvmHttpTransport().get(url, timeoutMs = 300) }
+            assertFalse(JvmHttpTransport().get("http://127.0.0.1:$port/").truncated)
+            assertTrue(JvmHttpTransport().get("http://127.0.0.1:$port/", maxBodyBytes = 1).truncated)
+        } finally {
+            release.countDown()
+            (created.executor as ExecutorService).shutdown()
+        }
     }
 }

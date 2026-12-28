@@ -11,6 +11,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,13 +25,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.SourceKeyState
 import io.github.romulofer.inviscan.repository.SourceKeys
 
-/** Seção de Configurações: chaves de API. Uma chave guardada nunca volta para a tela. */
+/** Seção de Configurações: fontes passivas opcionais e as chaves de API delas. Uma chave guardada nunca volta para a tela. */
 @Composable
-fun SourceKeysSettingsSection(state: AppState) {
+fun SourcesSettingsSection(state: AppState) {
     val s = state.strings
     LaunchedEffect(Unit) { state.refreshSourceKeys() }
 
@@ -39,10 +42,36 @@ fun SourceKeysSettingsSection(state: AppState) {
         Text(s.sourceKeysSectionHelper, style = MaterialTheme.typography.bodySmall)
         if (state.sourceKeys?.unreadable == true) ErrorText(s.sourceKeysUnreadable)
         state.sourceKeysError?.let { ErrorText(it) }
-        KeyedSource.entries.forEach { source ->
-            SourceKeyField(state, source, state.sourceKeys?.states?.get(source) ?: SourceKeyState.Missing)
+        ScanStage.Sources.forEach { source ->
+            val keyed = KeyedSource.of(source)
+            val keyState = keyed?.let { state.sourceKeys?.states?.get(it) ?: SourceKeyState.Missing }
+            SourceSwitch(state, source, hasKey = keyState != SourceKeyState.Missing)
+            if (keyed != null && keyState != null) SourceKeyField(state, keyed, keyState)
         }
     }
+}
+
+@Composable
+private fun SourceSwitch(state: AppState, source: ScanStage, hasKey: Boolean) {
+    val s = state.strings
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(source.sourceLabel.orEmpty())
+            Text(sourceHelper(s, source), style = MaterialTheme.typography.bodySmall)
+            if (!hasKey) Text(s.sourceNeedsKey, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(hasKey && source in state.enabledSources, { state.setSource(source, it) }, enabled = hasKey)
+    }
+}
+
+private fun sourceHelper(s: Strings, source: ScanStage) = when (source) {
+    ScanStage.CertSpotter -> s.sourceCertSpotterHelper
+    ScanStage.Wayback -> s.sourceWaybackHelper
+    ScanStage.CommonCrawl -> s.sourceCommonCrawlHelper
+    ScanStage.SecurityTrails -> s.sourceSecurityTrailsHelper
+    ScanStage.Shodan -> s.sourceShodanHelper
+    ScanStage.VirusTotal -> s.sourceVirusTotalHelper
+    else -> ""
 }
 
 @OptIn(ExperimentalLayoutApi::class)

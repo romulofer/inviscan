@@ -27,6 +27,7 @@ import io.github.romulofer.inviscan.service.pipeline.SaveResultsStep
 import io.github.romulofer.inviscan.service.pipeline.ScanContext
 import io.github.romulofer.inviscan.service.pipeline.ScopeFilterStep
 import io.github.romulofer.inviscan.service.pipeline.ScreenshotStage
+import io.github.romulofer.inviscan.service.pipeline.SourceStage
 import io.github.romulofer.inviscan.service.pipeline.SubfinderStage
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.scan.LogSink
@@ -52,6 +53,9 @@ interface StageRunners {
     /** assetfinder e crt.sh só consultam fontes públicas: não recebem cabeçalhos do perfil. */
     suspend fun assetfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
+
+    /** Consulta a fonte passiva opcional [stage]. */
+    suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String>
 
     /** Resolvedor para um único scan. */
@@ -103,12 +107,16 @@ class ScanService(
     customCommands: () -> Map<ScanStage, String> = { emptyMap() },
     /** Usar o httprobe na verificação de ativos, quando o perfil permitir. */
     private val prefersHttprobe: () -> Boolean = { false },
+    /** Fontes passivas ligadas nas Configurações. */
+    private val enabledSources: () -> Set<ScanStage> = { emptySet() },
 ) {
     private val pipeline: Pipeline
     private val auditRecorder = AuditRecorder(env, fs, installer, history, customCommands)
 
     init {
-        val discovery = listOf(SubfinderStage(runners), AssetfinderStage(runners), CertificateStage(runners), FfufStage(runners))
+        val discovery = listOf(SubfinderStage(runners), AssetfinderStage(runners), CertificateStage(runners)) +
+            ScanStage.Sources.map { SourceStage(it, runners) } +
+            FfufStage(runners)
         val liveness = LivenessStage(runners)
         val screenshots = ScreenshotStage(runners)
         pipeline = Pipeline(
@@ -132,13 +140,14 @@ class ScanService(
     ): ScanOutcome {
         val hidden = secrets()
         val log: LogSink = { onLog(redactSecrets(it, hidden)) }
+        val effective = preset.withSources(enabledSources())
         val ctx = ScanContext(
             // Valida e normaliza. Rejeita espaços, aspas e metacaracteres que
             // permitiriam injeção de argumento no comando do ffuf (DOMAIN é
             // interpolado numa string de comando e depois tokenizado por espaço).
             domain = validateAndNormalizeDomain(domain),
             strings = strings,
-            preset = preset,
+            preset = effective,
             profile = profile,
             startedAt = time.now(),
             log = log,
@@ -151,6 +160,9 @@ class ScanService(
             log(strings.logScopeBlocked(ctx.domain, profile!!.name))
             return ScanOutcome(ctx.subdomains, ctx.active)
         }
+
+        val off = (preset.stages - effective.stages).mapNotNull { it.sourceLabel }
+        if (off.isNotEmpty()) log(strings.logSourcesOff(off.joinToString(", ")))
 
         pipeline.run(ctx)
 

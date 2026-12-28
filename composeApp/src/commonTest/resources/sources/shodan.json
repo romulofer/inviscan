@@ -1,0 +1,167 @@
+{
+  "domain": "example.com",
+  "tags": [
+    "dmarc",
+    "ipv6",
+    "spf"
+  ],
+  "subdomains": [
+    "_dmarc",
+    "k2._domainkey",
+    "www"
+  ],
+  "data": [
+    {
+      "subdomain": "",
+      "type": "A",
+      "options": {
+        "ttl": 300
+      },
+      "value": "104.20.23.154",
+      "last_seen": "2026-12-28T17:18:02.756000"
+    },
+    {
+      "subdomain": "",
+      "type": "A",
+      "options": {
+        "ttl": 300
+      },
+      "value": "172.66.147.243",
+      "last_seen": "2026-12-28T17:18:02.756000"
+    },
+    {
+      "subdomain": "",
+      "type": "AAAA",
+      "options": {
+        "ttl": 300
+      },
+      "value": "2606:4700:10::6814:179a",
+      "last_seen": "2026-12-28T17:12:00.075000"
+    },
+    {
+      "subdomain": "",
+      "type": "AAAA",
+      "options": {
+        "ttl": 300
+      },
+      "value": "2606:4700:10::ac42:93f3",
+      "last_seen": "2026-12-28T17:12:00.075000"
+    },
+    {
+      "subdomain": "",
+      "type": "MX",
+      "options": {
+        "priority": 0,
+        "ttl": 300
+      },
+      "value": "",
+      "last_seen": "2026-12-28T16:43:18.481000"
+    },
+    {
+      "subdomain": "",
+      "type": "NS",
+      "options": {
+        "ttl": 85038
+      },
+      "value": "elliott.ns.cloudflare.com",
+      "last_seen": "2026-12-24T05:14:29.311000"
+    },
+    {
+      "subdomain": "",
+      "type": "NS",
+      "options": {
+        "ttl": 85038
+      },
+      "value": "hera.ns.cloudflare.com",
+      "last_seen": "2026-12-24T05:14:29.311000"
+    },
+    {
+      "subdomain": "",
+      "type": "SOA",
+      "options": {
+        "retry": 2400,
+        "expires": 604800,
+        "refresh": 10000,
+        "ttl": 1800,
+        "serial": 2422151317,
+        "hostmaster": "dns.cloudflare.com",
+        "minttl": 1800
+      },
+      "value": "elliott.ns.cloudflare.com",
+      "last_seen": "2026-12-28T14:39:02.272000"
+    },
+    {
+      "subdomain": "",
+      "type": "TXT",
+      "options": {
+        "ttl": 300
+      },
+      "value": "_k2n1y4vw3qtb4skdx9e7dxt97qrmmq9",
+      "last_seen": "2026-12-28T16:39:05.298000"
+    },
+    {
+      "subdomain": "",
+      "type": "TXT",
+      "options": {
+        "ttl": 300
+      },
+      "value": "v=spf1 -all",
+      "last_seen": "2026-12-28T16:39:05.298000"
+    },
+    {
+      "subdomain": "_dmarc",
+      "type": "TXT",
+      "options": {
+        "ttl": 300
+      },
+      "value": "v=DMARC1;p=reject;sp=reject;adkim=s;aspf=s",
+      "last_seen": "2026-12-28T09:50:16.035000"
+    },
+    {
+      "subdomain": "k2._domainkey",
+      "type": "TXT",
+      "options": {
+        "ttl": 300
+      },
+      "value": "v=DKIM1; p=",
+      "last_seen": "2026-12-23T12:14:12.839000"
+    },
+    {
+      "subdomain": "www",
+      "type": "A",
+      "options": {
+        "ttl": 300
+      },
+      "value": "104.20.23.154",
+      "last_seen": "2026-12-28T17:11:29.275000"
+    },
+    {
+      "subdomain": "www",
+      "type": "A",
+      "options": {
+        "ttl": 300
+      },
+      "value": "172.66.147.243",
+      "last_seen": "2026-12-28T17:11:29.275000"
+    },
+    {
+      "subdomain": "www",
+      "type": "AAAA",
+      "options": {
+        "ttl": 300
+      },
+      "value": "2606:4700:10::6814:179a",
+      "last_seen": "2026-12-28T17:12:00.075000"
+    },
+    {
+      "subdomain": "www",
+      "type": "AAAA",
+      "options": {
+        "ttl": 300
+      },
+      "value": "2606:4700:10::ac42:93f3",
+      "last_seen": "2026-12-28T17:12:00.075000"
+    }
+  ],
+  "more": false
+}

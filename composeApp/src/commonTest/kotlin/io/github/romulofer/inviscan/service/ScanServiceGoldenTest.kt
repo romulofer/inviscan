@@ -51,6 +51,11 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
         return accumulator.addCounting("dev.example.com")
     }
 
+    override suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
+        events += "RUN source ${stage.storedName} $domain"
+        return accumulator.addCounting("b.example.com", "${stage.storedName}.example.com")
+    }
+
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> {
         events += "RUN ffuf $domain $extras"
         return setOf("b.example.com", "admin.example.com", "noise.example.com")
@@ -130,14 +135,14 @@ class ScanServiceGoldenTest {
         Regex("\"appVersion\": \"[^\"]*\"") to "\"appVersion\": \"VERSION\"",
     )
 
-    private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null, httprobe: Boolean = false): String {
+    private suspend fun trace(name: String, preset: ScanPreset, profile: ProgramProfile? = null, httprobe: Boolean = false, sources: Set<ScanStage> = emptySet()): String {
         val fs = FakeFileSystem()
         val env = FakeEnv()
         val events = mutableListOf<String>()
         val service = ScanService(
             env, fs, TracingRunners(events), ToolInstaller(env, fs, UnreachablePlatform, Binaries(env, fs)),
             ScanHistoryRepository(env, fs), TimeSource { LocalDateTime(2026, 1, 2, 3, 4, 5) },
-            prefersHttprobe = { httprobe },
+            prefersHttprobe = { httprobe }, enabledSources = { sources },
         )
         val outcome = service.scanDomainWithProgress(
             "https://Example.com/x", StringsPt, preset, profile,
@@ -165,6 +170,11 @@ class ScanServiceGoldenTest {
             trace("completo", ScanPreset.Complete),
             trace("discreto com httprobe", ScanPreset.Discreet, httprobe = true),
             trace("completo com perfil e httprobe preferido", ScanPreset.Complete, fullProfile, httprobe = true),
+            trace("passivo com fontes extras", ScanPreset.Passive, sources = setOf(ScanStage.Wayback, ScanStage.CertSpotter)),
+            trace(
+                "personalizado com fonte desligada", ScanPreset.custom(setOf(ScanStage.Wayback, ScanStage.Shodan)),
+                sources = setOf(ScanStage.Wayback, ScanStage.CertSpotter),
+            ),
             trace("so ffuf", ScanPreset.custom(setOf(ScanStage.Ffuf))),
             trace("completo com perfil", ScanPreset.Complete, fullProfile),
             trace("passivo com perfil", ScanPreset.Passive, fullProfile),

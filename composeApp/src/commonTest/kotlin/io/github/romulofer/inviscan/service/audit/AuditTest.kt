@@ -24,6 +24,7 @@ import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
+import io.github.romulofer.inviscan.service.source.PassiveSources
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
@@ -88,15 +89,18 @@ class AuditTest {
     private var hour = 0
     private val apiKeys = listOf("api-key-123")
     private val customCommands = { CommandKeys.customized(prefs) }
+    private val passiveSources = PassiveSources(http, keyOf = { apiKeys.single() })
+    private var enabledSources = emptySet<ScanStage>()
     private val service = ScanService(
         env, fs,
-        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http) { FakeDnsResolver() },
+        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http, passiveSources) { FakeDnsResolver() },
         installer, history, TimeSource { LocalDateTime(2026, 1, 2, hour, 0) }, { apiKeys }, customCommands,
+        enabledSources = { enabledSources },
     )
     private val runner = ScanRunner(service, profiles) { apiKeys }
     private val store = AuditStore(fs)
     private var prefersHttprobe = false
-    private val replayer = ScanReplayer(fs, installer, profiles, customCommands, { apiKeys }) { prefersHttprobe }
+    private val replayer = ScanReplayer(fs, installer, profiles, customCommands, { apiKeys }, { prefersHttprobe }) { enabledSources }
 
     private val passive = ScanPreset.custom(setOf(ScanStage.Crtsh))
     private val profile = ProgramProfile(
@@ -270,7 +274,7 @@ class AuditTest {
         }
         val logs = mutableListOf<String>()
         val outcome = ScanService(
-            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), CrtshStage(http, prefs), http) { FakeDnsResolver() },
+            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), CrtshStage(http, prefs), http, passiveSources) { FakeDnsResolver() },
             installer, history,
         ).scanDomainWithProgress("example.com", StringsPt, passive, onLog = { logs += it })
         assertNull(assertNotNull(outcome.record).auditSha256)
@@ -320,6 +324,32 @@ class AuditTest {
         val lines = plan.differences.map { differenceLine(StringsPt, it) }
         assertEquals("assetfinder: ${tag["assetfinder"]}, agora versão desconhecida", lines[0])
         assertEquals("ffuf: executável diferente (${tag["ffuf"]})", lines[1])
+    }
+
+    @Test
+    fun repeticaoUsaAsFontesLigadasAgoraEAvisaSeMudaram() = runTest {
+        installTools()
+        enabledSources = setOf(ScanStage.Wayback, ScanStage.Shodan)
+        val quick = scan(ScanRequest("example.com", ScanPreset.Quick))
+        val custom = scan(ScanRequest("example.com", ScanPreset.custom(setOf(ScanStage.Crtsh, ScanStage.Wayback))))
+        assertEquals(emptyList(), ready(quick).differences)
+        assertEquals(ScanPreset.Quick, ready(quick).request.preset)
+        assertEquals(emptyList(), ready(custom).differences)
+
+        enabledSources = setOf(ScanStage.Shodan)
+        val changed = ReplayDifference.Sources(listOf(ScanStage.Wayback, ScanStage.Shodan), listOf(ScanStage.Shodan))
+        assertEquals(listOf<ReplayDifference>(changed), ready(quick).differences)
+        assertEquals("Fontes extras: antes Wayback Machine, Shodan; agora Shodan", differenceLine(StringsPt, changed))
+        assertEquals(listOf<ReplayDifference>(ReplayDifference.Sources(listOf(ScanStage.Wayback), emptyList())), ready(custom).differences)
+    }
+
+    @Test
+    fun auditoriaMascaraAChaveQueVaiNaUrl() = runTest {
+        enabledSources = setOf(ScanStage.Shodan)
+        val scan = scan(ScanRequest("example.com", passive.copy(id = "passive")))
+        val audit = fs.readText("${scan.outputDir}/audit.json")
+        assertTrue("https://api.shodan.io/dns/domain/example.com?key=****" in audit, audit)
+        assertTrue("api-key-123" !in audit)
     }
 
     @Test

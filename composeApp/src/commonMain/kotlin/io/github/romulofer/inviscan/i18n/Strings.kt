@@ -105,6 +105,13 @@ interface Strings {
     val dnsCustomUrlInvalid: String
     val sourceKeysSectionTitle: String
     val sourceKeysSectionHelper: String
+    val sourceCertSpotterHelper: String
+    val sourceWaybackHelper: String
+    val sourceCommonCrawlHelper: String
+    val sourceSecurityTrailsHelper: String
+    val sourceShodanHelper: String
+    val sourceVirusTotalHelper: String
+    val sourceNeedsKey: String
     val sourceKeysUnreadable: String
     val sourceKeyMissing: String
     val sourceKeySaved: String
@@ -134,6 +141,7 @@ interface Strings {
     val presetDiscreetDesc: String
     val presetCustom: String
     val presetCustomDesc: String
+    fun presetExtraSources(names: String): String
     val noiseNone: String
     val noiseLow: String
     val noiseHigh: String
@@ -142,6 +150,7 @@ interface Strings {
     val stageCrtsh: String
     val stageFfuf: String
     val stageDns: String
+    fun stageSource(name: String): String
     val stageHttprobe: String
     val stageGowitness: String
     val stagePassiveTag: String
@@ -243,6 +252,16 @@ interface Strings {
     val logCrtshTimeout: String
     fun logCrtshError(error: Any): String
     fun logCrtshAdded(count: Int): String
+    fun logSourceQuerying(name: String): String
+    fun logSourceNoKey(name: String): String
+    fun logSourceStatus(name: String, status: Int): String
+    fun logSourceRateLimited(name: String): String
+    fun logSourceKeyRejected(name: String, status: Int): String
+    fun logSourceBadResponse(name: String): String
+    fun logSourceFailed(name: String, error: Any): String
+    fun logSourcePartial(name: String): String
+    fun logSourceAdded(name: String, count: Int): String
+    fun logSourcesOff(names: String): String
     val logFfufEmpty: String
     fun logFfufRunning(command: String): String
     fun logFfufStartFailed(error: Any): String
@@ -385,6 +404,7 @@ interface Strings {
     val certificateValidityLabel: String
     val certificateNamesLabel: String
     val repeatNowHttprobe: String
+    fun repeatSourcesChanged(before: String, now: String): String
     val repeatNowNativeProber: String
     val hostTlsInvalid: String
     val hostRedirectBlocked: String

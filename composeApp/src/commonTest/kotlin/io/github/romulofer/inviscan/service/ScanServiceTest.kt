@@ -55,6 +55,9 @@ private class FakeRunners : StageRunners {
         ran += "assetfinder"; assetfinderLog?.let(onLog); return 0
     }
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int { ran += "crtsh"; return 0 }
+    override suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
+        ran += stage.storedName; accumulator += "${stage.storedName}.example.com"; return 1
+    }
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
     override suspend fun newDnsResolver() = dns
     override val asnLookupEnabled = false

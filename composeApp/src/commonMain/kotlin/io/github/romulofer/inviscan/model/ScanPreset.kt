@@ -18,6 +18,14 @@ data class ScanPreset(
     /** `true` se nenhuma etapa envia tráfego ao alvo. */
     val isPassiveOnly: Boolean get() = activeStages.isEmpty()
 
+    /**
+     * O que roda com as fontes [enabled] ligadas: os presets prontos usam todas elas; o
+     * personalizado, só as que ele escolheu.
+     */
+    fun withSources(enabled: Set<ScanStage>): ScanPreset = copy(
+        stages = if (id == CustomId) stages.filterTo(linkedSetOf()) { !it.isSource || it in enabled } else stages + enabled,
+    )
+
     companion object {
         val Passive = ScanPreset(
             id = "passive",

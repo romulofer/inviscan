@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5) and live-host enrichment (F4) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4) and more passive sources (F2) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -124,7 +124,22 @@ come in Phase 5.
   table with `sources` set. Failures of one source never fail the scan; the log says which source failed and why.
 - **Rules:** passive. Pagination and rate limits per source documented in code. Keyed sources are off until a
   key exists; keys come from 2.5.
-- **UI:** a "Sources" section in Settings with an on/off switch and key field per source; the custom preset
+- **Selection:** every source starts off. The built-in presets run all the sources that are on; the custom preset lists
+  them as stages and runs only the chosen ones. "Repeat this scan" uses the sources that are on now and warns when they
+  differ from the original scan.
+- **Limits per scan:**
+
+  | Source | Reads at most | Notes |
+  | --- | --- | --- |
+  | Cert Spotter | 10 pages of valid certificates | No key; few queries per hour. |
+  | Wayback Machine | 100k URLs or 90 s of transfer | Skips the pages of the root domain and `www`, which the index sorts first. |
+  | CommonCrawl | 100k URLs or 90 s of transfer | Latest crawl only; same filter. |
+  | SecurityTrails | 1 request | Key in a header. |
+  | Shodan | 5 pages, 1 credit each | Key in the URL (the API has no other way), masked in the log and the audit record. |
+  | VirusTotal | 10 pages of 40 names, 4 requests per minute | Key in a header. |
+
+  A list cut by a limit is reported in the log. Names found before a failure are kept.
+- **UI:** an "Extra sources" section in Settings with an on/off switch and key field per source; the custom preset
   lists them as stages.
 - **Acceptance:** recorded-response fixtures per source parse to the expected hosts; a 429 or timeout is
   logged and skipped.

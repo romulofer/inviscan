@@ -109,6 +109,7 @@ class FakeHttpTransport : HttpTransport {
         maxBodyBytes: Int,
         allowInvalidTls: Boolean,
         keepAlive: Boolean,
+        maxDurationMs: Int?,
     ): HttpResponse {
         val r = Request(url, headers, userAgent)
         requests += r
@@ -142,7 +143,8 @@ fun response(
     headers: Map<String, List<String>> = emptyMap(),
     tlsInvalid: Boolean = false,
     certificate: TlsCertificate? = null,
-) = HttpResponse(status, headers.mapKeys { it.key.lowercase() }, body.encodeToByteArray(), tlsInvalid, certificate)
+    truncated: Boolean = false,
+) = HttpResponse(status, headers.mapKeys { it.key.lowercase() }, body.encodeToByteArray(), tlsInvalid, certificate, truncated)
 
 fun certificate(host: String, sha256: String = "ab12") = TlsCertificate(
     "CN=$host", "CN=Test CA,O=Test", listOf(host, "alt.$host"), LocalDateTime(2026, 1, 1, 0, 0), LocalDateTime(2026, 4, 1, 12, 30), sha256,
