@@ -143,6 +143,18 @@ object StringsEn : Strings {
         "Placeholder: DOMAIN (target). No native -o; use redirection (> file) if you want to save."
     override val crtshCommandHelper: String =
         "Placeholder: DOMAIN (target). Use %25 for the % character."
+    override val dnsSectionTitle: String =
+        "DNS server"
+    override val dnsSectionHelper: String =
+        "DNS queries go to this server, not to the target. If it fails, the app uses the system DNS."
+    override val dnsCustom: String =
+        "Custom"
+    override val dnsCustomUrlLabel: String =
+        "DNS over HTTPS server URL"
+    override val dnsCustomUrlHelper: String =
+        "E.g. https://dns.example.com/dns-query. Until the URL is valid, the previous choice applies."
+    override val dnsCustomUrlInvalid: String =
+        "Invalid URL: use an https address. The previous choice still applies."
     override val saveAllButton: String =
         "Save all"
     override val languageLabel: String =

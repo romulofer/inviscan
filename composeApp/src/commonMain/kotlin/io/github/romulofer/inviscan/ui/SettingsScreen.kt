@@ -45,6 +45,7 @@ fun SettingsScreen(state: AppState, onBack: () -> Unit) {
                 FilterChip(state.theme == ThemeChoice.Dark, { state.changeTheme(ThemeChoice.Dark) }, { Text(s.themeDark) })
             }
             ToolsSettingsSection(state)
+            DnsSettingsSection(state)
             CommandsSettingsSection(state, onSaved = onBack)
         }
     }

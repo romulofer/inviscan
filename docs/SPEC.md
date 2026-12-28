@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1) and the stage pipeline (2.2) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2) and the DNS resolver (2.3) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -59,9 +59,10 @@ reports start and end times, which feeds per-stage timing (F7) and the audit rec
 ### 2.3 DNS resolver (decision Q2)
 
 New `DnsResolver` interface in `platform/` with `resolve(host): DnsInfo`. The default implementation uses
-DNS-over-HTTPS JSON (`HttpTransport`) because the JVM cannot query CNAME or TXT records and the same code then
-works on Android. The default endpoint is Cloudflare (`https://cloudflare-dns.com/dns-query`, JSON format);
-Google (`https://dns.google/resolve`) and Quad9 are selectable, and a custom URL is allowed. DNS queries
+DNS-over-HTTPS in the standard binary format (RFC 8484, over `HttpTransport`) because the JVM cannot query CNAME or TXT records and the same code then
+works on Android. The default endpoint is Cloudflare (`https://cloudflare-dns.com/dns-query`);
+Google (`https://dns.google/dns-query`) is selectable, and a custom `https` URL is allowed. Quad9 is not offered
+because it requires HTTP/2, which the app transport does not speak. DNS queries
 count as passive, since they go to the resolver, not to the target; the UI says so. A system-resolver
 fallback gives A/AAAA only.
 
@@ -290,7 +291,7 @@ Scheduling (F1) and queues (F7) need to run a scan without the UI: a `ScanRunner
 Decided on 2026-11-23:
 
 - **Q1 keys:** app-managed encrypted file, no OS keychain (see 2.5).
-- **Q2 DNS resolver:** Cloudflare DoH by default, Google, Quad9 or custom selectable (see 2.3).
+- **Q2 DNS resolver:** Cloudflare DoH by default, Google or custom selectable; Quad9 dropped (see 2.3).
 - **Q3 takeover fingerprints:** bundled with the app, versioned, optional user override (see F3).
 - **Q4 ASN lookup:** Team Cymru DNS through the DoH resolver, can be turned off (see F4).
 - **Q6 nuclei on Android:** yes, behind a size and run gate decided by a spike (see F6).

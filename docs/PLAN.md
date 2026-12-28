@@ -37,7 +37,7 @@ Goal: change the shape of the code, not behavior. The existing 20+ test files mu
    existing stages first, keep `ScanService` public API, keep log output and result files byte-identical in the
    existing `ScanServiceTest`. Then move the scope, profile and tool-install preamble into `ScanContext`.
    Risk: `ScanService` is 323 lines of interleaved concerns; do it as small extractions, tests green at each step.
-3. **DnsResolver (M).** Interface, DoH JSON implementation over `HttpTransport`, system-resolver fallback,
+3. **DnsResolver (M). Done.** Interface, DoH (RFC 8484) implementation over `HttpTransport`, system-resolver fallback,
    fake for tests, concurrency and rate limiting. Setting for the resolver endpoint.
 4. **Annotations store (S).** `AnnotationsRepository` with atomic writes, like `ScanHistoryRepository`.
 5. **Source credentials (M).** `SourceKeys` repository on top of `KeyValueStore` with the policy chosen in Q1,
@@ -149,7 +149,8 @@ Consequences for the plan:
 
 - Phase 0 task 5 builds the encrypted `source_keys.enc` store (AES-GCM, separate key file, session-only
   toggle) instead of a plain `KeyValueStore` entry.
-- Phase 0 task 3 ships Cloudflare as the default endpoint with a selector for Google, Quad9 and custom URLs.
+- Phase 0 task 3 ships Cloudflare as the default endpoint with a selector for Google and custom URLs. Quad9 was
+  dropped: it only accepts HTTP/2 and the app transport speaks HTTP/1.1.
 - Phase 2 task 2 gets the Team Cymru ASN lookup (TXT queries over the resolver, per-scan cache, off switch).
 - Phase 3 task 3 bundles `takeover_fingerprints.json` and adds the override import with schema validation.
 - Phase 6 task 1 becomes a spike first: Android builds of httpx and nuclei, APK growth measured against the

@@ -73,6 +73,12 @@ interface Strings {
     val domainPlaceholderHelper: String
     val assetfinderCommandHelper: String
     val crtshCommandHelper: String
+    val dnsSectionTitle: String
+    val dnsSectionHelper: String
+    val dnsCustom: String
+    val dnsCustomUrlLabel: String
+    val dnsCustomUrlHelper: String
+    val dnsCustomUrlInvalid: String
     val saveAllButton: String
     val languageLabel: String
     val languagePortuguese: String

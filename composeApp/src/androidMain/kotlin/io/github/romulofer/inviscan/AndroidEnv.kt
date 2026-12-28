@@ -5,6 +5,7 @@ import java.io.File
 import io.github.romulofer.inviscan.platform.JvmFileSystem
 import io.github.romulofer.inviscan.platform.JvmHttpTransport
 import io.github.romulofer.inviscan.platform.JvmProcessRunner
+import io.github.romulofer.inviscan.platform.JvmSystemDnsResolver
 import io.github.romulofer.inviscan.platform.JvmToolPlatform
 import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.Os
@@ -65,4 +66,5 @@ private fun buildAndroidContainer(context: Context): AppContainer = AppContainer
     http = JvmHttpTransport(),
     toolPlatform = JvmToolPlatform(),
     prefs = SharedPreferencesKeyValueStore(context),
+    systemDns = JvmSystemDnsResolver(),
 )

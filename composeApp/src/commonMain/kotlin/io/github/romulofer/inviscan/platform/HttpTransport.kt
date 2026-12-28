@@ -17,7 +17,8 @@ interface HttpTransport {
     /**
      * GET sem seguir redirecionamentos. Lê no máximo [maxBodyBytes] do corpo.
      * Com [allowInvalidTls], aceita certificados inválidos e marca
-     * [HttpResponse.tlsInvalid]. Lança em erro de rede ou timeout.
+     * [HttpResponse.tlsInvalid]. [keepAlive] reaproveita a conexão: só para
+     * muitas requisições ao mesmo servidor. Lança em erro de rede ou timeout.
      */
     suspend fun get(
         url: String,
@@ -26,5 +27,6 @@ interface HttpTransport {
         timeoutMs: Int = 30_000,
         maxBodyBytes: Int = 64 * 1024,
         allowInvalidTls: Boolean = false,
+        keepAlive: Boolean = false,
     ): HttpResponse
 }

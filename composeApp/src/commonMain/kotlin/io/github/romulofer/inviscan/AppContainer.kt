@@ -1,17 +1,21 @@
 package io.github.romulofer.inviscan
 
+import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
 import io.github.romulofer.inviscan.platform.ToolPlatform
+import io.github.romulofer.inviscan.repository.DnsSettings
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
 import io.github.romulofer.inviscan.service.DefaultStageRunners
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
+import io.github.romulofer.inviscan.service.dns.DohResolver
+import io.github.romulofer.inviscan.service.dns.FallbackResolver
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.util.Binaries
@@ -24,12 +28,14 @@ class AppContainer(
     val http: HttpTransport,
     toolPlatform: ToolPlatform,
     val prefs: KeyValueStore,
+    private val systemDns: DnsResolver,
 ) {
     val binaries = Binaries(env, fs)
     val installer = ToolInstaller(env, fs, toolPlatform, binaries)
     val history = ScanHistoryRepository(env, fs)
     val profiles = ProfileRepository(prefs)
     val presets = ScanPresetRepository(prefs)
+    val dnsSettings = DnsSettings(prefs)
 
     private val subprocess = SubprocessStages(env, fs, processes, prefs, binaries)
     val subprocessStages: SubprocessStages get() = subprocess
@@ -39,6 +45,9 @@ class AppContainer(
         DefaultStageRunners(subprocess, CrtshStage(http, prefs), http),
         installer, history,
     )
+
+    /** Resolvedor para um scan, com o servidor escolhido nas Configurações. */
+    fun newDnsResolver(): DnsResolver = FallbackResolver(DohResolver(http, dnsSettings.endpoint), systemDns)
 
     init {
         installer.registerBinDir()

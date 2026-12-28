@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan
 import io.github.romulofer.inviscan.platform.JvmFileSystem
 import io.github.romulofer.inviscan.platform.JvmHttpTransport
 import io.github.romulofer.inviscan.platform.JvmProcessRunner
+import io.github.romulofer.inviscan.platform.JvmSystemDnsResolver
 import io.github.romulofer.inviscan.platform.JvmToolPlatform
 import io.github.romulofer.inviscan.platform.Os
 import io.github.romulofer.inviscan.platform.PlatformEnv
@@ -51,5 +52,6 @@ fun createDesktopContainer(): AppContainer {
         http = JvmHttpTransport(),
         toolPlatform = JvmToolPlatform(),
         prefs = PropertiesKeyValueStore(File(env.supportDir, "preferences.properties")),
+        systemDns = JvmSystemDnsResolver(),
     )
 }

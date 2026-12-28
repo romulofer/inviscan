@@ -21,13 +21,14 @@ class JvmHttpTransport : HttpTransport {
         timeoutMs: Int,
         maxBodyBytes: Int,
         allowInvalidTls: Boolean,
+        keepAlive: Boolean,
     ): HttpResponse = withContext(Dispatchers.IO) {
         try {
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, trustAll = false)
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, trustAll = false)
         } catch (e: SSLException) {
             if (!allowInvalidTls) throw e
             // Certificado inválido (autoassinado, expirado, nome divergente): tenta de novo sem validar e marca.
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, trustAll = true).let {
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, trustAll = true).let {
                 HttpResponse(it.statusCode, it.headers, it.body, tlsInvalid = true)
             }
         }
@@ -39,9 +40,11 @@ class JvmHttpTransport : HttpTransport {
         userAgent: String?,
         timeoutMs: Int,
         maxBodyBytes: Int,
+        keepAlive: Boolean,
         trustAll: Boolean,
     ): HttpResponse {
         val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
+        var reusable = false
         try {
             conn.instanceFollowRedirects = false
             conn.connectTimeout = timeoutMs
@@ -60,9 +63,11 @@ class JvmHttpTransport : HttpTransport {
             }
             val stream = if (status >= 400) conn.errorStream else conn.inputStream
             val body = stream?.let { readLimited(it, maxBodyBytes) } ?: ByteArray(0)
+            reusable = keepAlive
             return HttpResponse(status, responseHeaders, body, tlsInvalid = false)
         } finally {
-            conn.disconnect()
+            // Sem disconnect, a conexão lida até o fim volta para o pool da plataforma.
+            if (!reusable) conn.disconnect()
         }
     }
 

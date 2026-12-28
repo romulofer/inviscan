@@ -1,5 +1,8 @@
 package io.github.romulofer.inviscan.support
 
+import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.platform.DnsException
+import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.HttpResponse
 import io.github.romulofer.inviscan.platform.HttpTransport
@@ -96,10 +99,21 @@ class FakeHttpTransport : HttpTransport {
         timeoutMs: Int,
         maxBodyBytes: Int,
         allowInvalidTls: Boolean,
+        keepAlive: Boolean,
     ): HttpResponse {
         val r = Request(url, headers, userAgent)
         requests += r
         return responder(r)
+    }
+}
+
+/** Respostas por host; host sem resposta programada falha com [DnsException]. */
+class FakeDnsResolver(private val answers: Map<String, DnsInfo> = emptyMap()) : DnsResolver {
+    val queried = mutableListOf<String>()
+
+    override suspend fun resolve(host: String): DnsInfo {
+        queried += host
+        return answers[host] ?: throw DnsException("sem resposta para $host")
     }
 }
 
