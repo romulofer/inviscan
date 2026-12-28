@@ -395,6 +395,8 @@ object StringsEn : Strings {
         "Sensitive headers with no value in this session: ${names}. Edit the program to enter them."
     override fun errorGeneric(error: Any): String =
         "[-] Error: ${error}"
+    override fun scanProfileNotFound(id: String): String =
+        "[-] Profile not found: $id. The scan was not started."
     override fun logSubfinderRunning(command: String): String =
         "[*] Running subfinder: ${command}"
     override fun logSubfinderError(code: Int): String =

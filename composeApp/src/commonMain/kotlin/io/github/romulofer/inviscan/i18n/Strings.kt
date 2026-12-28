@@ -199,6 +199,7 @@ interface Strings {
     fun authDialogProfile(name: String): String
     fun sensitiveMissingNote(names: String): String
     fun errorGeneric(error: Any): String
+    fun scanProfileNotFound(id: String): String
     fun logSubfinderRunning(command: String): String
     fun logSubfinderError(code: Int): String
     fun logSubfinderFailed(error: Any): String

@@ -58,10 +58,10 @@ class ProfileRepository(
     }
 
     /** Perfil ativo com os valores sensíveis da sessão preenchidos, ou `null`. */
-    fun getActive(): ProgramProfile? {
-        val id = activeId() ?: return null
-        return getAll().firstOrNull { it.id == id }?.let(::withSecrets)
-    }
+    fun getActive(): ProgramProfile? = activeId()?.let(::getById)
+
+    /** Perfil [id] com os valores sensíveis da sessão preenchidos, ou `null`. */
+    fun getById(id: String): ProgramProfile? = getAll().firstOrNull { it.id == id }?.let(::withSecrets)
 
     /**
      * Preenche os valores sensíveis a partir da sessão. Cabeçalhos sensíveis

@@ -15,9 +15,11 @@ import io.github.romulofer.inviscan.platform.isAndroid
 import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.SourceKeysStatus
 import io.github.romulofer.inviscan.service.ChecksumMismatchException
+import io.github.romulofer.inviscan.service.ScanRequest
+import io.github.romulofer.inviscan.service.ScanResult
+import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
-import io.github.romulofer.inviscan.util.identifyJuicyTargets
 import io.github.romulofer.inviscan.util.toolManifest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +35,6 @@ class ToolStatus(val name: String, val state: ToolState)
 enum class ThemeChoice { System, Light, Dark }
 
 enum class Lang(val code: String) { Pt("pt"), En("en") }
-
-/** Resultado do último scan, mostrado ao terminar. */
-class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>)
 
 /** Estado da UI: preferências, scan em andamento e histórico. */
 class AppState(val container: AppContainer, private val scope: CoroutineScope) {
@@ -153,6 +152,7 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         private set
     var probeProgress by mutableStateOf<Float?>(null)
         private set
+    /** Resultado do último scan, mostrado ao terminar. */
     var result by mutableStateOf<ScanResult?>(null)
         private set
     /** Domínio do último scan iniciado (nome dos arquivos de log exportados). */
@@ -163,8 +163,7 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     fun startScan(domain: String) {
         if (isScanning) return
         val s = strings
-        val p = preset
-        val profile = activeProfile
+        val request = ScanRequest(domain, preset, activeProfile?.id)
         isScanning = true
         scanDomain = domain
         logs = emptyList()
@@ -172,19 +171,12 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         probeProgress = null
         job = scope.launch(Dispatchers.Default) {
             try {
-                val outcome = container.scanService.scanDomainWithProgress(
-                    domain, s, preset = p, profile = profile,
+                val outcome = container.scanRunner.run(
+                    request, s,
                     onLog = { line -> logs = logs + line },
-                    onHttprobeStart = { probeProgress = 0f },
-                    onHttprobeProgress = { cur, total -> probeProgress = if (total == 0) 0f else cur.toFloat() / total },
-                    onHttprobeEnd = { probeProgress = null },
+                    onProbeProgress = { probeProgress = it },
                 )
-                val sorted = outcome.subdomains.sorted()
-                result = ScanResult(sorted, outcome.active.sorted(), identifyJuicyTargets(outcome.active).sorted())
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logs = logs + s.errorGeneric(e)
+                if (outcome is ScanRunOutcome.Completed) result = outcome.result
             } finally {
                 isScanning = false
                 probeProgress = null

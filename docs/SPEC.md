@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4) and the credentials store (2.5) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5) and the scan runner of 2.6 are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -94,7 +94,10 @@ them itself, with no dependency on the OS keychain:
 ### 2.6 Headless entry point
 
 Scheduling (F1) and queues (F7) need to run a scan without the UI: a `ScanRunner` in `commonMain` that
-`AppState`, a desktop CLI (`--scan <domain> --profile <id>`) and an Android worker all call.
+`AppState`, a desktop CLI (`--scan <domain> --profile <id>`) and an Android worker all call. The runner does not ask
+for authorization: each caller is responsible for it. A request that names a missing profile fails without scanning,
+because the profile carries the scope and the rate limit. `AppState` uses the runner today; the CLI and the worker
+come in Phase 5.
 
 ## 3. Traditional features
 

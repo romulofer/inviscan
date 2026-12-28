@@ -42,7 +42,7 @@ Goal: change the shape of the code, not behavior. The existing 20+ test files mu
 4. **Annotations store (S). Done.** `AnnotationsRepository` with atomic writes, like `ScanHistoryRepository`.
 5. **Source credentials (M). Done.** `SourceKeys` repository on top of `KeyValueStore` with the policy chosen in Q1,
    masked in logs, a Settings section skeleton. Tests assert keys never appear in any exported or logged text.
-6. **Headless runner (M).** Extract the scan start logic from `AppState.startScan` into `ScanRunner` used by
+6. **Headless runner (M). Done.** Extract the scan start logic from `AppState.startScan` into `ScanRunner` used by
    the UI. A desktop CLI entry (`--scan`) comes later in Phase 5.
 
 Exit criteria: all existing tests pass; a scan writes `hosts.json`; coverage of the new classes.

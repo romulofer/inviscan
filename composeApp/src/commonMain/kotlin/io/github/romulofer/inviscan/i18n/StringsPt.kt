@@ -395,6 +395,8 @@ object StringsPt : Strings {
         "Cabeçalhos sensíveis sem valor nesta sessão: ${names}. Edite o programa para informá-los."
     override fun errorGeneric(error: Any): String =
         "[-] Erro: ${error}"
+    override fun scanProfileNotFound(id: String): String =
+        "[-] Perfil não encontrado: $id. O scan não foi iniciado."
     override fun logSubfinderRunning(command: String): String =
         "[*] Executando subfinder: ${command}"
     override fun logSubfinderError(code: Int): String =

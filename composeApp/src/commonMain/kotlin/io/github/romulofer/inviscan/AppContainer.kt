@@ -15,6 +15,7 @@ import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
 import io.github.romulofer.inviscan.repository.SourceKeys
 import io.github.romulofer.inviscan.service.DefaultStageRunners
+import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.dns.DohResolver
@@ -51,6 +52,8 @@ class AppContainer(
         DefaultStageRunners(subprocess, CrtshStage(http, prefs), http),
         installer, history, secrets = sourceKeys::secrets,
     )
+
+    val scanRunner = ScanRunner(scanService, profiles, sourceKeys::secrets)
 
     /** Resolvedor para um scan, com o servidor escolhido nas Configurações. */
     fun newDnsResolver(): DnsResolver = FallbackResolver(DohResolver(http, dnsSettings.endpoint), systemDns)
