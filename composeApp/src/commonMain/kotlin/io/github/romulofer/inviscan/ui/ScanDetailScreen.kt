@@ -17,7 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -98,7 +98,7 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest) -> Unit = {}) {
+fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest) -> Unit = {}, onScanRelated: (String) -> Unit = {}) {
     val s = state.strings
     val record = state.selectedRecord
     val artifacts = state.selectedArtifacts
@@ -108,11 +108,13 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
     val scope = rememberCoroutineScope()
     val findings = index?.findings.orEmpty()
     val environments = artifacts?.environments.orEmpty()
+    val related = state.selectedRelated
     val clipboard = LocalClipboardManager.current
 
     var filter by remember { mutableStateOf(HostFilter()) }
     var sort by remember { mutableStateOf(HostSort.Host) }
     var tab by remember { mutableStateOf(DetailTab.Hosts) }
+    var relatedDomain by remember { mutableStateOf<String?>(null) }
     var openHost by remember { mutableStateOf<String?>(null) }
     var shown by remember { mutableStateOf<List<HostRecord>?>(null) }
 
@@ -168,9 +170,10 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
                 (DetailTab.Hosts to s.sectionWithCount(s.hostsSection, index?.size ?: 0)),
                 (DetailTab.Findings to s.sectionWithCount(s.hostFindingsLabel, findings.size)).takeIf { findings.isNotEmpty() },
                 (DetailTab.Environments to s.sectionWithCount(s.environmentsSection, environments.size)).takeIf { environments.isNotEmpty() },
+                (DetailTab.Related to s.sectionWithCount(s.relatedSection, related.size)).takeIf { related.isNotEmpty() },
             )
             if (tabs.size > 1) item {
-                PrimaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), Modifier.padding(bottom = 8.dp)) {
+                PrimaryScrollableTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), Modifier.padding(bottom = 8.dp), edgePadding = 0.dp) {
                     tabs.forEach { (value, title) -> Tab(tab == value, { tab = value }, text = { Text(title) }) }
                 }
             }
@@ -180,6 +183,9 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
             } else if (tab == DetailTab.Environments) {
                 item { Text(s.environmentsHelp, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
                 items(environments, key = { it.name }) { group -> EnvironmentCard(s, group, onOpen = { openHost = it }) }
+            } else if (tab == DetailTab.Related) {
+                item { Text(s.relatedHelp, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                items(related, key = { it.domain }) { asset -> RelatedAssetCard(s, asset, onScan = { relatedDomain = asset.domain }) }
             } else if (index != null && index.size > 0) {
                 stickyHeader {
                     Surface(color = MaterialTheme.colorScheme.background) {
@@ -212,6 +218,12 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
         }
     }
 
+    relatedDomain?.let { domain ->
+        RelatedScopeDialog(s, domain) { ok ->
+            relatedDomain = null
+            if (ok) onScanRelated(domain)
+        }
+    }
     openHost?.let { index?.get(it) }?.let { host ->
         HostSheet(
             s, host, annotations[host.host],
@@ -222,7 +234,7 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
     }
 }
 
-private enum class DetailTab { Hosts, Findings, Environments }
+private enum class DetailTab { Hosts, Findings, Environments, Related }
 
 @Composable
 private fun FindingRow(host: String, finding: Finding, onOpen: () -> Unit) {

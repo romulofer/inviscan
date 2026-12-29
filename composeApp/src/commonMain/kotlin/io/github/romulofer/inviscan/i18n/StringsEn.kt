@@ -280,7 +280,7 @@ object StringsEn : Strings {
     override val presetComplete: String =
         "Complete"
     override val presetCompleteDesc: String =
-        "Everything: name guessing (ffuf and DNS), liveness check, abandoned subdomains and screenshots. Slower and noisier."
+        "Everything: name guessing (ffuf and DNS), liveness check, abandoned subdomains, favicons and screenshots. Slower and noisier."
     override val presetDiscreet: String =
         "Discreet"
     override val presetDiscreetDesc: String =
@@ -322,7 +322,7 @@ object StringsEn : Strings {
     override val stageActiveTag: String =
         "active"
     override val customNeedsHttprobe: String =
-        "Screenshots require the liveness check."
+        "Requires the liveness check."
     override val customNeedsDns: String =
         "Requires the DNS stage."
     override val customNoStages: String =
@@ -813,6 +813,40 @@ object StringsEn : Strings {
         "Findings"
     override val findingsHelp: String =
         "Leads to confirm by hand. The app does not try to claim any resource."
+    override val stageFavicon: String =
+        "Favicons: downloads the icon of the live hosts"
+    override val logFaviconNone: String =
+        "[*] Favicons: no live host."
+    override fun logFaviconStarting(count: Int): String =
+        "[*] Downloading the favicon of $count host(s)…"
+    override fun logFaviconDone(count: Int): String =
+        "[+] Favicons: $count host(s) with an icon."
+    override val hostFaviconLabel: String =
+        "Favicon (hash)"
+    override val hostAnalyticsLabel: String =
+        "Analytics accounts"
+    override val relatedSection: String =
+        "Related"
+    override val relatedHelp: String =
+        "Domains that seem to have the same owner, from this scan and the last one of each other domain in the history. They are only suggestions, and the app does not scan them by itself. A shared favicon alone may be just the default icon of a common product."
+    override val relatedCertificate: String =
+        "Same certificate"
+    override val relatedAnalytics: String =
+        "Same analytics account"
+    override val relatedFavicon: String =
+        "Same favicon"
+    override val relatedThere: String =
+        "There"
+    override val relatedHere: String =
+        "Here"
+    override val relatedScanAction: String =
+        "Scan…"
+    override fun relatedScopeTitle(domain: String): String =
+        "Is $domain in scope?"
+    override val relatedScopeBody: String =
+        "Having the same owner does not put a domain in the program scope. Check the program rules first. The domain goes to the home screen, and the scan only starts when you ask for it."
+    override val relatedScopeConfirm: String =
+        "Checked, continue"
     override val environmentsSection: String =
         "Environments"
     override val environmentsHelp: String =

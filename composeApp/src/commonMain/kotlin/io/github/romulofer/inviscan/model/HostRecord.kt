@@ -22,6 +22,8 @@ data class HostRecord(
     val activeUrls: List<String> = emptyList(),
     /** Um resultado por esquema que respondeu; vazio quando o prober nativo não rodou. */
     val probes: List<ProbeResult> = emptyList(),
+    /** Hash do favicon, como em `http.favicon.hash` no Shodan. */
+    val faviconHash: Int? = null,
     val findings: List<Finding> = emptyList(),
     /** Rótulos livres; ver [HostTags]. */
     val tags: List<String> = emptyList(),

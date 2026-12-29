@@ -351,6 +351,18 @@ come in Phase 5.
 - **Rules:** the favicon and page fetch are active and in scope only. Related assets found on other domains are
   shown as suggestions, never scanned automatically; the user decides, with a prompt to check the program's
   scope first (this is also the "scope hygiene" case).
+- **Favicon stage:** active, part of the Complete preset and selectable in Custom; needs the liveness check. It tries the
+  icon the page declares, then `/favicon.ico`, with the profile headers and rate limit, and leaves the host only for
+  another one in the scope. The hash is the one Shodan calls `http.favicon.hash`.
+- **Analytics:** read from the page the native prober already downloads (its first 64 KB): Google Analytics, Tag Manager,
+  Ads and AdSense, and the Meta pixel. `UA-123456-7` is compared by account, and placeholder IDs are ignored.
+- **Certificate:** only one that is valid for the host counts, and CDN certificates that mix customers are ignored. Its
+  SAN names are enough to suggest another domain; no other scan is needed.
+- **Comparison:** done when the scan is opened, against the last scan of each other domain in the history, without
+  network traffic. Registrable domains are approximated with the common second levels (`com.br`, `co.uk`); there is no
+  public suffix list in the app.
+- **UI:** a Related tab in the scan detail. "Scan" shows the scope reminder and only fills in the domain on the home
+  screen. The favicon hash and the analytics IDs are in the host detail and in the JSON export.
 - **Acceptance:** fixtures with two domains sharing a certificate or analytics ID are linked; unrelated ones are not.
 
 ### U5. Maintenance windows

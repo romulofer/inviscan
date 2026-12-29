@@ -91,7 +91,7 @@ host seen in an earlier scan that no longer resolves.
 
 1. **U3 environment diff (M). Done.** Grouping by base name and environment token, diff and risk flags, a comparison
    view. No new network traffic.
-2. **U4 related assets (L).** Favicon fetch and hash, analytics ID extraction, certificate SAN linking, a
+2. **U4 related assets (L). Done.** Favicon fetch and hash, analytics ID extraction, certificate SAN linking, a
    "Related assets" view with suggestion-only behavior and a scope reminder.
 
 Exit criteria: fixture-driven tests for both; related assets are never scanned without user action.

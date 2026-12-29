@@ -280,7 +280,7 @@ object StringsPt : Strings {
     override val presetComplete: String =
         "Completo"
     override val presetCompleteDesc: String =
-        "Tudo: tentativa de nomes (ffuf e DNS), verificação, subdomínios abandonados e screenshots. Mais lento e mais ruidoso."
+        "Tudo: tentativa de nomes (ffuf e DNS), verificação, subdomínios abandonados, favicons e screenshots. Mais lento e mais ruidoso."
     override val presetDiscreet: String =
         "Discreto"
     override val presetDiscreetDesc: String =
@@ -322,7 +322,7 @@ object StringsPt : Strings {
     override val stageActiveTag: String =
         "ativa"
     override val customNeedsHttprobe: String =
-        "Screenshots exigem a verificação de ativos."
+        "Exige a verificação de ativos."
     override val customNeedsDns: String =
         "Exige a etapa DNS."
     override val customNoStages: String =
@@ -813,6 +813,40 @@ object StringsPt : Strings {
         "Achados"
     override val findingsHelp: String =
         "Indícios a confirmar à mão. O app não tenta registrar nenhum recurso."
+    override val stageFavicon: String =
+        "Favicons: baixa o ícone dos hosts ativos"
+    override val logFaviconNone: String =
+        "[*] Favicons: nenhum host ativo."
+    override fun logFaviconStarting(count: Int): String =
+        "[*] Baixando o favicon de $count host(s)…"
+    override fun logFaviconDone(count: Int): String =
+        "[+] Favicons: $count host(s) com ícone."
+    override val hostFaviconLabel: String =
+        "Favicon (hash)"
+    override val hostAnalyticsLabel: String =
+        "Contas de medição"
+    override val relatedSection: String =
+        "Relacionados"
+    override val relatedHelp: String =
+        "Domínios que parecem ter o mesmo dono, a partir deste scan e do último de cada outro domínio do histórico. São só sugestões, e o app não os escaneia sozinho. Um favicon igual, sem mais nada, pode ser só o ícone padrão de um produto comum."
+    override val relatedCertificate: String =
+        "Mesmo certificado"
+    override val relatedAnalytics: String =
+        "Mesma conta de medição"
+    override val relatedFavicon: String =
+        "Mesmo favicon"
+    override val relatedThere: String =
+        "Lá"
+    override val relatedHere: String =
+        "Aqui"
+    override val relatedScanAction: String =
+        "Escanear…"
+    override fun relatedScopeTitle(domain: String): String =
+        "$domain está no escopo?"
+    override val relatedScopeBody: String =
+        "Ter o mesmo dono não coloca um domínio no escopo do programa. Confira antes as regras do programa. O domínio vai para a tela inicial, e o scan só começa quando você pedir."
+    override val relatedScopeConfirm: String =
+        "Conferi, continuar"
     override val environmentsSection: String =
         "Ambientes"
     override val environmentsHelp: String =

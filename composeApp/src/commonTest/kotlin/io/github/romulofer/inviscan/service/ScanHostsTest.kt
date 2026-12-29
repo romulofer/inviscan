@@ -15,6 +15,7 @@ import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
@@ -72,6 +73,10 @@ private class OverlappingRunners(private val dns: () -> FakeDnsResolver) : Stage
     override suspend fun pages(
         urls: Collection<String>, headers: List<HttpHeader>, userAgent: String?, concurrency: Int, requestsPerSecond: Int?,
     ) = emptyMap<String, String>()
+
+    override suspend fun favicons(
+        targets: Collection<IconTarget>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?, concurrency: Int, requestsPerSecond: Int?,
+    ): Map<String, Int> = targets.associate { it.host to 42 }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) = Unit
 }

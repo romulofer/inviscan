@@ -126,4 +126,15 @@ class HttpProberTest {
         assertEquals(4 to 4, last)
         assertNull(r.first().title)
     }
+
+    @Test
+    fun guardaContasDeMedicaoEIconeDaPaginaFinal() = runTest {
+        http.responder = { r ->
+            if (r.url == "https://a.example.com") response(302, headers = mapOf("Location" to listOf("/app/")))
+            else response(200, "<link rel=icon href=i.png><script>gtag('config', 'G-AB12CD34EF')</script>", mapOf("Content-Type" to listOf("text/html")))
+        }
+        val r = HttpProber(http).probe(listOf("a.example.com")).first()
+        assertEquals(listOf("G-AB12CD34EF"), r.analyticsIds)
+        assertEquals("https://a.example.com/app/i.png", r.iconUrl)
+    }
 }

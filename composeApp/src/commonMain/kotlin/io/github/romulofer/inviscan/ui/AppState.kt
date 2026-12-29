@@ -24,6 +24,7 @@ import io.github.romulofer.inviscan.service.UnsupportedPlatformException
 import io.github.romulofer.inviscan.service.audit.AuditVerdict
 import io.github.romulofer.inviscan.service.audit.ReplayPlan
 import io.github.romulofer.inviscan.util.ExportFormat
+import io.github.romulofer.inviscan.util.RelatedAsset
 import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.androidUnsupportedTools
 import io.github.romulofer.inviscan.util.toolManifest
@@ -144,6 +145,10 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         private set
     var selectedArtifacts by mutableStateOf<ScanArtifacts?>(null)
         private set
+    /** Calculados depois de [selectedArtifacts]: dependem de outros scans. */
+    var selectedRelated by mutableStateOf<List<RelatedAsset>>(emptyList())
+        private set
+    private var artifactsJob: Job? = null
     /** Favoritos e notas do domínio selecionado, indexados pelo host. */
     var selectedAnnotations by mutableStateOf<Map<String, HostAnnotation>>(emptyMap())
         private set
@@ -155,9 +160,17 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     fun selectRecord(record: ScanRecord) {
         clearSelectedRecord()
         selectedRecord = record
-        scope.launch {
+        artifactsJob = scope.launch {
             val loaded = withContext(Dispatchers.IO) { loadScanArtifacts(container.fs, record) }
-            if (selectedRecord?.id == record.id) selectedArtifacts = loaded
+            selectedArtifacts = loaded
+            selectedRelated = try {
+                withContext(Dispatchers.IO) { container.relatedAssets.find(record, loaded.hosts.hosts) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Sem o histórico, o resto do scan continua disponível.
+                emptyList()
+            }
         }
         annotationsJob = scope.launch {
             container.annotations.revision.collect {
@@ -215,9 +228,11 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     fun acknowledgeAuthorization() = AuthorizationAck(strings.authDialogCheckbox, TimeSource.System.now())
 
     fun clearSelectedRecord() {
+        artifactsJob?.cancel()
         annotationsJob?.cancel()
         selectedRecord = null
         selectedArtifacts = null
+        selectedRelated = emptyList()
         selectedAnnotations = emptyMap()
         annotationError = null
     }

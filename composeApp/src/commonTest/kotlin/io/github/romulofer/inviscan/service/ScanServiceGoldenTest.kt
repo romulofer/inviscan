@@ -12,6 +12,7 @@ import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
@@ -104,6 +105,13 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
     ): Map<String, String> {
         events += "RUN pages $urls headers=${headers.map { it.name }} ua=$userAgent c=$concurrency rps=$requestsPerSecond"
         return urls.associateWith { "There isn't a GitHub Pages site here." }
+    }
+
+    override suspend fun favicons(
+        targets: Collection<IconTarget>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?, concurrency: Int, requestsPerSecond: Int?,
+    ): Map<String, Int> {
+        events += "RUN favicons ${targets.map { it.page }} headers=${headers.map { it.name }} ua=$userAgent scope=${scope != null} c=$concurrency rps=$requestsPerSecond"
+        return targets.associate { it.host to 42 }
     }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) {

@@ -156,7 +156,7 @@ class AuditTest {
         assertEquals(profile.scope, audit.profile?.scope)
         assertEquals(profile.rateLimit, audit.profile?.rateLimit)
         assertTrue(audit.usedNativeProber)
-        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "dns", "candidates", "httprobe", "takeover", "gowitness"), audit.stages.map { it.id })
+        assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "dns", "candidates", "httprobe", "takeover", "favicon", "gowitness"), audit.stages.map { it.id })
 
         // O prober nativo substitui o httprobe: nenhum comando para essa etapa.
         assertEquals(listOf("subfinder", "assetfinder", "crtsh", "ffuf", "gowitness"), audit.commands.map { it.stage })

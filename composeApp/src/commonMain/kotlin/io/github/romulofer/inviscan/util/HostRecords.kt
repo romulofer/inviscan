@@ -48,6 +48,8 @@ fun buildHostRecords(
     networks: Map<String, List<NetworkInfo>> = emptyMap(),
     /** Por nome normalizado. */
     findings: Map<String, List<Finding>> = emptyMap(),
+    /** Por nome normalizado. */
+    favicons: Map<String, Int> = emptyMap(),
 ): List<HostRecord> {
     val sourcesByHost = mutableMapOf<String, MutableSet<String>>()
     for ((source, hosts) in sources) {
@@ -74,6 +76,7 @@ fun buildHostRecords(
             networks = dns[host]?.ips.orEmpty().flatMap { networks[it].orEmpty() }.distinct(),
             activeUrls = urlsByHost[host].orEmpty(),
             probes = probesByHost[host].orEmpty(),
+            faviconHash = favicons[host],
             findings = findings[host].orEmpty(),
             tags = listOfNotNull(
                 HostTags.JUICY.takeIf { host in juicyHosts },
@@ -88,6 +91,7 @@ fun buildHostRecords(
 
 internal val HostRecord.statuses get() = probes.map { "${it.statusCode}" }.distinct()
 internal val HostRecord.titles get() = probes.mapNotNull(ProbeResult::title).distinct()
+internal val HostRecord.analyticsIds get() = probes.flatMap { it.analyticsIds }.distinct()
 internal val DnsInfo.ips get() = a + aaaa
 internal val HostRecord.ips get() = dns?.ips.orEmpty()
 internal val HostRecord.certificates: List<TlsCertificate> get() = probes.mapNotNull { it.certificate }.distinct()

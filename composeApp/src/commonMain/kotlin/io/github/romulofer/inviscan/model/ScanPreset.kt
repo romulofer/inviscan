@@ -50,6 +50,7 @@ data class ScanPreset(
                 ScanStage.Candidates,
                 ScanStage.Httprobe,
                 ScanStage.Takeover,
+                ScanStage.Favicon,
                 ScanStage.Gowitness,
             ),
             noise = ScanNoise.High,

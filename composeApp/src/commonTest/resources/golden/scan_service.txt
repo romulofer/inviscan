@@ -425,6 +425,9 @@ PROBE 1/10
 PROBE end
 LOG [+] 5 endereços responderam.
 LOG [*] Subdomínios abandonados: nenhum host para verificar.
+LOG [*] Baixando o favicon de 4 host(s)…
+RUN favicons [https://a.example.com/, https://Dev.example.com/, https://x.other.com/, https://admin.example.com/] headers=[] ua=null scope=false c=20 rps=null
+LOG [+] Favicons: 4 host(s) com ícone.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -463,6 +466,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "candidates",
             "httprobe",
             "takeover",
+            "favicon",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -519,6 +523,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "favicon",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -537,7 +547,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "ada2d1b9b9058cb2d4614670fd91c795168f9c30fba9a0ee5ee407071ab01ae3"
+            "sha256": "c9d6e516ffaa7d8ef80a43009dcde8f2d0c5095060b4ddc8b22e0748a27cbda1"
         },
         {
             "path": "juicy_targets.txt",
@@ -545,7 +555,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "07823b59985a24743448e2836e5c05a74f0a62de1b8115546233b971789a0eb5"
+            "sha256": "b0a812ed488c612ff272c2cc7f165f6b5bd22d6e6736b32a2526cf24df50c696"
         },
         {
             "path": "probe.json",
@@ -563,7 +573,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"}],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -626,6 +636,13 @@ https://admin.example.com
     },
     {
       "id": "takeover",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "favicon",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -921,6 +938,9 @@ PROBE 1/8
 PROBE end
 LOG [+] 4 endereços responderam.
 LOG [*] Subdomínios abandonados: nenhum host para verificar.
+LOG [*] Baixando o favicon de 3 host(s)…
+RUN favicons [https://a.example.com/, https://Dev.example.com/, https://admin.example.com/] headers=[X-Bug-Bounty, Authorization] ua=UA/1 scope=true c=3 rps=5
+LOG [+] Favicons: 3 host(s) com ícone.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -959,6 +979,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "candidates",
             "httprobe",
             "takeover",
+            "favicon",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -1015,6 +1036,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "favicon",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -1058,7 +1085,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "d557919881b146962069c4948097f14746e409aa0d39e55c0d8a3af88bd419d1"
+            "sha256": "fc73f254e3385a871bbdb64dfa59da800d337fa80c49562707a03a221b2c213d"
         },
         {
             "path": "juicy_targets.txt",
@@ -1066,7 +1093,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "6f25dd16818a3291592f9801d194d634e46829e43af58a92a22da49a66de8e29"
+            "sha256": "9dc4438cee586a9437ea37f874da224ff3ff74ab97568806d5ad65a38c78f401"
         },
         {
             "path": "probe.json",
@@ -1086,7 +1113,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -1149,6 +1176,13 @@ https://admin.example.com
     },
     {
       "id": "takeover",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "favicon",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -1679,6 +1713,9 @@ PROBE 1/8
 PROBE end
 LOG [+] 4 endereços responderam.
 LOG [*] Subdomínios abandonados: nenhum host para verificar.
+LOG [*] Baixando o favicon de 3 host(s)…
+RUN favicons [https://a.example.com/, https://Dev.example.com/, https://admin.example.com/] headers=[X-Bug-Bounty, Authorization] ua=UA/1 scope=true c=3 rps=5
+LOG [+] Favicons: 3 host(s) com ícone.
 LOG [+] Total de subdomínios únicos encontrados: 6
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -1717,6 +1754,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "candidates",
             "httprobe",
             "takeover",
+            "favicon",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -1773,6 +1811,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "favicon",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -1816,7 +1860,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "d557919881b146962069c4948097f14746e409aa0d39e55c0d8a3af88bd419d1"
+            "sha256": "fc73f254e3385a871bbdb64dfa59da800d337fa80c49562707a03a221b2c213d"
         },
         {
             "path": "juicy_targets.txt",
@@ -1824,7 +1868,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "6f25dd16818a3291592f9801d194d634e46829e43af58a92a22da49a66de8e29"
+            "sha256": "9dc4438cee586a9437ea37f874da224ff3ff74ab97568806d5ad65a38c78f401"
         },
         {
             "path": "probe.json",
@@ -1844,7 +1888,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
 ==== /docs/inviscan/02012026_030405/fora_do_escopo.txt
 x.other.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"}],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","ffuf"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"admin.example.com","sources":["ffuf"],"dns":{"resolves":true,"a":["192.0.2.2"],"cname":["admin.provider.test"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://admin.example.com"],"probes":[{"host":"admin.example.com","url":"https://admin.example.com","statusCode":200,"finalUrl":"https://admin.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -1907,6 +1951,13 @@ https://admin.example.com
     },
     {
       "id": "takeover",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "favicon",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",
@@ -2241,6 +2292,9 @@ PROBE 1/4
 PROBE end
 LOG [+] 2 endereços responderam.
 LOG [*] Subdomínios abandonados: nenhum host para verificar.
+LOG [*] Baixando o favicon de 1 host(s)…
+RUN favicons [https://Dev.example.com/] headers=[] ua=null scope=true c=7 rps=null
+LOG [+] Favicons: 1 host(s) com ícone.
 LOG [+] Total de subdomínios únicos encontrados: 5
 LOG [+] Criado diretório base: /docs/inviscan
 LOG [+] Criado diretório do scan: /docs/inviscan/02012026_030405
@@ -2279,6 +2333,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "candidates",
             "httprobe",
             "takeover",
+            "favicon",
             "gowitness"
         ],
         "httprobeConcurrency": null
@@ -2331,6 +2386,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "hostsAdded": 0
         },
         {
+            "id": "favicon",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
             "id": "gowitness",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
@@ -2369,7 +2430,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "hosts.json",
-            "sha256": "3caf92f9e4a79f8a25ba2c7fa1db6233d0e9cf07c81bea95efbeb1cd9f62e75e"
+            "sha256": "2e89f116b126fba99ed09a91d1441c1d60bec80f22fe1a43db118f6c7ffdda84"
         },
         {
             "path": "juicy_targets.txt",
@@ -2377,7 +2438,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "7fdff32cb7d1a7eda6251b2f584653b5f48a5b91874e1cab22c738b3d087a407"
+            "sha256": "c1fa109373b91d41114a30c670870f5a70bb3facd656085d79d46dadd102b2a4"
         },
         {
             "path": "probe.json",
@@ -2399,7 +2460,7 @@ a.example.com
 x.other.com
 b.example.com
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"inScope":false,"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"}],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"inScope":false,"dns":{"resolves":true,"a":["198.51.100.1"]},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"inScope":false,"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/juicy_targets.txt
 https://Dev.example.com
 https://dev.example.com
@@ -2454,6 +2515,13 @@ https://dev.example.com
     },
     {
       "id": "takeover",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "favicon",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",

@@ -18,6 +18,7 @@ import io.github.romulofer.inviscan.service.pipeline.CandidateStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
 import io.github.romulofer.inviscan.service.pipeline.DanglingCnameStep
 import io.github.romulofer.inviscan.service.pipeline.DnsStage
+import io.github.romulofer.inviscan.service.pipeline.FaviconStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
 import io.github.romulofer.inviscan.service.pipeline.FfufStage
 import io.github.romulofer.inviscan.service.pipeline.HistoryStep
@@ -34,6 +35,7 @@ import io.github.romulofer.inviscan.service.pipeline.SourceStage
 import io.github.romulofer.inviscan.service.pipeline.SubfinderStage
 import io.github.romulofer.inviscan.service.pipeline.TakeoverStage
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.ScopeMatcher
@@ -100,6 +102,16 @@ interface StageRunners {
         requestsPerSecond: Int?,
     ): Map<String, String>
 
+    /** Hash do favicon de cada host que tem um. */
+    suspend fun favicons(
+        targets: Collection<IconTarget>,
+        headers: List<HttpHeader>,
+        userAgent: String?,
+        scope: ScopeMatcher?,
+        concurrency: Int,
+        requestsPerSecond: Int?,
+    ): Map<String, Int>
+
     suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink)
 }
 
@@ -139,7 +151,7 @@ class ScanService(
         pipeline = Pipeline(
             listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
                 discovery +
-                listOf(HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), SaveResultsStep(env, fs, time), screenshots),
+                listOf(HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), FaviconStage(runners), SaveResultsStep(env, fs, time), screenshots),
             time,
         )
     }

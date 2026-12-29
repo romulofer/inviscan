@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /** Resultado do teste de um host em um esquema (`http` ou `https`). */
 @Serializable
@@ -32,6 +33,10 @@ data class ProbeResult(
     val headerNames: List<String> = emptyList(),
     /** Tecnologias reconhecidas, com versão quando informada (`nginx/1.25`). Ver [TechFingerprints]. */
     val tech: List<String> = emptyList(),
+    /** Contas de medição e anúncios da página. Ver [analyticsIds]. */
+    val analyticsIds: List<String> = emptyList(),
+    /** Ícone que a página declara, em URL absoluta. Só serve durante o scan. */
+    @Transient val iconUrl: String? = null,
     /** O do próprio host, não o do destino de um redirecionamento. Nulo em `http`. */
     val certificate: TlsCertificate? = null,
     /** Certificado inválido (autoassinado, expirado, nome divergente). */
@@ -80,6 +85,17 @@ internal fun resolveLocation(base: String, location: String): String {
             "$hostPart$dir/$loc"
         }
     }
+}
+
+/**
+ * Um redirecionamento de [origin] só é seguido (e só recebe os cabeçalhos do perfil) se o destino
+ * for o mesmo host ou estiver explicitamente em [scope].
+ */
+internal fun mayFollowRedirect(origin: ParsedUrl, targetUrl: String, scope: ScopeMatcher?): Boolean {
+    val target = ParsedUrl.parse(targetUrl) ?: return false
+    if (target.scheme != "http" && target.scheme != "https") return false
+    if (target.host == origin.host && target.port == origin.port) return true
+    return scope != null && scope.hasIncludeRules && scope.isInScope(target.host)
 }
 
 /**
@@ -179,7 +195,7 @@ class HttpProber(
             if (!isRedirect) break
 
             val target = resolveLocation(url, location!!)
-            if (!mayFollow(start, target)) {
+            if (!mayFollowRedirect(start, target, scope)) {
                 // De http para https no mesmo host não há o que avisar: o https é testado à parte.
                 if (ParsedUrl.parse(target)?.host != start.host) redirectTo = withoutSecrets(target)
                 break
@@ -204,24 +220,14 @@ class HttpProber(
             cookieNames = cookies,
             headerNames = r.headers.keys.sorted(),
             tech = fingerprints.detect(r.headers, cookies, html),
+            analyticsIds = html?.let(::analyticsIds).orEmpty(),
+            iconUrl = html?.let(::declaredIcon)?.let { resolveLocation(url, it) },
             certificate = certificate,
             tlsInvalid = tlsInvalid,
             redirectBlocked = redirectTo != null,
             redirectTo = redirectTo,
             durationMs = started.elapsedNow().inWholeMilliseconds,
         )
-    }
-
-    /**
-     * Um redirecionamento só é seguido (e só recebe os cabeçalhos do perfil) se
-     * o destino for o mesmo host ou estiver explicitamente no escopo.
-     */
-    private fun mayFollow(origin: ParsedUrl, targetUrl: String): Boolean {
-        val target = ParsedUrl.parse(targetUrl) ?: return false
-        if (target.scheme != "http" && target.scheme != "https") return false
-        if (target.host == origin.host && target.port == origin.port) return true
-        val s = scope
-        return s != null && s.hasIncludeRules && s.isInScope(target.host)
     }
 
     internal companion object {

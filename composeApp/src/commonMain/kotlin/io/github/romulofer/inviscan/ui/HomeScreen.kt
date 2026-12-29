@@ -66,6 +66,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Candidates -> s.stageCandidates
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Takeover -> s.stageTakeover
+    ScanStage.Favicon -> s.stageFavicon
     ScanStage.Gowitness -> s.stageGowitness
     else -> s.stageSource(stage.sourceLabel.orEmpty())
 }
@@ -86,9 +87,16 @@ fun noiseLabel(s: Strings, noise: ScanNoise) = when (noise) {
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun HomeScreen(state: AppState, onScan: (String, AuthorizationAck?) -> Unit, onOpenSettings: () -> Unit, onEditProfile: (String?) -> Unit = {}, onOpenRecord: (ScanRecord) -> Unit = {}) {
+fun HomeScreen(
+    state: AppState,
+    onScan: (String, AuthorizationAck?) -> Unit,
+    onOpenSettings: () -> Unit,
+    onEditProfile: (String?) -> Unit = {},
+    onOpenRecord: (ScanRecord) -> Unit = {},
+    initialDomain: String = "",
+) {
     val s = state.strings
-    var domainText by remember { mutableStateOf("") }
+    var domainText by remember { mutableStateOf(initialDomain) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingDomain by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }

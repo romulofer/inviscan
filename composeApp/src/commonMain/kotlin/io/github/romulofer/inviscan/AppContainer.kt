@@ -29,6 +29,7 @@ import io.github.romulofer.inviscan.service.audit.RecordingProcessRunner
 import io.github.romulofer.inviscan.service.audit.ScanReplayer
 import io.github.romulofer.inviscan.service.dns.DohResolver
 import io.github.romulofer.inviscan.service.dns.FallbackResolver
+import io.github.romulofer.inviscan.service.related.RelatedAssetFinder
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
@@ -76,6 +77,7 @@ class AppContainer(
     val scanRunner = ScanRunner(scanService, profiles, sourceKeys::secrets)
 
     val audits = AuditStore(fs)
+    val relatedAssets = RelatedAssetFinder(fs, history)
     val replayer = ScanReplayer(
         fs, installer, profiles, { CommandKeys.customized(prefs) }, sourceKeys::secrets,
         livenessSettings::prefersHttprobe, sourceSettings::enabled, takeoverRules::load,

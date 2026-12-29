@@ -411,6 +411,23 @@ interface Strings {
     val hostFinalUrlLabel: String
     val hostFindingsLabel: String
     val findingsHelp: String
+    val stageFavicon: String
+    val logFaviconNone: String
+    fun logFaviconStarting(count: Int): String
+    fun logFaviconDone(count: Int): String
+    val hostFaviconLabel: String
+    val hostAnalyticsLabel: String
+    val relatedSection: String
+    val relatedHelp: String
+    val relatedCertificate: String
+    val relatedAnalytics: String
+    val relatedFavicon: String
+    val relatedThere: String
+    val relatedHere: String
+    val relatedScanAction: String
+    fun relatedScopeTitle(domain: String): String
+    val relatedScopeBody: String
+    val relatedScopeConfirm: String
     val environmentsSection: String
     val environmentsHelp: String
     val environmentsNoDifference: String

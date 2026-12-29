@@ -29,6 +29,7 @@ import io.github.romulofer.inviscan.model.HostAnnotation
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.TlsCertificate
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.util.analyticsIds
 import io.github.romulofer.inviscan.util.certificates
 import io.github.romulofer.inviscan.util.display
 import io.github.romulofer.inviscan.util.ips
@@ -91,6 +92,8 @@ private fun HostFacts(s: Strings, host: HostRecord) {
         Fact("CNAME", host.dns?.cname?.joinToString())
         Fact(s.hostNetworkLabel, host.networks.joinToString { it.label })
         Fact(s.filterTech, host.tech.joinToString())
+        Fact(s.hostAnalyticsLabel, host.analyticsIds.joinToString())
+        Fact(s.hostFaviconLabel, host.faviconHash?.toString())
         if (host.findings.isNotEmpty()) {
             Text(s.hostFindingsLabel, style = MaterialTheme.typography.titleSmall)
             host.findings.sortedByDescending { it.severity }.forEach { Text("${it.severity.name.lowercase()} ${it.kind}: ${it.evidence}") }

@@ -27,13 +27,14 @@ enum class ScanStage(
     Candidates(isActive = false),
     Httprobe(isActive = true, tool = "httprobe"),
     Takeover(isActive = true),
+    Favicon(isActive = true),
     Gowitness(isActive = true, tool = "gowitness");
 
     /** Etapas das quais esta depende para ter o que processar. */
     val requires: Set<ScanStage>
         get() = when (this) {
             Candidates, Takeover -> setOf(Dns)
-            Gowitness -> setOf(Httprobe)
+            Favicon, Gowitness -> setOf(Httprobe)
             else -> emptySet()
         }
 
@@ -41,7 +42,7 @@ enum class ScanStage(
     val isSource: Boolean get() = sourceLabel != null
 
     /** Descobre subdomínios; as demais só trabalham com os já descobertos. */
-    val findsHosts: Boolean get() = this != Dns && this != Httprobe && this != Takeover && this != Gowitness
+    val findsHosts: Boolean get() = this != Dns && this != Httprobe && this != Takeover && this != Favicon && this != Gowitness
 
     /** Nome estável para persistência. */
     val storedName: String get() = name.lowercase()

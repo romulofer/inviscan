@@ -95,6 +95,9 @@ class ScanContext(
     val active = mutableListOf<String>()
     var probes: List<ProbeResult> = emptyList()
 
+    /** Hash do favicon por nome normalizado. */
+    var favicons: Map<String, Int> = emptyMap()
+
     /** Preenchidos por [SaveResultsStep]. */
     var scanDir: String? = null
     var juicy: List<String> = emptyList()

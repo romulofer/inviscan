@@ -7,6 +7,8 @@ import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.service.probe.HttpProber
 import io.github.romulofer.inviscan.service.probe.ProbeResult
+import io.github.romulofer.inviscan.service.related.FaviconFetcher
+import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
@@ -81,6 +83,15 @@ class DefaultStageRunners(
         concurrency: Int,
         requestsPerSecond: Int?,
     ) = PageFetcher(http, headers, userAgent, concurrency, requestsPerSecond).fetch(urls)
+
+    override suspend fun favicons(
+        targets: Collection<IconTarget>,
+        headers: List<HttpHeader>,
+        userAgent: String?,
+        scope: ScopeMatcher?,
+        concurrency: Int,
+        requestsPerSecond: Int?,
+    ) = FaviconFetcher(http, headers, userAgent, scope, concurrency, requestsPerSecond).hashes(targets)
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.gowitness(activeSubdomains, scanDirectory, strings, extras, onLog)

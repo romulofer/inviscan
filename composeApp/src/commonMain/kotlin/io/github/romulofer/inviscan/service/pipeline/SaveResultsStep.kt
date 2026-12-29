@@ -31,7 +31,7 @@ class SaveResultsStep(
         saveLists(ctx, scanDir)
         saveJuicyTargets(ctx, scanDir)
 
-        ctx.hosts = buildHostRecords(ctx.subdomains, ctx.outOfScope, ctx.active, ctx.juicy, ctx.probes, ctx.sources, ctx.startedAt, ctx.dns, ctx.networks, ctx.findings)
+        ctx.hosts = buildHostRecords(ctx.subdomains, ctx.outOfScope, ctx.active, ctx.juicy, ctx.probes, ctx.sources, ctx.startedAt, ctx.dns, ctx.networks, ctx.findings, ctx.favicons)
             .map { withPast(it, ctx.past[it.host]) }
         try {
             hostStore.save(scanDir, ctx.hosts)
