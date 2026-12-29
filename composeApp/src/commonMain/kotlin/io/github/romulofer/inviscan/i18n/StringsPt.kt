@@ -893,6 +893,120 @@ object StringsPt : Strings {
         "[*] Retomando o scan: $done etapa(s) já terminada(s)."
     override val logScanInterrupted: String =
         "[!] Scan interrompido. Você pode retomá-lo pelo histórico."
+    override val monitorsTitle: String =
+        "Monitores"
+    override val monitorsEmpty: String =
+        "Nenhum monitor. Um monitor repete o scan de um domínio e avisa do que mudou."
+    override val monitorsDesktopHint: String =
+        "Os monitores rodam enquanto o app está aberto. Para rodar com ele fechado, agende o comando `inviscan --monitors` no sistema."
+    override val monitorsAndroidHint: String =
+        "O Android decide a hora exata e pode atrasar ou cortar um scan para poupar bateria. Um scan cortado continua na próxima vez."
+    override val monitorCreate: String =
+        "Novo monitor"
+    override val monitorSave: String =
+        "Criar monitor"
+    override val monitorIntervalLabel: String =
+        "Repetir"
+    override val monitorNotifyLabel: String =
+        "Avisar quando houver"
+    override val notifyNewHost: String =
+        "Host novo"
+    override val notifyNewLiveHost: String =
+        "Host ativo novo"
+    override val notifyNewFinding: String =
+        "Achado novo"
+    override val notifyAnyChange: String =
+        "Qualquer mudança"
+    override val monitorAuthNote: String =
+        "A autorização vale para todas as execuções deste monitor, até você o pausar ou apagar."
+    override val monitorPaused: String =
+        "Pausado"
+    override val monitorPause: String =
+        "Pausar"
+    override val monitorEnable: String =
+        "Reativar"
+    override val monitorRunNow: String =
+        "Rodar agora"
+    override val monitorOpenScan: String =
+        "Ver scan"
+    override val monitorScanDeleted: String =
+        "Este scan não está mais no histórico."
+    override val monitorDeleteQuestion: String =
+        "Apagar o monitor?"
+    override val monitorDeleteBody: String =
+        "Ele para de rodar e esquece o que já viu. Os scans já feitos ficam no histórico."
+    override val monitorNeverRan: String =
+        "Ainda não rodou"
+    override val monitorFirstRun: String =
+        "Primeira execução: serve de base para as próximas."
+    override val monitorNoChanges: String =
+        "Nada mudou"
+    override val monitorTag: String =
+        "Monitor"
+    override val monitorUnknownPreset: String =
+        "As etapas deste monitor são de outra versão do app. Crie-o de novo."
+    override val monitorNoAuthorization: String =
+        "Falta a autorização para as etapas ativas. Crie o monitor de novo."
+    override val monitorNothingFound: String =
+        "O scan não achou nenhum host. A rede ou as fontes podem ter falhado, e por isso nada foi comparado."
+    override val monitorResultMissing: String =
+        "O resultado do scan não está no histórico."
+    override val monitorStalled: String =
+        "O scan foi cortado várias vezes na mesma etapa. Ele pode ser retomado pelo histórico."
+    override val notificationChannelName: String =
+        "Mudanças nos monitores"
+    override val alreadyRunning: String =
+        "O InviScan já está aberto ou rodando um scan agendado. Esta janela continua assim que ele terminar."
+    override val cliAlreadyRunning: String =
+        "[!] O InviScan já está aberto. Os monitores rodam nele."
+    override val cliNeedsAuthorization: String =
+        "Este preset contata o alvo. Repita com --authorized se você tem autorização para testar este domínio."
+    override val cliNoMonitorsDue: String =
+        "[*] Nenhum monitor na hora de rodar."
+    override fun monitorEvery(hours: Int): String =
+        if (hours % 24 == 0) (hours / 24).let { if (it == 1) "a cada dia" else "a cada $it dias" } else if (hours == 1) "a cada hora" else "a cada $hours h"
+    override fun monitorNext(time: String): String =
+        "Próxima: $time"
+    override fun monitorLast(time: String, status: String): String =
+        "Última: $time · $status"
+    override fun monitorHosts(count: Int): String =
+        "Hosts: $count"
+    override fun changeNewHosts(count: Int): String =
+        "Hosts novos: $count"
+    override fun changeNewLive(count: Int): String =
+        "Ativos novos: $count"
+    override fun changeNewFindings(count: Int): String =
+        "Hosts com achado novo: $count"
+    override fun changeGoneHosts(count: Int): String =
+        "Hosts que sumiram: $count"
+    override fun changeGoneLive(count: Int): String =
+        "Deixaram de responder: $count"
+    override fun changeGoneFindings(count: Int): String =
+        "Hosts com achado resolvido: $count"
+    override fun monitorNoticeTitle(domain: String): String =
+        "InviScan: $domain"
+    override fun monitorMissingHeaders(names: String): String =
+        "Os valores sigilosos destes cabeçalhos do perfil não são gravados e precisam ser preenchidos com o app aberto: $names. Sem eles, as etapas ativas não rodam."
+    override fun cliUnknownOption(option: String): String =
+        "Opção desconhecida ou incompleta: $option"
+    override fun cliUnknownPreset(name: String, known: String): String =
+        "Preset desconhecido: $name. Use: $known."
+    override fun cliUnknownProfile(name: String): String =
+        "Nenhum perfil, ou mais de um, com o id ou nome $name. Veja --list-profiles."
+    override fun cliMonitorResult(domain: String, status: String, details: String): String =
+        "[*] $domain: $status. $details"
+    override val cliUsage: String =
+        """
+        Uso:
+          inviscan                          abre o app
+          inviscan --monitors               roda os monitores que estão na hora e termina
+          inviscan --scan <domínio>         escaneia um domínio e termina
+              --profile <id ou nome>        perfil do programa: escopo, limites e cabeçalhos
+              --preset <preset>             passive (padrão), quick, complete ou discreet
+              --authorized                  confirma que você tem autorização; exigido fora do preset passive
+          inviscan --list-profiles          lista os perfis
+          inviscan --help                   mostra esta ajuda
+        """.trimIndent()
     override val environmentsSection: String =
         "Ambientes"
     override val environmentsHelp: String =

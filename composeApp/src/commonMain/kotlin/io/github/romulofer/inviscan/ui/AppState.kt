@@ -9,6 +9,7 @@ import io.github.romulofer.inviscan.i18n.StringsEn
 import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HostAnnotation
+import io.github.romulofer.inviscan.model.Monitor
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
@@ -18,15 +19,11 @@ import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.SourceKeysStatus
 import io.github.romulofer.inviscan.service.ChecksumMismatchException
 import io.github.romulofer.inviscan.service.ScanRequest
-import io.github.romulofer.inviscan.service.ScanResult
-import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
 import io.github.romulofer.inviscan.service.audit.AuditVerdict
 import io.github.romulofer.inviscan.service.audit.ReplayPlan
 import io.github.romulofer.inviscan.service.checkpoint.ResumePlan
 import io.github.romulofer.inviscan.service.queue.JobStatus
-import io.github.romulofer.inviscan.service.queue.QueueListener
-import io.github.romulofer.inviscan.service.queue.ScanJob
 import io.github.romulofer.inviscan.util.ExportFormat
 import io.github.romulofer.inviscan.util.RelatedAsset
 import io.github.romulofer.inviscan.util.TimeSource
@@ -51,7 +48,7 @@ enum class Lang(val code: String) { Pt("pt"), En("en") }
 class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     private val prefs = container.prefs
 
-    var lang by mutableStateOf(if (prefs.getString("locale") == "en") Lang.En else Lang.Pt)
+    var lang by mutableStateOf(if (prefs.getString(AppContainer.LOCALE_KEY) == "en") Lang.En else Lang.Pt)
         private set
     var theme by mutableStateOf(
         ThemeChoice.entries.firstOrNull { it.name == prefs.getString("theme_mode") } ?: ThemeChoice.System,
@@ -62,7 +59,7 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
 
     fun changeLang(value: Lang) {
         lang = value
-        prefs.putString("locale", value.code)
+        prefs.putString(AppContainer.LOCALE_KEY, value.code)
     }
 
     fun changeTheme(value: ThemeChoice) {
@@ -248,54 +245,17 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     }
 
     // Scan
-    var isScanning by mutableStateOf(false)
-        private set
-    var logs by mutableStateOf<List<String>>(emptyList())
-        private set
-    var probeProgress by mutableStateOf<Float?>(null)
-        private set
-    /** Resultado do último scan, mostrado ao terminar. */
-    var result by mutableStateOf<ScanResult?>(null)
-        private set
-    /** Domínio do último scan iniciado (nome dos arquivos de log exportados). */
-    var scanDomain by mutableStateOf<String?>(null)
-        private set
-
+    val live get() = container.liveScan
     val queue get() = container.queue
 
-    /** Acompanha a fila: a tela do scan mostra sempre o mais recente. */
-    private val queueListener = object : QueueListener {
-        override fun onStart(job: ScanJob) {
-            isScanning = true
-            scanDomain = job.domain
-            logs = emptyList()
-            result = null
-            probeProgress = null
-            reloadHistory()
-        }
-
-        override fun onLog(line: String) {
-            logs = logs + line
-        }
-
-        override fun onProbeProgress(fraction: Float?) {
-            probeProgress = fraction
-        }
-
-        override fun onFinish(job: ScanJob, outcome: ScanRunOutcome?) {
-            if (outcome is ScanRunOutcome.Completed) result = outcome.result
-            isScanning = false
-            probeProgress = null
-            reloadHistory()
-        }
-    }
-
-    /** Lê a fila gravada e o que ficou interrompido. Chame ao abrir o app. Não inicia nenhum scan. */
+    /** Lê a fila, os monitores e o que ficou interrompido, e acompanha o histórico. Chame ao abrir a tela. Não inicia nenhum scan. */
     fun restoreQueue() {
         scope.launch(Dispatchers.IO) {
             queue.restore()
-            reloadHistory()
+            // Também lê o histórico pela primeira vez.
+            container.history.revision.collect { reloadHistory() }
         }
+        inApp { container.monitors.restore() }
     }
 
     /** Escaneia [domain] com o preset e o perfil selecionados. Ver [startScan]. */
@@ -316,24 +276,48 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
 
     private fun enqueue(add: suspend () -> Unit): Boolean {
         val runsNow = queue.jobs.value.none { it.status == JobStatus.Queued || it.status == JobStatus.Running }
-        scope.launch(Dispatchers.Default) {
+        inApp {
             add()
-            queue.drain({ strings }, queueListener)
+            container.startQueue()
         }
         return runsNow
     }
 
     fun cancelJob(id: String) {
-        scope.launch(Dispatchers.Default) { queue.cancel(id) }
+        inApp { queue.cancel(id) }
     }
 
     fun clearFinishedJobs() {
-        scope.launch(Dispatchers.Default) { queue.clearFinished() }
+        inApp { queue.clearFinished() }
     }
 
     fun cancelScan() {
         queue.jobs.value.firstOrNull { it.status == JobStatus.Running }?.let { cancelJob(it.id) }
     }
+
+    /** Continua mesmo que a tela feche logo depois. */
+    private fun inApp(block: suspend () -> Unit) {
+        container.scope.launch { block() }
+    }
+
+    // Monitores
+    val monitors get() = container.monitors.monitors
+
+    /** Cria um monitor, que já roda pela primeira vez. */
+    fun addMonitor(monitor: Monitor) = inApp {
+        container.monitors.add(monitor)
+        container.monitors.tick()
+    }
+
+    fun setMonitorEnabled(id: String, enabled: Boolean) = inApp { container.monitors.setEnabled(id, enabled) }
+
+    fun runMonitor(id: String) = inApp { container.monitors.runNow(id) }
+
+    fun removeMonitor(id: String) = inApp { container.monitors.remove(id) }
+
+    /** Scan [id] do histórico, ou `null` se foi apagado. */
+    suspend fun findRecord(id: String): ScanRecord? =
+        withContext(Dispatchers.IO) { runCatching { container.history.getAll() }.getOrDefault(emptyList()).firstOrNull { it.id == id } }
 
     // Chaves de API
     var sourceKeys by mutableStateOf<SourceKeysStatus?>(null)

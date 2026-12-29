@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- O app verifica hosts também por http: sem usesCleartextTraffic, o Android recusaria todos em silêncio. -->
     <application
+        android:name=".InviScanApplication"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="InviScan"

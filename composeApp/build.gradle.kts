@@ -61,6 +61,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
+            implementation(libs.androidx.work.runtime)
         }
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)

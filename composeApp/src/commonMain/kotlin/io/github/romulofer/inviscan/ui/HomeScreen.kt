@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
@@ -25,10 +26,7 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.Icon
@@ -50,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.changesSummary
 import io.github.romulofer.inviscan.i18n.presetName
 import io.github.romulofer.inviscan.model.ScanNoise
 import io.github.romulofer.inviscan.model.AuthorizationAck
@@ -60,9 +59,7 @@ import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanStatus
 import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.ScanJob
-import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.display
-import io.github.romulofer.inviscan.util.validateAndNormalizeDomain
 
 fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Subfinder -> s.stageSubfinder
@@ -108,12 +105,15 @@ fun HomeScreen(
     onScan: (String, AuthorizationAck?) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenQueue: () -> Unit = {},
+    onOpenMonitors: () -> Unit = {},
     onEditProfile: (String?) -> Unit = {},
     onOpenRecord: (ScanRecord) -> Unit = {},
     initialDomain: String = "",
 ) {
     val s = state.strings
     val jobs by state.queue.jobs.collectAsState()
+    val monitors by state.monitors.collectAsState()
+    val monitorRuns = remember(monitors) { monitors.flatMap { it.runs }.associateBy { it.scanId } }
     var domainText by remember { mutableStateOf(initialDomain) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingDomain by remember { mutableStateOf<String?>(null) }
@@ -124,21 +124,10 @@ fun HomeScreen(
     fun begin() {
         val raw = domainText.trim()
         if (raw.isEmpty()) return
-        val domain = try {
-            validateAndNormalizeDomain(raw)
-        } catch (e: IllegalArgumentException) {
-            error = e.message
-            return
-        }
-        if (state.preset.withSources(state.enabledSources).stages.isEmpty()) {
-            error = s.customNoStages
-            return
-        }
-        val profile = state.activeProfile
-        if (profile != null && !profile.scope.isEmpty) {
-            val scope = ScopeMatcher(profile.scope.include, profile.scope.exclude)
-            if (!scope.allowsScanOf(domain)) {
-                error = s.scopeBlockedSnack(domain, profile.name)
+        val domain = when (val target = checkScanTarget(s, raw, state.preset.withSources(state.enabledSources), state.activeProfile)) {
+            is ScanTarget.Ok -> target.domain
+            is ScanTarget.Invalid -> {
+                error = target.error
                 return
             }
         }
@@ -156,6 +145,7 @@ fun HomeScreen(
                     if (jobs.isNotEmpty()) IconButton(onClick = onOpenQueue) {
                         BadgedBox(badge = { if (pending > 0) Badge { Text("$pending") } }) { Icon(Icons.AutoMirrored.Filled.List, s.queueTitle) }
                     }
+                    IconButton(onClick = onOpenMonitors) { Icon(Icons.Filled.Notifications, s.monitorsTitle) }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, s.settingsTitle) }
                 },
             )
@@ -178,23 +168,7 @@ fun HomeScreen(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (state.profiles.isNotEmpty()) {
-                        var expanded by remember { mutableStateOf(false) }
-                        ExposedDropdownMenuBox(expanded, { expanded = it }, modifier = Modifier.weight(1f)) {
-                            OutlinedTextField(
-                                value = state.profiles.firstOrNull { it.id == state.activeProfileId }?.name ?: s.programNoProfile,
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text(s.programProfileLabel) },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                                modifier = Modifier.fillMaxWidth().menuAnchor(),
-                            )
-                            ExposedDropdownMenu(expanded, { expanded = false }) {
-                                DropdownMenuItem(text = { Text(s.programNoProfile) }, onClick = { state.setActiveProfile(null); expanded = false })
-                                state.profiles.forEach { p ->
-                                    DropdownMenuItem(text = { Text(p.name) }, onClick = { state.setActiveProfile(p.id); expanded = false })
-                                }
-                            }
-                        }
+                        ProfileDropdown(state, state.activeProfileId, state::setActiveProfile, Modifier.weight(1f))
                         state.activeProfileId?.let { id ->
                             IconButton(onClick = { onEditProfile(id) }) { Icon(Icons.Filled.Edit, s.programEditTitle) }
                         }
@@ -229,7 +203,12 @@ fun HomeScreen(
                                         s.scanListSubtitle(r.startedAt.display(), r.finishedAt?.display() ?: "-", r.subdomainsFound),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
-                                    unfinishedLabel(s, r, job)?.let {
+                                    val run = monitorRuns[r.id]
+                                    listOfNotNull(
+                                        s.monitorTag.takeIf { run != null || job?.monitorId != null },
+                                        unfinishedLabel(s, r, job),
+                                        run?.changes?.takeUnless { it.isEmpty }?.let { changesSummary(s, it) },
+                                    ).joinToString(" · ").ifEmpty { null }?.let {
                                         Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                     }
                                 }

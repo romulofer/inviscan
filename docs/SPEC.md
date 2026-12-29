@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing, resume and queue (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing, resume and queue (F7), scheduled scans and monitoring (F1), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -95,27 +95,42 @@ them itself, with no dependency on the OS keychain:
 ### 2.6 Headless entry point
 
 Scheduling (F1) and queues (F7) need to run a scan without the UI: a `ScanRunner` in `commonMain` that
-`AppState`, a desktop CLI (`--scan <domain> --profile <id>`) and an Android worker all call. The runner does not ask
+the queue calls for `AppState`, the desktop CLI (`--scan <domain> --profile <id>`) and the Android worker. The runner does not ask
 for authorization: each caller is responsible for it. A request that names a missing profile fails without scanning,
-because the profile carries the scope and the rate limit. `AppState` uses the runner today; the CLI and the worker
-come in Phase 5.
+because the profile carries the scope and the rate limit.
 
 ## 3. Traditional features
 
-### F1. Scheduled scans and monitoring
+### F1. Scheduled scans and monitoring (implemented, except windows)
 
-- **Behavior:** A `Monitor` is (domain, profile, preset, interval, notify rule). On each run it scans and
-  compares with the previous run of the same monitor; hosts with no earlier `firstSeen` are "new".
-- **Notify rule:** new host, new live host, new finding (default), or any change.
-- **Android:** WorkManager periodic work (minimum 15 min), network-required constraint, a notification with
-  the count and a deep link to the scan. **Desktop:** in-app scheduler while the app runs; optional CLI mode
-  for use from systemd timer, cron or launchd. System tray notification through AWT where supported.
-- **Rules:** scheduled runs use the same authorization: the dialog acknowledgement is stored per monitor when
-  created, with its text and time (feeds U6). Active presets need that explicit acknowledgement. U5 windows
-  apply.
-- **UI:** Monitors screen (list, create, pause, run now, last result), a badge on the history list.
+- **Behavior:** A `Monitor` is (domain, profile, preset, interval, notify rule), saved in `monitors.json`. When it is due
+  it puts a normal scan in the queue (F7) and compares the result with its earlier runs. What it has seen is kept in
+  `monitors/<id>.json`, so deleting the history does not make known hosts look new.
+  - The first run is only the baseline. Out-of-scope hosts are ignored.
+  - A host is new if this monitor never saw it and no earlier scan of the domain did (`firstSeen`). A host that
+    disappears and comes back is not new, and neither is a live host that was live before: sources fail often.
+  - A finding is new if the previous run that could check it did not have it. Without a DNS answer, the findings of a
+    host stay as they were.
+  - A scan with no hosts at all, or with no live host when there were some, says more about the network than about the
+    target: the first is a failed run, the second does not change what is known to be live.
+- **Notify rule:** new host, new live host, new finding (default), or any change, which also covers hosts, live hosts and
+  findings that disappeared. A rule that depends on a stage outside the preset is not offered. The notification has
+  only the domain and the counts; the hosts are in the Monitors screen.
+- **Interval:** 1 hour to 7 days, counted from the start of the last run. Missed runs do not pile up.
+- **Android:** one WorkManager periodic job (30 min, network required) runs the monitors that are due; the notification
+  opens the scan. **Desktop:** in-app check once a minute while the app is open, and `inviscan --monitors` for systemd,
+  cron or launchd (see `MONITORS.md`). Notifications use `notify-send` on Linux and the AWT tray elsewhere.
+- **Forced stop:** a run cut by the system or by closing the app continues from its checkpoint at the next check, with
+  the authorization of the monitor. After a few cuts without finishing a new stage it is marked as failed. A run the
+  user cancelled is not continued.
+- **Single instance:** on the desktop a lock file allows one InviScan at a time, because the window and the command line
+  write the same files.
+- **Rules:** the dialog acknowledgement is stored per monitor when created, with its text and time (feeds U6). Active
+  presets do not run without it, nor when a secret header of the profile has no value, which is always the case after a
+  restart. U5 windows will apply.
+- **UI:** Monitors screen (list, create, pause, run now, delete, last result), a mark with the changes on the history list.
 - **Acceptance:** with a fake clock and fake runners, a monitor fires once per interval, never overlaps with
-  itself, skips outside its window, and notifies exactly for the hosts that are new.
+  itself, and notifies exactly for the hosts that are new. Skipping outside its window comes with U5.
 
 ### F2. More passive sources
 
@@ -255,7 +270,8 @@ come in Phase 5.
 - **Queue (implemented):** a FIFO of (domain, profile, preset) jobs run one at a time, saved in
   `scan_queue.json`, with per-job status and cancel. Every scan goes through it. Leaving the scan screen no
   longer cancels the scan; there is a cancel button. Jobs pending when the app closed come back on hold and only
-  run when the user continues the queue, so opening the app never sends traffic by itself. Used by F1 and U5.
+  run when the user continues the queue. Jobs of monitors are dropped instead: the monitor asks for them again. Used by
+  F1 and U5.
 - **Timing (implemented):** `meta.json` has `stages: [{id, startedAt, finishedAt, status,
   hostsAdded}]`; the scan detail screen shows it, and so does the Markdown report (F8). `status` is
   always `done`, because a stage that did not finish is not recorded; stages skipped by the profile stay in `skippedStages`. Older scans have

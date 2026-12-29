@@ -67,8 +67,8 @@ fun ScanScreen(state: AppState, onBack: () -> Unit) {
         }
     }
     val listState = rememberLazyListState()
-    LaunchedEffect(state.logs.size) {
-        if (state.logs.isNotEmpty()) listState.animateScrollToItem(state.logs.lastIndex)
+    LaunchedEffect(state.live.logs.size) {
+        if (state.live.logs.isNotEmpty()) listState.animateScrollToItem(state.live.logs.lastIndex)
     }
 
     Scaffold(
@@ -84,46 +84,46 @@ fun ScanScreen(state: AppState, onBack: () -> Unit) {
                 actions = {
                     TextButton(
                         onClick = {
-                            clipboard.setText(AnnotatedString(state.logs.joinToString("\n")))
+                            clipboard.setText(AnnotatedString(state.live.logs.joinToString("\n")))
                             toast(s.logsCopied)
                         },
-                        enabled = state.logs.isNotEmpty(),
+                        enabled = state.live.logs.isNotEmpty(),
                     ) { Text(s.copyLogs) }
                     TextButton(
                         onClick = {
-                            val logs = state.logs
+                            val logs = state.live.logs
                             run({ s.saveLogsFailed(it) }) {
-                                s.logsSavedAt(saveLogsFile(state.container.fs, state.container.env, TimeSource.System, logs, state.scanDomain))
+                                s.logsSavedAt(saveLogsFile(state.container.fs, state.container.env, TimeSource.System, logs, state.live.domain))
                             }
                         },
-                        enabled = state.logs.isNotEmpty(),
+                        enabled = state.live.logs.isNotEmpty(),
                     ) { Text(s.saveLogsToFile) }
                 },
             )
         },
     ) { padding ->
         Column(Modifier.padding(padding).padding(16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (state.isScanning) {
+            if (state.live.isScanning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.padding(2.dp))
                     Text(s.scanning, Modifier.weight(1f))
                     TextButton(onClick = state::cancelScan) { Text(s.scanCancel) }
                 }
             }
-            state.probeProgress?.let {
+            state.live.probeProgress?.let {
                 Text(s.verifyingHttprobe, fontWeight = FontWeight.Bold)
                 LinearProgressIndicator(progress = { it }, modifier = Modifier.fillMaxWidth())
             }
 
             Text(s.executionLog, style = MaterialTheme.typography.titleSmall)
             LazyColumn(state = listState, modifier = Modifier.weight(1f).fillMaxWidth()) {
-                items(state.logs.size) { i ->
-                    val line = state.logs[i]
+                items(state.live.logs.size) { i ->
+                    val line = state.live.logs[i]
                     Text(line, color = logColor(line), fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, modifier = Modifier.padding(vertical = 2.dp))
                 }
             }
 
-            state.result?.let { r ->
+            state.live.result?.let { r ->
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(s.resultsTitle, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))

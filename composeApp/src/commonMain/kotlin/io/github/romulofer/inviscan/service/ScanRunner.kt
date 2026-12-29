@@ -95,6 +95,9 @@ class ScanRunner(
     /** Há progresso gravado do scan [scanId]. */
     fun canResume(scanId: String): Boolean = service.checkpointOf(scanId) != null
 
+    /** Quantas etapas do scan interrompido [scanId] já terminaram. Nulo se não há progresso gravado. */
+    fun stagesDone(scanId: String): Int? = service.checkpointOf(scanId)?.stages?.size
+
     /** Ver [ScanService.recoverInterrupted]. Uma falha aqui não impede o uso do app. */
     suspend fun recover() {
         try {

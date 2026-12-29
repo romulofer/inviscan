@@ -60,13 +60,17 @@ fun createAndroidContainer(context: Context): AppContainer {
     return buildAndroidContainer(context)
 }
 
-private fun buildAndroidContainer(context: Context): AppContainer = AppContainer(
-    env = AndroidEnv(context),
-    fs = JvmFileSystem(),
-    processes = JvmProcessRunner(),
-    http = JvmHttpTransport(),
-    toolPlatform = JvmToolPlatform(),
-    prefs = SharedPreferencesKeyValueStore(context),
-    systemDns = JvmSystemDnsResolver(),
-    cipher = JvmAesGcmCipher(),
-)
+private fun buildAndroidContainer(context: Context): AppContainer {
+    val prefs = SharedPreferencesKeyValueStore(context)
+    return AppContainer(
+        env = AndroidEnv(context),
+        fs = JvmFileSystem(),
+        processes = JvmProcessRunner(),
+        http = JvmHttpTransport(),
+        toolPlatform = JvmToolPlatform(),
+        prefs = prefs,
+        systemDns = JvmSystemDnsResolver(),
+        cipher = JvmAesGcmCipher(),
+        notifier = AndroidNotifier(context) { AppContainer.stringsOf(prefs) },
+    )
+}

@@ -1,5 +1,12 @@
 package io.github.romulofer.inviscan.platform
 
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.async
+import kotlinx.coroutines.Dispatchers
 import com.sun.net.httpserver.HttpServer
 import com.sun.net.httpserver.HttpsConfigurator
 import com.sun.net.httpserver.HttpsServer
@@ -105,6 +112,22 @@ class JvmHttpTransportTest {
         } finally {
             release.countDown()
             (created.executor as ExecutorService).shutdown()
+        }
+    }
+
+    @Test
+    fun cancelarNaoEsperaOServidorQueNaoResponde() = runBlocking {
+        java.net.ServerSocket(0).use { server ->
+            val accepted = async(Dispatchers.IO) { server.accept() }
+            val request = launch { JvmHttpTransport().get("http://127.0.0.1:${server.localPort}/", timeoutMs = 60_000) }
+            val socket = accepted.await()
+            socket.soTimeout = 5_000
+            // Leu o pedido: o cliente já espera a resposta.
+            assertTrue(socket.getInputStream().read() >= 0)
+            withTimeout(5_000) { request.cancelAndJoin() }
+            // A conexão foi fechada, não abandonada.
+            withContext(Dispatchers.IO) { while (socket.getInputStream().read() >= 0) Unit }
+            socket.close()
         }
     }
 }

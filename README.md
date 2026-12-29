@@ -13,6 +13,9 @@ Targets: Android and Desktop (JVM: Linux, Windows, macOS).
 
 Gradle 9.5.1 (AGP 8.13 is not compatible with Gradle 9.6+; moving past 9.5 needs AGP 9, which splits the Android app into its own module).
 
+Scheduled scans and the command line (`inviscan --monitors`, `inviscan --scan <domain>`) are described in
+[docs/MONITORS.md](docs/MONITORS.md).
+
 ## Layout (`composeApp/src`)
 
 - `commonMain`: models, `util/` (validation, scope matcher, profile args, tool manifest), `service/` (scan pipeline, prober, installer), `repository/`, `i18n/` (pt-BR + en, generated from the Flutter ARB files), `platform/` (interfaces), `ui/`.

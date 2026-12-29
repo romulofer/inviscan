@@ -1,9 +1,13 @@
 package io.github.romulofer.inviscan
 
+import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.StringsEn
+import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.HttpTransport
 import io.github.romulofer.inviscan.platform.KeyValueStore
+import io.github.romulofer.inviscan.platform.Notifier
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.ProcessRunner
 import io.github.romulofer.inviscan.platform.SecretCipher
@@ -12,6 +16,7 @@ import io.github.romulofer.inviscan.repository.AnnotationsRepository
 import io.github.romulofer.inviscan.repository.DnsSettings
 import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.LivenessSettings
+import io.github.romulofer.inviscan.repository.MonitorRepository
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.repository.QueueRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
@@ -32,14 +37,27 @@ import io.github.romulofer.inviscan.service.checkpoint.CheckpointStore
 import io.github.romulofer.inviscan.service.checkpoint.ResumePlanner
 import io.github.romulofer.inviscan.service.dns.DohResolver
 import io.github.romulofer.inviscan.service.dns.FallbackResolver
+import io.github.romulofer.inviscan.service.monitor.MonitorService
 import io.github.romulofer.inviscan.service.queue.ScanQueue
 import io.github.romulofer.inviscan.service.related.RelatedAssetFinder
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
+import io.github.romulofer.inviscan.ui.LiveScan
 import io.github.romulofer.inviscan.util.Binaries
 import io.github.romulofer.inviscan.util.secretValues
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /** Dependências do app, montadas uma vez pelo ponto de entrada de cada plataforma. */
 class AppContainer(
@@ -51,7 +69,14 @@ class AppContainer(
     val prefs: KeyValueStore,
     private val systemDns: DnsResolver,
     cipher: SecretCipher,
+    notifier: Notifier = Notifier.None,
 ) {
+    /** Vive tanto quanto o app: um scan não pode parar porque uma tela fechou. */
+    val scope = CoroutineScope(
+        // Uma falha inesperada (disco cheio, arquivo ilegível) não pode derrubar o app.
+        SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, error -> error.printStackTrace() },
+    )
+
     val binaries = Binaries(env, fs)
     val installer = ToolInstaller(env, fs, toolPlatform, binaries)
     val history = ScanHistoryRepository(env, fs)
@@ -86,6 +111,15 @@ class AppContainer(
     /** Todo scan passa por ela: só um roda por vez. */
     val queue = ScanQueue(QueueRepository(env, fs), scanRunner)
 
+    val liveScan = LiveScan().also(queue::addListener)
+
+    val monitors = MonitorService(
+        MonitorRepository(env, fs), queue, scanRunner, profiles, history, fs, notifier, ::strings, startQueue = ::startQueue,
+    ).also(queue::addListener)
+
+    /** Scan que o usuário pediu para ver fora do app, num aviso. A interface o abre e volta a `null`. */
+    val scanToOpen = MutableStateFlow<String?>(null)
+
     val audits = AuditStore(fs)
     val relatedAssets = RelatedAssetFinder(fs, history)
     val replayer = ScanReplayer(
@@ -98,6 +132,19 @@ class AppContainer(
         sourceKeys.secrets() + profiles.getAll().flatMap { secretValues(profiles.withSecrets(it).headers) }
     })
 
+    /** Textos no idioma escolhido, também para quem roda sem interface. */
+    fun strings(): Strings = stringsOf(prefs)
+
+    /** Roda a fila até ela esvaziar, sem esperar por ela. */
+    fun startQueue() {
+        scope.launch { queue.drain(::strings) }
+    }
+
+    /** Interrompe o que estiver rodando e espera o progresso ser gravado, por no máximo [timeout]. */
+    suspend fun shutdown(timeout: Duration = 5.seconds) {
+        withTimeoutOrNull(timeout) { scope.coroutineContext.job.cancelAndJoin() }
+    }
+
     /** Resolvedor para uma etapa, com o servidor escolhido nas Configurações. A auditoria registra o servidor, não cada consulta. */
     private suspend fun newDnsResolver(): DnsResolver {
         val endpoint = dnsSettings.endpoint
@@ -107,5 +154,11 @@ class AppContainer(
 
     init {
         installer.registerBinDir()
+    }
+
+    companion object {
+        const val LOCALE_KEY = "locale"
+
+        fun stringsOf(prefs: KeyValueStore): Strings = if (prefs.getString(LOCALE_KEY) == "en") StringsEn else StringsPt
     }
 }

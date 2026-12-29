@@ -24,6 +24,12 @@ class ScriptedRunners(var before: suspend (stage: String) -> Unit = {}) : StageR
     val ran = mutableListOf<String>()
     val iconTargets = mutableListOf<IconTarget>()
 
+    /** Hosts que o crt.sh também acha. */
+    var extra: Set<String> = emptySet()
+
+    /** subfinder e crt.sh terminam sem achar nada, como as fontes reais fazem sem rede. */
+    var offline = false
+
     private suspend fun step(stage: String, domain: String = "") {
         ran += "$stage $domain".trim()
         CommandRecorder.record(listOf(stage, "--key", "segredo-123"))
@@ -31,9 +37,9 @@ class ScriptedRunners(var before: suspend (stage: String) -> Unit = {}) : StageR
     }
 
     override suspend fun subfinder(domain: String, accumulator: MutableSet<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): Int {
-        accumulator += "a.$domain"
+        if (!offline) accumulator += "a.$domain"
         step("subfinder", domain)
-        accumulator += "dev.$domain"
+        if (!offline) accumulator += "dev.$domain"
         return 2
     }
 
@@ -45,7 +51,7 @@ class ScriptedRunners(var before: suspend (stage: String) -> Unit = {}) : StageR
     }
 
     override suspend fun crtsh(domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int {
-        accumulator += "b.$domain"
+        if (!offline) accumulator += extra + "b.$domain"
         step("crtsh", domain)
         return 1
     }

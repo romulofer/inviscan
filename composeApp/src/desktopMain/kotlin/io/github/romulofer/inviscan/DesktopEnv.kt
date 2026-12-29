@@ -6,6 +6,7 @@ import io.github.romulofer.inviscan.platform.JvmHttpTransport
 import io.github.romulofer.inviscan.platform.JvmProcessRunner
 import io.github.romulofer.inviscan.platform.JvmSystemDnsResolver
 import io.github.romulofer.inviscan.platform.JvmToolPlatform
+import io.github.romulofer.inviscan.platform.Notifier
 import io.github.romulofer.inviscan.platform.Os
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.PropertiesKeyValueStore
@@ -44,16 +45,14 @@ class DesktopEnv : PlatformEnv {
     override val androidNativeLibDir: String? = null
 }
 
-fun createDesktopContainer(): AppContainer {
-    val env = DesktopEnv()
-    return AppContainer(
-        env = env,
-        fs = JvmFileSystem(),
-        processes = JvmProcessRunner(),
-        http = JvmHttpTransport(),
-        toolPlatform = JvmToolPlatform(),
-        prefs = PropertiesKeyValueStore(File(env.supportDir, "preferences.properties")),
-        systemDns = JvmSystemDnsResolver(),
-        cipher = JvmAesGcmCipher(),
-    )
-}
+fun createDesktopContainer(env: PlatformEnv, notifier: Notifier): AppContainer = AppContainer(
+    env = env,
+    fs = JvmFileSystem(),
+    processes = JvmProcessRunner(),
+    http = JvmHttpTransport(),
+    toolPlatform = JvmToolPlatform(),
+    prefs = PropertiesKeyValueStore(File(env.supportDir, "preferences.properties")),
+    systemDns = JvmSystemDnsResolver(),
+    cipher = JvmAesGcmCipher(),
+    notifier = notifier,
+)

@@ -2,10 +2,11 @@ package io.github.romulofer.inviscan.platform
 
 import io.github.romulofer.inviscan.model.TlsCertificate
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
@@ -21,6 +22,7 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 import kotlin.time.Instant
 import kotlin.time.TimeSource
+import kotlin.coroutines.EmptyCoroutineContext
 
 class JvmHttpTransport : HttpTransport {
     override suspend fun get(
@@ -32,16 +34,43 @@ class JvmHttpTransport : HttpTransport {
         allowInvalidTls: Boolean,
         keepAlive: Boolean,
         maxDurationMs: Int?,
-    ): HttpResponse = withContext(Dispatchers.IO) {
+    ): HttpResponse = cancellable { call ->
         try {
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, trustAll = false)
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, call, trustAll = false)
         } catch (e: SSLException) {
             if (!allowInvalidTls) throw e
             // Certificado inválido (autoassinado, expirado, nome divergente): tenta de novo sem validar e marca.
-            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, trustAll = true).let {
+            fetch(url, headers, userAgent, timeoutMs, maxBodyBytes, keepAlive, maxDurationMs, call, trustAll = true).let {
                 HttpResponse(it.statusCode, it.headers, it.body, tlsInvalid = true, it.certificate, it.truncated)
             }
         }
+    }
+
+    /** Uma requisição que outra thread pode cortar. */
+    private class Call {
+        @Volatile private var connection: HttpURLConnection? = null
+        @Volatile private var cancelled = false
+
+        fun use(conn: HttpURLConnection) {
+            connection = conn
+            if (cancelled) throw IOException("cancelado")
+        }
+
+        fun cancel() {
+            cancelled = true
+            connection?.disconnect()
+        }
+    }
+
+    /**
+     * Roda [block] fora da thread atual. A leitura de um soquete não percebe o cancelamento: aqui quem
+     * chama volta na hora, e a conexão é fechada em vez de esperar o tempo limite.
+     */
+    private suspend fun <T> cancellable(block: (Call) -> T): T = suspendCancellableCoroutine { continuation ->
+        val call = Call()
+        // Fechar uma conexão TLS também usa a rede, e quem cancela pode ser a thread da interface.
+        continuation.invokeOnCancellation { Dispatchers.IO.dispatch(EmptyCoroutineContext) { call.cancel() } }
+        Dispatchers.IO.dispatch(EmptyCoroutineContext) { continuation.resumeWith(runCatching { block(call) }) }
     }
 
     private fun fetch(
@@ -52,11 +81,13 @@ class JvmHttpTransport : HttpTransport {
         maxBodyBytes: Int,
         keepAlive: Boolean,
         maxDurationMs: Int?,
+        call: Call,
         trustAll: Boolean,
     ): HttpResponse {
         val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
         var reusable = false
         try {
+            call.use(conn)
             conn.instanceFollowRedirects = false
             conn.connectTimeout = timeoutMs
             conn.readTimeout = timeoutMs

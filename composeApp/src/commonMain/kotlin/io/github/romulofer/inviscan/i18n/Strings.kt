@@ -451,6 +451,58 @@ interface Strings {
     fun resumeProfileMissing(name: String): String
     fun logScanResumed(done: Int): String
     val logScanInterrupted: String
+    val monitorsTitle: String
+    val monitorsEmpty: String
+    val monitorsDesktopHint: String
+    val monitorsAndroidHint: String
+    val monitorCreate: String
+    val monitorSave: String
+    val monitorIntervalLabel: String
+    val monitorNotifyLabel: String
+    val notifyNewHost: String
+    val notifyNewLiveHost: String
+    val notifyNewFinding: String
+    val notifyAnyChange: String
+    val monitorAuthNote: String
+    val monitorPaused: String
+    val monitorPause: String
+    val monitorEnable: String
+    val monitorRunNow: String
+    val monitorOpenScan: String
+    val monitorScanDeleted: String
+    val monitorDeleteQuestion: String
+    val monitorDeleteBody: String
+    val monitorNeverRan: String
+    val monitorFirstRun: String
+    val monitorNoChanges: String
+    val monitorTag: String
+    val monitorUnknownPreset: String
+    val monitorNoAuthorization: String
+    val monitorNothingFound: String
+    val monitorResultMissing: String
+    val monitorStalled: String
+    val notificationChannelName: String
+    val alreadyRunning: String
+    val cliAlreadyRunning: String
+    val cliNeedsAuthorization: String
+    val cliNoMonitorsDue: String
+    fun monitorEvery(hours: Int): String
+    fun monitorNext(time: String): String
+    fun monitorLast(time: String, status: String): String
+    fun monitorHosts(count: Int): String
+    fun changeNewHosts(count: Int): String
+    fun changeNewLive(count: Int): String
+    fun changeNewFindings(count: Int): String
+    fun changeGoneHosts(count: Int): String
+    fun changeGoneLive(count: Int): String
+    fun changeGoneFindings(count: Int): String
+    fun monitorNoticeTitle(domain: String): String
+    fun monitorMissingHeaders(names: String): String
+    fun cliUnknownOption(option: String): String
+    fun cliUnknownPreset(name: String, known: String): String
+    fun cliUnknownProfile(name: String): String
+    fun cliMonitorResult(domain: String, status: String, details: String): String
+    val cliUsage: String
     val environmentsSection: String
     val environmentsHelp: String
     val environmentsNoDifference: String

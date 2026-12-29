@@ -211,17 +211,18 @@ class ScanRunnerTest {
         val state = AppState(container, scope)
         suspend fun scan(domain: String) {
             state.startScan(domain)
-            scope.coroutineContext.job.children.toList().joinAll()
+            // O pedido põe a fila para rodar numa segunda corrotina.
+            with(container.scope.coroutineContext.job) { while (children.any()) children.toList().joinAll() }
         }
         state.selectPreset(passive)
         scan("example.com")
-        assertEquals(listOf("dev.example.com", "www.example.com"), state.result?.subdomains)
-        assertFalse(state.isScanning)
-        assertTrue(state.logs.isNotEmpty())
+        assertEquals(listOf("dev.example.com", "www.example.com"), state.live.result?.subdomains)
+        assertFalse(state.live.isScanning)
+        assertTrue(state.live.logs.isNotEmpty())
 
         scan("inválido")
-        assertNull(state.result)
-        assertFalse(state.isScanning)
-        assertEquals(1, state.logs.size)
+        assertNull(state.live.result)
+        assertFalse(state.live.isScanning)
+        assertEquals(1, state.live.logs.size)
     }
 }

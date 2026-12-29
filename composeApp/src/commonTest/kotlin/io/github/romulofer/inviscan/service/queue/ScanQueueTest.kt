@@ -43,11 +43,14 @@ class ScanQueueTest {
         private val service = ScanService(env, fs, runners, ToolInstaller(env, fs, OfflineTools, Binaries(env, fs)), history, time)
         val queue = ScanQueue(QueueRepository(env, fs), ScanRunner(service, profiles) { emptyList() }, time)
         val finished = mutableListOf<Pair<String, ScanRunOutcome?>>()
-        val listener = object : QueueListener {
-            override fun onFinish(job: ScanJob, outcome: ScanRunOutcome?) { finished += job.domain to outcome }
+
+        init {
+            queue.addListener(object : QueueListener {
+                override suspend fun onFinish(job: ScanJob, outcome: ScanRunOutcome?) { finished += job.domain to outcome }
+            })
         }
 
-        suspend fun drain() = queue.drain({ StringsPt }, listener)
+        suspend fun drain() = queue.drain({ StringsPt })
         val statuses get() = queue.jobs.value.associate { it.domain to it.status }
     }
 

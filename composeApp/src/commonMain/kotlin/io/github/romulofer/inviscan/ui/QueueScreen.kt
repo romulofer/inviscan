@@ -78,7 +78,7 @@ internal fun JobCard(s: Strings, job: ScanJob, profile: String?, onCancel: () ->
             )
             Text(job.domain, style = MaterialTheme.typography.titleSmall)
             Text(
-                listOfNotNull(presetName(s, job.preset.id), profile, job.addedAt.display(), s.jobResumes.takeIf { job.resume }).joinToString(" · "),
+                listOfNotNull(presetName(s, job.preset.id), profile, job.addedAt.display(), s.jobResumes.takeIf { job.resume }, s.monitorTag.takeIf { job.monitorId != null }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
             )
             job.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

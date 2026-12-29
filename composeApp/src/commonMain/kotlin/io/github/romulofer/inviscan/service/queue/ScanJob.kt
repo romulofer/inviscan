@@ -21,7 +21,7 @@ enum class JobStatus {
     val isFinished: Boolean get() = this == Done || this == Failed || this == Cancelled
 }
 
-/** Scan pedido pelo usuário. [id] é também o do scan no histórico. */
+/** Scan pedido pelo usuário ou por um monitor. [id] é também o do scan no histórico. */
 @Serializable
 data class ScanJob(
     val id: String,
@@ -35,6 +35,8 @@ data class ScanJob(
     val resume: Boolean = false,
     /** Por que falhou, já sem segredos. */
     val message: String? = null,
+    /** Monitor que pediu o scan. Nulo se foi o usuário. */
+    val monitorId: String? = null,
 ) {
     /** Nulo se o preset tem etapas que esta versão do app não conhece. */
     fun toRequest(): ScanRequest? = preset.toPreset()?.let { ScanRequest(domain, it, profileId, authorization) }
