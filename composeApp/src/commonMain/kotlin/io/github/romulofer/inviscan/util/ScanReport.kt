@@ -49,6 +49,7 @@ data class ScanReport(
                     probes = host.probes.map {
                         it.copy(
                             finalUrl = clean(it.finalUrl),
+                            redirectTo = it.redirectTo?.let(::clean),
                             title = it.title?.let(::clean),
                             server = it.server?.let(::clean),
                             poweredBy = it.poweredBy?.let(::clean),

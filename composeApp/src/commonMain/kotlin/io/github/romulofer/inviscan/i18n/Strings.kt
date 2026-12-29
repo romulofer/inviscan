@@ -411,6 +411,13 @@ interface Strings {
     val hostFinalUrlLabel: String
     val hostFindingsLabel: String
     val findingsHelp: String
+    val environmentsSection: String
+    val environmentsHelp: String
+    val environmentsNoDifference: String
+    val environmentHeadersLabel: String
+    val environmentRiskDebugHeader: String
+    val environmentRiskErrorTitle: String
+    val environmentRiskNoLogin: String
     val hostFirstSeenLabel: String
     val hostDnsUnresolved: String
     val hostLastResolvedLabel: String

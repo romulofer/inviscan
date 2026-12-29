@@ -43,6 +43,15 @@ class ScanDetailArtifactsTest {
     }
 
     @Test
+    fun comparaOsAmbientesDoScan() {
+        val fs = FakeFileSystem()
+        fs.mkdirs("/out")
+        val probes = listOf("api", "api-dev").joinToString { """{"host":"$it.example.com","url":"https://$it.example.com","statusCode":200,"finalUrl":""}""" }
+        fs.writeText("/out/probe.json", "[$probes]")
+        assertEquals(listOf("api.example.com"), loadScanArtifacts(fs, record("/out")).environments.map { it.name })
+    }
+
+    @Test
     fun listsOnlyImagesFromGowitnessDir() {
         val fs = FakeFileSystem()
         fs.mkdirs("/out/gowitness")

@@ -32,6 +32,7 @@ class HttpProberTest {
         assertEquals("nginx", r.server)
         assertEquals(listOf("sid", "t"), r.cookieNames)
         assertEquals("text/html", r.contentType)
+        assertEquals(listOf("content-type", "server", "set-cookie"), r.headerNames)
     }
 
     @Test
@@ -72,12 +73,13 @@ class HttpProberTest {
     @Test
     fun naoSegueRedirecionamentoParaHostForaDoEscopoENemEnviaCabecalhos() = runTest {
         http.responder = { r ->
-            if (r.url == "https://a.example.com") response(302, headers = mapOf("Location" to listOf("https://evil.com/x")))
+            if (r.url == "https://a.example.com") response(302, headers = mapOf("Location" to listOf("https://user:pw@evil.com/x?token=1#f")))
             else response(200)
         }
         val prober = HttpProber(http, headers = listOf(HttpHeader("X-Token", "t")), scope = ScopeMatcher(include = listOf("*.example.com")))
         val r = prober.probe(listOf("a.example.com")).first()
         assertTrue(r.redirectBlocked)
+        assertEquals("https://evil.com/x", r.redirectTo)
         assertEquals(302, r.statusCode)
         assertTrue(http.requests.none { it.url.contains("evil.com") })
     }

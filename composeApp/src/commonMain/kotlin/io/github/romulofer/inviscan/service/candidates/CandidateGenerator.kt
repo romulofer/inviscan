@@ -1,5 +1,6 @@
 package io.github.romulofer.inviscan.service.candidates
 
+import io.github.romulofer.inviscan.util.environmentTokens
 import io.github.romulofer.inviscan.util.normalizeFoundHost
 
 /** Nome que pode existir, montado a partir dos conhecidos. [pattern] é a forma dele, como `<name>-<env>`. */
@@ -72,7 +73,7 @@ class CandidateGenerator(private val domain: String, private val limit: Int = DE
                 match.groupValues[1], text,
                 when {
                     text[0].isDigit() -> Kind.Number
-                    text in ENVIRONMENTS -> Kind.Env
+                    text in environmentTokens -> Kind.Env
                     text in REGIONS -> Kind.Region
                     else -> Kind.Name
                 },
@@ -102,7 +103,7 @@ class CandidateGenerator(private val domain: String, private val limit: Int = DE
     }
 
     private fun fillings(kind: Kind, frame: Frame, commonNames: List<String>): Collection<String> = when (kind) {
-        Kind.Env -> ENVIRONMENTS
+        Kind.Env -> environmentTokens
         Kind.Region -> REGIONS.filter { (it in DIRECTIONS) == (frame.values.first() in DIRECTIONS) }
         Kind.Number -> frame.values.flatMapTo(sortedSetOf(), ::neighbors)
         Kind.Name -> commonNames
@@ -132,10 +133,6 @@ class CandidateGenerator(private val domain: String, private val limit: Int = DE
 
         private val partRegex = Regex("""([._-]*)([a-z]+|\d+)""")
 
-        private val ENVIRONMENTS = setOf(
-            "dev", "develop", "development", "stg", "stage", "staging", "qa", "uat", "test", "tst", "testing", "hml", "hom", "homolog",
-            "homologacao", "pre", "preprod", "prd", "prod", "production", "sandbox", "sbx", "demo", "beta", "canary", "preview", "int", "lab",
-        )
         private val DIRECTIONS = setOf("east", "west", "north", "south", "central")
         private val REGIONS = setOf("us", "eu", "ap", "sa", "br", "ca", "uk", "de", "fr", "jp", "au", "sg") + DIRECTIONS
     }

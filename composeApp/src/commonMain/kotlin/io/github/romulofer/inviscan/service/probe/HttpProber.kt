@@ -28,6 +28,8 @@ data class ProbeResult(
     val contentType: String? = null,
     /** Somente os nomes dos cookies, nunca os valores. */
     val cookieNames: List<String> = emptyList(),
+    /** Somente os nomes dos cabeçalhos da última resposta, em minúsculas. Vazio em scans antigos. */
+    val headerNames: List<String> = emptyList(),
     /** Tecnologias reconhecidas, com versão quando informada (`nginx/1.25`). Ver [TechFingerprints]. */
     val tech: List<String> = emptyList(),
     /** O do próprio host, não o do destino de um redirecionamento. Nulo em `http`. */
@@ -40,6 +42,8 @@ data class ProbeResult(
      * enviados a ele.
      */
     val redirectBlocked: Boolean = false,
+    /** Destino do redirecionamento de [redirectBlocked], sem credenciais, parâmetros nem fragmento. */
+    val redirectTo: String? = null,
     val durationMs: Long = 0,
 )
 
@@ -151,7 +155,7 @@ class HttpProber(
         val startUrl = "$scheme://$host"
         val start = ParsedUrl.parse(startUrl) ?: return null
         var url = startUrl
-        var redirectBlocked = false
+        var redirectTo: String? = null
         var tlsInvalid = false
         var certificate: TlsCertificate? = null
         var response: io.github.romulofer.inviscan.platform.HttpResponse? = null
@@ -177,7 +181,7 @@ class HttpProber(
             val target = resolveLocation(url, location!!)
             if (!mayFollow(start, target)) {
                 // De http para https no mesmo host não há o que avisar: o https é testado à parte.
-                redirectBlocked = ParsedUrl.parse(target)?.host != start.host
+                if (ParsedUrl.parse(target)?.host != start.host) redirectTo = withoutSecrets(target)
                 break
             }
             if (hop == maxRedirects) break
@@ -198,10 +202,12 @@ class HttpProber(
             poweredBy = r.header("x-powered-by"),
             contentType = mime,
             cookieNames = cookies,
+            headerNames = r.headers.keys.sorted(),
             tech = fingerprints.detect(r.headers, cookies, html),
             certificate = certificate,
             tlsInvalid = tlsInvalid,
-            redirectBlocked = redirectBlocked,
+            redirectBlocked = redirectTo != null,
+            redirectTo = redirectTo,
             durationMs = started.elapsedNow().inWholeMilliseconds,
         )
     }
@@ -230,6 +236,12 @@ class HttpProber(
             val t = m.groupValues[1].replace(spaces, " ").trim()
             if (t.isEmpty()) return null
             return if (t.length > 256) t.substring(0, 256) else t
+        }
+
+        private fun withoutSecrets(url: String): String {
+            val address = url.substringBefore('?').substringBefore('#')
+            val authority = address.substringAfter("://", "").substringBefore('/')
+            return if ('@' in authority) address.replaceFirst(authority, authority.substringAfterLast('@')) else address
         }
 
         fun cookieNames(setCookies: List<String>?): List<String> =

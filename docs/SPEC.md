@@ -332,6 +332,14 @@ come in Phase 5.
   names, response-header set and error-page title; output a diff table and flag risky differences (a non-prod
   host exposing a debug header, a stack trace title, or no authentication redirect where prod has one).
 - **Rules:** uses data already collected by F4, no new traffic.
+- **Grouping:** environment words are the ones of U1, alone between separators and with an optional number (`dev2`).
+  A name without one (`api` next to `api-dev`) counts as production; `pre-prod` and `non-prod` do not. Only hosts
+  that answered the native prober are compared, by their `https` response when there is one.
+- **Collected for this:** the names (never the values) of the response headers, and the target of a redirect that was
+  not followed, without credentials, query or fragment. Older scans have neither, so they show fewer differences.
+- **Flags:** a debug header no production host of the group sends, an error message in the title, or a 2xx page where
+  production answers 401, shows a login page or redirects to one. They are leads, shown only in the Environments tab
+  of the scan detail, and are computed when the scan is opened.
 - **Acceptance:** fixtures for a dev/prod pair produce the expected differences and flags.
 
 ### U4. Related assets by certificate, favicon and analytics ID

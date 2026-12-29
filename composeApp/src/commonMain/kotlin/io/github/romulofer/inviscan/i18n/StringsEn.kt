@@ -813,6 +813,20 @@ object StringsEn : Strings {
         "Findings"
     override val findingsHelp: String =
         "Leads to confirm by hand. The app does not try to claim any resource."
+    override val environmentsSection: String =
+        "Environments"
+    override val environmentsHelp: String =
+        "Hosts whose names differ only in the environment, compared by the responses this scan collected. A name without an environment counts as production."
+    override val environmentsNoDifference: String =
+        "No differences in the collected responses."
+    override val environmentHeadersLabel: String =
+        "Headers"
+    override val environmentRiskDebugHeader: String =
+        "Debug header that production does not send"
+    override val environmentRiskErrorTitle: String =
+        "Error message in the title"
+    override val environmentRiskNoLogin: String =
+        "Opens without the login production asks for"
     override val hostFirstSeenLabel: String =
         "First seen"
     override val livenessSectionTitle: String =

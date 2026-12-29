@@ -65,6 +65,9 @@ class HostIndex(hosts: List<HostRecord>) {
 
     val size: Int get() = entries.size
 
+    /** Todos os hosts, em ordem alfabética. */
+    val hosts: List<HostRecord> get() = entries.map { it.record }
+
     /** Achados de todos os hosts, com o nome de cada um: primeiro os mais graves. */
     val findings: List<Pair<String, Finding>> = entries.flatMap { e -> e.record.findings.map { e.record.host to it } }
         .sortedByDescending { it.second.severity }

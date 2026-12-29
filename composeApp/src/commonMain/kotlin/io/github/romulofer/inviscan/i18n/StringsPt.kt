@@ -813,6 +813,20 @@ object StringsPt : Strings {
         "Achados"
     override val findingsHelp: String =
         "Indícios a confirmar à mão. O app não tenta registrar nenhum recurso."
+    override val environmentsSection: String =
+        "Ambientes"
+    override val environmentsHelp: String =
+        "Hosts cujos nomes só diferem no ambiente, comparados pelas respostas que este scan coletou. Um nome sem ambiente conta como produção."
+    override val environmentsNoDifference: String =
+        "Nenhuma diferença nas respostas coletadas."
+    override val environmentHeadersLabel: String =
+        "Cabeçalhos"
+    override val environmentRiskDebugHeader: String =
+        "Cabeçalho de depuração que a produção não envia"
+    override val environmentRiskErrorTitle: String =
+        "Mensagem de erro no título"
+    override val environmentRiskNoLogin: String =
+        "Abre sem o login que a produção pede"
     override val hostFirstSeenLabel: String =
         "Visto pela primeira vez"
     override val livenessSectionTitle: String =

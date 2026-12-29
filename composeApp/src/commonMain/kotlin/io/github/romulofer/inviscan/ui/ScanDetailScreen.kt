@@ -49,9 +49,11 @@ import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
+import io.github.romulofer.inviscan.util.EnvironmentGroup
 import io.github.romulofer.inviscan.util.HostFilter
 import io.github.romulofer.inviscan.util.HostIndex
 import io.github.romulofer.inviscan.util.HostSort
+import io.github.romulofer.inviscan.util.compareEnvironments
 import io.github.romulofer.inviscan.util.display
 import io.github.romulofer.inviscan.util.parseStageTimings
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +66,7 @@ class ScanArtifacts(
     val screenshots: List<String> = emptyList(),
     /** Vazio em scans antigos, que não registravam os tempos. */
     val timings: List<StageTiming> = emptyList(),
+    val environments: List<EnvironmentGroup> = emptyList(),
 ) {
     val isEmpty: Boolean get() = hosts.size == 0 && screenshots.isEmpty()
 }
@@ -84,10 +87,12 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
         } else emptyList()
     }.getOrDefault(emptyList())
 
+    val hosts = HostIndex(runCatching { HostStore(fs).load(dir, record.startedAt) }.getOrDefault(emptyList()))
     return ScanArtifacts(
-        hosts = HostIndex(runCatching { HostStore(fs).load(dir, record.startedAt) }.getOrDefault(emptyList())),
+        hosts = hosts,
         screenshots = shots,
         timings = runCatching { parseStageTimings(fs.readText(joinPath(dir, "meta.json"))) }.getOrDefault(emptyList()),
+        environments = compareEnvironments(hosts.hosts, record.domain),
     )
 }
 
@@ -102,6 +107,7 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val findings = index?.findings.orEmpty()
+    val environments = artifacts?.environments.orEmpty()
     val clipboard = LocalClipboardManager.current
 
     var filter by remember { mutableStateOf(HostFilter()) }
@@ -158,15 +164,22 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
                 }
             }
             if (artifacts?.isEmpty == true) item { Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium) }
-            if (findings.isNotEmpty() && index != null) item {
-                PrimaryTabRow(tab.ordinal, Modifier.padding(bottom = 8.dp)) {
-                    Tab(tab == DetailTab.Hosts, { tab = DetailTab.Hosts }, text = { Text(s.sectionWithCount(s.hostsSection, index.size)) })
-                    Tab(tab == DetailTab.Findings, { tab = DetailTab.Findings }, text = { Text(s.sectionWithCount(s.hostFindingsLabel, findings.size)) })
+            val tabs = listOfNotNull(
+                (DetailTab.Hosts to s.sectionWithCount(s.hostsSection, index?.size ?: 0)),
+                (DetailTab.Findings to s.sectionWithCount(s.hostFindingsLabel, findings.size)).takeIf { findings.isNotEmpty() },
+                (DetailTab.Environments to s.sectionWithCount(s.environmentsSection, environments.size)).takeIf { environments.isNotEmpty() },
+            )
+            if (tabs.size > 1) item {
+                PrimaryTabRow(tabs.indexOfFirst { it.first == tab }.coerceAtLeast(0), Modifier.padding(bottom = 8.dp)) {
+                    tabs.forEach { (value, title) -> Tab(tab == value, { tab = value }, text = { Text(title) }) }
                 }
             }
             if (tab == DetailTab.Findings) {
                 item { Text(s.findingsHelp, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
                 items(findings) { (host, finding) -> FindingRow(host, finding, onOpen = { openHost = host }) }
+            } else if (tab == DetailTab.Environments) {
+                item { Text(s.environmentsHelp, Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                items(environments, key = { it.name }) { group -> EnvironmentCard(s, group, onOpen = { openHost = it }) }
             } else if (index != null && index.size > 0) {
                 stickyHeader {
                     Surface(color = MaterialTheme.colorScheme.background) {
@@ -209,7 +222,7 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
     }
 }
 
-private enum class DetailTab { Hosts, Findings }
+private enum class DetailTab { Hosts, Findings, Environments }
 
 @Composable
 private fun FindingRow(host: String, finding: Finding, onOpen: () -> Unit) {
