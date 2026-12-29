@@ -4,6 +4,16 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
+object ScanStatus {
+    const val SUCCESS = "success"
+
+    /** Em andamento, ou cortado pelo fechamento do app e ainda não marcado como [INTERRUPTED]. */
+    const val RUNNING = "running"
+
+    /** Cancelado, cortado ou com falha: pode ser retomado. */
+    const val INTERRUPTED = "interrupted"
+}
+
 @Serializable
 data class ScanRecord(
     val id: String,
@@ -11,7 +21,8 @@ data class ScanRecord(
     val startedAt: LocalDateTime,
     val finishedAt: LocalDateTime? = null,
     val subdomainsFound: Int = 0,
-    val status: String = "success",
+    /** Um dos valores de [ScanStatus]. */
+    val status: String = ScanStatus.SUCCESS,
     val outputDir: String? = null,
     /**
      * Preset usado no scan (`passive`, `quick`, `complete`, `discreet`,

@@ -41,7 +41,7 @@ class HistoryStep(fs: FileSystem, private val history: ScanHistoryRepository) : 
             for (record in history.getAll()) {
                 currentCoroutineContext().ensureActive()
                 val dir = record.outputDir
-                if (record.domain != ctx.domain || dir.isNullOrBlank()) continue
+                if (record.domain != ctx.domain || record.id == ctx.scanId || dir.isNullOrBlank()) continue
                 for (host in hostStore.load(dir, record.startedAt)) {
                     val known = PastHost.of(host)
                     past[host.host] = past[host.host]?.merge(known) ?: known

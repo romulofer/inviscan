@@ -28,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,12 +44,14 @@ import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HostRecord
 import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.model.ScanStatus
 import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.HostStore
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.pipeline.StageTiming
+import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.util.EnvironmentGroup
 import io.github.romulofer.inviscan.util.HostFilter
 import io.github.romulofer.inviscan.util.HostIndex
@@ -98,9 +101,18 @@ fun loadScanArtifacts(fs: FileSystem, record: ScanRecord): ScanArtifacts {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest) -> Unit = {}, onScanRelated: (String) -> Unit = {}) {
+fun ScanDetailScreen(
+    state: AppState,
+    onBack: () -> Unit,
+    onRepeat: (ScanRequest) -> Unit = {},
+    onScanRelated: (String) -> Unit = {},
+    onResume: (scanId: String, ScanRequest) -> Unit = { _, _ -> },
+) {
     val s = state.strings
     val record = state.selectedRecord
+    val jobs by state.queue.jobs.collectAsState()
+    val job = jobs.firstOrNull { it.id == record?.id }
+    val isPending = job?.status == JobStatus.Queued || job?.status == JobStatus.Running
     val artifacts = state.selectedArtifacts
     val annotations = state.selectedAnnotations
     val index = artifacts?.hosts
@@ -161,11 +173,13 @@ fun ScanDetailScreen(state: AppState, onBack: () -> Unit, onRepeat: (ScanRequest
                         s.scanListSubtitle(record.startedAt.display(), record.finishedAt?.display() ?: "-", record.subdomainsFound),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    unfinishedLabel(s, record, job)?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
+                    if (record.status == ScanStatus.INTERRUPTED && !isPending) ResumeActions(state, record, snackbar) { onResume(record.id, it) }
                     if (record.auditSha256 != null) AuditActions(state, record, snackbar, onRepeat)
                     if (artifacts != null) ScanExtras(s, artifacts) { copy(it) }
                 }
             }
-            if (artifacts?.isEmpty == true) item { Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium) }
+            if (artifacts?.isEmpty == true && record?.status == ScanStatus.SUCCESS) item { Text(s.scanArtifactsMissing, style = MaterialTheme.typography.bodyMedium) }
             val tabs = listOfNotNull(
                 (DetailTab.Hosts to s.sectionWithCount(s.hostsSection, index?.size ?: 0)),
                 (DetailTab.Findings to s.sectionWithCount(s.hostFindingsLabel, findings.size)).takeIf { findings.isNotEmpty() },

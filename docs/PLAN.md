@@ -98,7 +98,7 @@ Exit criteria: fixture-driven tests for both; related assets are never scanned w
 
 ## Phase 5: Automation
 
-1. **F7b resume and queue (L).** Stage checkpoints, `interrupted` status in history, resume action, persisted
+1. **F7b resume and queue (L). Done.** Stage checkpoints, `interrupted` status in history, resume action, persisted
    job queue with one worker, queue screen.
 2. **F1 monitoring (XL).** `Monitor` model and repository, change detection against the previous run, notify
    rules; Android WorkManager worker with notification channel and deep link; desktop in-app scheduler plus

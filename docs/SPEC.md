@@ -1,6 +1,6 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
+Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing, resume and queue (F7), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants
@@ -242,15 +242,23 @@ come in Phase 5.
 
 ### F7. Operations
 
-- **Resume:** each stage writes a checkpoint (stage id, status, host table snapshot) at the end. An
-  interrupted scan (app killed, crash, cancel) is listed as `interrupted`; "Resume" reruns from the first
-  incomplete stage with the saved host table. A resumed run keeps the same output folder and records it in the
-  audit trail.
-- **Queue:** a FIFO of (domain, profile, preset) jobs run one at a time, persisted, with per-job status and
-  cancel. Used by F1 and U5.
+- **Resume (implemented):** after each stage the scan writes `checkpoints/<scan id>.json` in the app support
+  folder: finished stages, masked commands and everything found so far. It holds no secrets and is deleted when
+  the scan finishes. An interrupted scan (app killed, crash, cancel, stage failure) is listed as `interrupted`;
+  "Resume" reruns from the first incomplete stage, and partial results of that stage are dropped. The output
+  folder is only created after discovery, so a resumed run reuses it if it already exists.
+  - The current profile applies: a narrower scope also filters what was already found. If the profile was
+    deleted, the scan cannot be resumed. Sources turned off since then are not queried.
+  - Remaining active stages need a new authorization.
+  - `audit.json` lists each resumption (time, stages already done, profile and authorization from then on).
+    Commands of a stage cut by cancel or failure are kept; those of a stage cut by killing the app are lost.
+- **Queue (implemented):** a FIFO of (domain, profile, preset) jobs run one at a time, saved in
+  `scan_queue.json`, with per-job status and cancel. Every scan goes through it. Leaving the scan screen no
+  longer cancels the scan; there is a cancel button. Jobs pending when the app closed come back on hold and only
+  run when the user continues the queue, so opening the app never sends traffic by itself. Used by F1 and U5.
 - **Timing (implemented):** `meta.json` has `stages: [{id, startedAt, finishedAt, status,
   hostsAdded}]`; the scan detail screen shows it, and so does the Markdown report (F8). `status` is
-  always `done` until resume adds others; stages skipped by the profile stay in `skippedStages`. Older scans have
+  always `done`, because a stage that did not finish is not recorded; stages skipped by the profile stay in `skippedStages`. Older scans have
   only stage names in `stages`, so their detail shows no timing.
 - **Acceptance:** cancelling mid-stage then resuming produces the same host set as an uninterrupted run (fake
   runners); the queue survives restart.

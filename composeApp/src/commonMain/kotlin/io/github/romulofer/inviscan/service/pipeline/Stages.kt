@@ -59,6 +59,8 @@ object ScopeFilterStep : Step {
         val (inside, outside) = ctx.subdomains.partition { ctx.scope?.isInScope(it) ?: true }
         ctx.inScope = inside
         ctx.outOfScope = outside
+        // Num scan retomado, o escopo pode ter encolhido desde a verificação de ativos.
+        ctx.active.retainAll { ctx.scope?.isInScope(it) ?: true }
         if (outside.isNotEmpty()) ctx.log(ctx.strings.logOutOfScope(outside.size))
     }
 }

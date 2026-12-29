@@ -1,18 +1,25 @@
 package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.AuditProfile
+import io.github.romulofer.inviscan.model.AuditResumption
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.ScanStatus
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.PlatformEnv
 import io.github.romulofer.inviscan.platform.joinPath
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.audit.AuditRecorder
+import io.github.romulofer.inviscan.service.audit.ScanTrail
+import io.github.romulofer.inviscan.service.checkpoint.CheckpointStore
+import io.github.romulofer.inviscan.service.checkpoint.ScanCheckpoint
+import io.github.romulofer.inviscan.service.checkpoint.toPreset
 import io.github.romulofer.inviscan.service.pipeline.AssetfinderStage
 import io.github.romulofer.inviscan.service.pipeline.CandidateStage
 import io.github.romulofer.inviscan.service.pipeline.CertificateStage
@@ -47,6 +54,8 @@ import io.github.romulofer.inviscan.util.prettyJson
 import io.github.romulofer.inviscan.util.redactSecrets
 import io.github.romulofer.inviscan.util.validateAndNormalizeDomain
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.json.JsonObject
 
@@ -140,6 +149,7 @@ class ScanService(
     private val enabledSources: () -> Set<ScanStage> = { emptySet() },
 ) {
     private val pipeline: Pipeline
+    private val checkpoints = CheckpointStore(env, fs)
     private val auditRecorder = AuditRecorder(env, fs, installer, history, customCommands)
 
     init {
@@ -166,6 +176,7 @@ class ScanService(
         onHttprobeStart: () -> Unit = {},
         onHttprobeProgress: (current: Int, total: Int) -> Unit = { _, _ -> },
         onHttprobeEnd: () -> Unit = {},
+        scanId: String = newId(),
     ): ScanOutcome {
         val hidden = secrets()
         val log: LogSink = { onLog(redactSecrets(it, hidden)) }
@@ -182,30 +193,136 @@ class ScanService(
             log = log,
             probeProgress = ProbeProgress(onHttprobeStart, onHttprobeProgress, onHttprobeEnd),
             prefersHttprobe = prefersHttprobe(),
+            scanId = scanId,
         )
 
         // Escopo do programa: bloqueia o scan se o domínio está fora dele.
-        if (ctx.scope?.allowsScanOf(ctx.domain) == false) {
-            log(strings.logScopeBlocked(ctx.domain, profile!!.name))
-            return ScanOutcome(ctx.subdomains, ctx.active)
-        }
+        if (isBlocked(ctx)) return ScanOutcome(ctx.subdomains, ctx.active)
 
         val off = (preset.stages - effective.stages).mapNotNull { it.sourceLabel }
         if (off.isNotEmpty()) log(strings.logSourcesOff(off.joinToString(", ")))
 
-        pipeline.run(ctx)
-
-        val finishedAt = time.now()
-        val scanDir = checkNotNull(ctx.scanDir)
-        val id = newId()
-        saveMeta(ctx, scanDir, finishedAt)
-        // Por último na pasta: registra o hash de todos os outros arquivos.
-        val auditSha256 = saveAudit(ctx, id, finishedAt, authorization, hidden)
-        logSummary(ctx, scanDir)
-        val record = recordOf(ctx, id, scanDir, finishedAt, auditSha256)
-        saveHistory(ctx, record)
-        return ScanOutcome(ctx.subdomains, ctx.active, record)
+        return execute(ctx, ScanTrail(scanId, profile?.let(AuditProfile::of), authorization), hidden)
     }
+
+    /**
+     * Continua o scan interrompido [scanId] a partir da primeira etapa que não terminou, com o
+     * [profile] atual. Devolve `null` se não há progresso utilizável gravado. [authorization] é a
+     * que o usuário deu agora, para as etapas que faltam.
+     */
+    suspend fun resume(
+        scanId: String,
+        strings: Strings,
+        profile: ProgramProfile? = null,
+        authorization: AuthorizationAck? = null,
+        onLog: LogSink = {},
+        probeProgress: ProbeProgress = ProbeProgress(),
+    ): ScanOutcome? {
+        val saved = checkpoints.load(scanId) ?: return null
+        val preset = saved.preset.toPreset() ?: return null
+        val hidden = secrets()
+        val enabled = enabledSources()
+        val ctx = ScanContext(
+            domain = validateAndNormalizeDomain(saved.domain),
+            strings = strings,
+            // Uma fonte desligada desde então não é mais consultada; uma ligada depois não entra no meio do scan.
+            preset = preset.copy(stages = preset.stages.filterTo(linkedSetOf()) { !it.isSource || it in enabled || it in saved.done }),
+            profile = profile,
+            startedAt = saved.startedAt,
+            log = { onLog(redactSecrets(it, hidden)) },
+            probeProgress = probeProgress,
+            prefersHttprobe = saved.prefersHttprobe,
+            scanId = scanId,
+        )
+        if (isBlocked(ctx)) return ScanOutcome(ctx.subdomains, ctx.active)
+        saved.restoreTo(ctx)
+        ctx.log(strings.logScanResumed(saved.stages.size))
+        val resumption = AuditResumption(time.now(), saved.stages.map { it.id }, profile?.let(AuditProfile::of), authorization)
+        return execute(ctx, ScanTrail(scanId, saved.profile, saved.authorization, saved.resumptions + resumption), hidden)
+    }
+
+    fun checkpointOf(scanId: String): ScanCheckpoint? = checkpoints.load(scanId)
+
+    /**
+     * Marca como interrompidos os scans que o fechamento do app cortou, e apaga o progresso dos que
+     * saíram do histórico. Chame ao abrir o app, antes de qualquer scan.
+     */
+    suspend fun recoverInterrupted() {
+        val records = history.getAll()
+        for (record in records.filter { it.status == ScanStatus.RUNNING }) {
+            val saved = checkpoints.load(record.id)
+            history.upsert(
+                record.copy(status = ScanStatus.INTERRUPTED, subdomainsFound = saved?.subdomains?.size ?: record.subdomainsFound, outputDir = saved?.scanDir),
+            )
+        }
+        checkpoints.keepOnly(records.mapTo(hashSetOf()) { it.id })
+    }
+
+    private fun isBlocked(ctx: ScanContext): Boolean {
+        if (ctx.scope?.allowsScanOf(ctx.domain) != false) return false
+        ctx.log(ctx.strings.logScopeBlocked(ctx.domain, ctx.profile!!.name))
+        return true
+    }
+
+    private suspend fun execute(ctx: ScanContext, trail: ScanTrail, hidden: List<String>): ScanOutcome {
+        var checkpoint = ScanCheckpoint.of(ctx, trail, hidden)
+        var finished = false
+        try {
+            trySave(checkpoint)
+            tryUpdateHistory(unfinishedRecord(checkpoint, ScanStatus.RUNNING))
+            pipeline.run(ctx) {
+                checkpoint = ScanCheckpoint.of(ctx, trail, hidden)
+                trySave(checkpoint)
+            }
+
+            val finishedAt = time.now()
+            val scanDir = checkNotNull(ctx.scanDir)
+            saveMeta(ctx, scanDir, finishedAt)
+            // Por último na pasta: registra o hash de todos os outros arquivos.
+            val auditSha256 = saveAudit(ctx, trail, finishedAt, hidden)
+            logSummary(ctx, scanDir)
+            val record = recordOf(ctx, trail.scanId, scanDir, finishedAt, auditSha256)
+            withContext(NonCancellable) {
+                if (saveHistory(ctx, record)) runCatching { checkpoints.delete(trail.scanId) }
+                finished = true
+            }
+            return ScanOutcome(ctx.subdomains, ctx.active, record)
+        } catch (e: Throwable) {
+            if (!finished) withContext(NonCancellable) {
+                // Os comandos da etapa cortada já chegaram ao alvo: a auditoria precisa deles.
+                trySave(checkpoint.copy(commands = ScanCheckpoint.commandsOf(ctx, hidden)))
+                tryUpdateHistory(unfinishedRecord(checkpoint, ScanStatus.INTERRUPTED))
+                ctx.log(ctx.strings.logScanInterrupted)
+            }
+            throw e
+        }
+    }
+
+    /** Sem o progresso gravado, o scan continua; só não poderá ser retomado. */
+    private fun trySave(checkpoint: ScanCheckpoint) {
+        runCatching { checkpoints.save(checkpoint) }
+    }
+
+    private suspend fun tryUpdateHistory(record: ScanRecord) {
+        try {
+            history.upsert(record)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Se o histórico não puder ser gravado, o aviso sai no fim do scan.
+        }
+    }
+
+    private fun unfinishedRecord(checkpoint: ScanCheckpoint, status: String) = ScanRecord(
+        id = checkpoint.scanId,
+        domain = checkpoint.domain,
+        startedAt = checkpoint.startedAt,
+        subdomainsFound = checkpoint.subdomains.size,
+        status = status,
+        outputDir = checkpoint.scanDir,
+        preset = checkpoint.preset.id,
+        schemaVersion = ScanRecord.CURRENT_SCHEMA,
+    )
 
     private fun saveMeta(ctx: ScanContext, scanDir: String, finishedAt: LocalDateTime) {
         try {
@@ -223,12 +340,11 @@ class ScanService(
 
     private suspend fun saveAudit(
         ctx: ScanContext,
-        scanId: String,
+        trail: ScanTrail,
         finishedAt: LocalDateTime,
-        authorization: AuthorizationAck?,
         hidden: List<String>,
     ): String? = try {
-        auditRecorder.write(ctx, scanId, finishedAt, authorization, hidden)
+        auditRecorder.write(ctx, trail, finishedAt, hidden)
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -257,7 +373,7 @@ class ScanService(
         startedAt = ctx.startedAt,
         finishedAt = finishedAt,
         subdomainsFound = ctx.subdomains.size,
-        status = "success",
+        status = ScanStatus.SUCCESS,
         outputDir = scanDir,
         preset = ctx.preset.id,
         hostCount = ctx.hosts.size,
@@ -267,14 +383,16 @@ class ScanService(
         auditSha256 = auditSha256,
     )
 
-    private suspend fun saveHistory(ctx: ScanContext, record: ScanRecord) {
+    private suspend fun saveHistory(ctx: ScanContext, record: ScanRecord): Boolean {
         try {
-            history.append(record)
+            history.upsert(record)
             ctx.log(ctx.strings.logHistoryUpdated)
+            return true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             ctx.log(ctx.strings.logHistoryFailed(e))
+            return false
         }
     }
 }

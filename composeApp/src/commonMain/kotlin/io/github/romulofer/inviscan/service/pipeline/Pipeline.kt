@@ -12,6 +12,9 @@ import kotlin.time.Duration
 /** Passo do scan. Passos que não são [Stage] sempre rodam (preparo, filtros, gravação). */
 fun interface Step {
     suspend fun run(ctx: ScanContext)
+
+    /** Se vale gravar o progresso do scan logo depois deste passo. */
+    val isCheckpoint: Boolean get() = false
 }
 
 /**
@@ -20,6 +23,8 @@ fun interface Step {
  */
 interface Stage : Step {
     val id: ScanStage
+
+    override val isCheckpoint: Boolean get() = true
 
     /** Ferramentas externas que a etapa vai usar neste scan. */
     fun tools(ctx: ScanContext): Set<String> = setOfNotNull(id.tool)
@@ -37,7 +42,10 @@ data class StageTiming(
         get() = (finishedAt.toInstant(TimeZone.UTC) - startedAt.toInstant(TimeZone.UTC)).coerceAtLeast(Duration.ZERO)
 }
 
-/** Roda os passos em ordem, pulando as etapas que não estão em [ScanContext.stages]. */
+/**
+ * Roda os passos em ordem, pulando as etapas que não estão em [ScanContext.stages] e as que já
+ * terminaram antes de o scan ser retomado. Os demais passos sempre rodam: precisam poder se repetir.
+ */
 class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
     init {
         val before = mutableSetOf<ScanStage>()
@@ -47,16 +55,20 @@ class Pipeline(private val steps: List<Step>, private val time: TimeSource) {
         }
     }
 
-    suspend fun run(ctx: ScanContext) {
+    /** Chama [onCheckpoint] depois de cada passo que muda o que se sabe do alvo. */
+    suspend fun run(ctx: ScanContext, onCheckpoint: suspend () -> Unit = {}) {
         for (step in steps) {
             if (step !is Stage) {
                 step.run(ctx)
-            } else if (step.id in ctx.stages) {
+            } else if (step.id in ctx.stages && !ctx.isDone(step.id)) {
                 val startedAt = time.now()
                 val hostsBefore = ctx.subdomains.size
                 withContext(CommandRecorder(step.id, ctx.commands)) { step.run(ctx) }
                 ctx.timings += StageTiming(step.id, startedAt, time.now(), (ctx.subdomains.size - hostsBefore).coerceAtLeast(0))
+            } else {
+                continue
             }
+            if (step.isCheckpoint) onCheckpoint()
         }
     }
 }

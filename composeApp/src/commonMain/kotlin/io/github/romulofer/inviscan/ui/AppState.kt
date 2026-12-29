@@ -23,6 +23,10 @@ import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.UnsupportedPlatformException
 import io.github.romulofer.inviscan.service.audit.AuditVerdict
 import io.github.romulofer.inviscan.service.audit.ReplayPlan
+import io.github.romulofer.inviscan.service.checkpoint.ResumePlan
+import io.github.romulofer.inviscan.service.queue.JobStatus
+import io.github.romulofer.inviscan.service.queue.QueueListener
+import io.github.romulofer.inviscan.service.queue.ScanJob
 import io.github.romulofer.inviscan.util.ExportFormat
 import io.github.romulofer.inviscan.util.RelatedAsset
 import io.github.romulofer.inviscan.util.TimeSource
@@ -132,12 +136,18 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     }
 
     fun removeRecord(id: String) = scope.launch {
-        withContext(Dispatchers.IO) { container.history.removeById(id) }
+        withContext(Dispatchers.IO) {
+            container.history.removeById(id)
+            container.checkpoints.delete(id)
+        }
         reloadHistory()
     }
 
     fun clearHistory() = scope.launch {
-        withContext(Dispatchers.IO) { container.history.clear() }
+        withContext(Dispatchers.IO) {
+            container.history.clear()
+            container.checkpoints.keepOnly(emptySet())
+        }
         reloadHistory()
     }
 
@@ -250,38 +260,79 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     /** Domínio do último scan iniciado (nome dos arquivos de log exportados). */
     var scanDomain by mutableStateOf<String?>(null)
         private set
-    private var job: Job? = null
 
-    /** Escaneia [domain] com o preset e o perfil selecionados. */
-    fun startScan(domain: String, authorization: AuthorizationAck? = null) =
-        startScan(ScanRequest(domain, preset, activeProfile?.id, authorization))
+    val queue get() = container.queue
 
-    fun startScan(request: ScanRequest) {
-        if (isScanning) return
-        val s = strings
-        isScanning = true
-        scanDomain = request.domain
-        logs = emptyList()
-        result = null
-        probeProgress = null
-        job = scope.launch(Dispatchers.Default) {
-            try {
-                val outcome = container.scanRunner.run(
-                    request, s,
-                    onLog = { line -> logs = logs + line },
-                    onProbeProgress = { probeProgress = it },
-                )
-                if (outcome is ScanRunOutcome.Completed) result = outcome.result
-            } finally {
-                isScanning = false
-                probeProgress = null
-                reloadHistory()
-            }
+    /** Acompanha a fila: a tela do scan mostra sempre o mais recente. */
+    private val queueListener = object : QueueListener {
+        override fun onStart(job: ScanJob) {
+            isScanning = true
+            scanDomain = job.domain
+            logs = emptyList()
+            result = null
+            probeProgress = null
+            reloadHistory()
+        }
+
+        override fun onLog(line: String) {
+            logs = logs + line
+        }
+
+        override fun onProbeProgress(fraction: Float?) {
+            probeProgress = fraction
+        }
+
+        override fun onFinish(job: ScanJob, outcome: ScanRunOutcome?) {
+            if (outcome is ScanRunOutcome.Completed) result = outcome.result
+            isScanning = false
+            probeProgress = null
+            reloadHistory()
         }
     }
 
+    /** Lê a fila gravada e o que ficou interrompido. Chame ao abrir o app. Não inicia nenhum scan. */
+    fun restoreQueue() {
+        scope.launch(Dispatchers.IO) {
+            queue.restore()
+            reloadHistory()
+        }
+    }
+
+    /** Escaneia [domain] com o preset e o perfil selecionados. Ver [startScan]. */
+    fun startScan(domain: String, authorization: AuthorizationAck? = null): Boolean =
+        startScan(ScanRequest(domain, preset, activeProfile?.id, authorization))
+
+    /** Põe [request] na fila. Devolve se ele roda já, sem esperar outro scan. */
+    fun startScan(request: ScanRequest): Boolean = enqueue { queue.add(request) }
+
+    suspend fun planResume(record: ScanRecord): ResumePlan = withContext(Dispatchers.IO) { container.resumes.plan(record) }
+
+    /** Continua o scan interrompido [scanId]. Devolve o mesmo que [startScan]. */
+    fun resumeScan(scanId: String, request: ScanRequest): Boolean = enqueue { queue.resume(scanId, request) }
+
+    fun continueQueue() {
+        enqueue { queue.releaseHeld() }
+    }
+
+    private fun enqueue(add: suspend () -> Unit): Boolean {
+        val runsNow = queue.jobs.value.none { it.status == JobStatus.Queued || it.status == JobStatus.Running }
+        scope.launch(Dispatchers.Default) {
+            add()
+            queue.drain({ strings }, queueListener)
+        }
+        return runsNow
+    }
+
+    fun cancelJob(id: String) {
+        scope.launch(Dispatchers.Default) { queue.cancel(id) }
+    }
+
+    fun clearFinishedJobs() {
+        scope.launch(Dispatchers.Default) { queue.clearFinished() }
+    }
+
     fun cancelScan() {
-        job?.cancel()
+        queue.jobs.value.firstOrNull { it.status == JobStatus.Running }?.let { cancelJob(it.id) }
     }
 
     // Chaves de API

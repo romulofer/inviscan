@@ -7,6 +7,7 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.RateLimit
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.model.ScanStatus
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.FileSystem
@@ -146,7 +147,7 @@ class ScanRunnerTest {
     fun cancelamentoEPropagado() = runTest {
         http.responder = { throw CancellationException("cancelado") }
         assertFailsWith<CancellationException> { run(ScanRequest("example.com", passive)) }
-        assertEquals(emptyList(), container.history.getAll())
+        assertEquals(ScanStatus.INTERRUPTED, container.history.getAll().single().status)
     }
 
     @Test

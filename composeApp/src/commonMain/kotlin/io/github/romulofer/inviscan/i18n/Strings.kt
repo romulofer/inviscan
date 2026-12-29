@@ -428,6 +428,29 @@ interface Strings {
     fun relatedScopeTitle(domain: String): String
     val relatedScopeBody: String
     val relatedScopeConfirm: String
+    val queueTitle: String
+    val queueEmpty: String
+    val queueHeldHint: String
+    val queueContinue: String
+    val queueClearFinished: String
+    val queueOpenLog: String
+    val jobHeld: String
+    val jobQueued: String
+    val jobRunning: String
+    val jobDone: String
+    val jobFailed: String
+    val jobCancelled: String
+    val jobResumes: String
+    val jobScopeBlocked: String
+    val scanCancel: String
+    val scanResume: String
+    val scanCannotResume: String
+    val scanStatusInterrupted: String
+    val scanStatusRunning: String
+    val resumeHelp: String
+    fun resumeProfileMissing(name: String): String
+    fun logScanResumed(done: Int): String
+    val logScanInterrupted: String
     val environmentsSection: String
     val environmentsHelp: String
     val environmentsNoDifference: String

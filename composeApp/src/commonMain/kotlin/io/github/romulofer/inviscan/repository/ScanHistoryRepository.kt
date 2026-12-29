@@ -41,6 +41,12 @@ class ScanHistoryRepository(private val env: PlatformEnv, private val fs: FileSy
         saveAll(listOf(record) + getAll())
     }
 
+    /** Troca o registro de mesmo id, no lugar em que está, ou acrescenta [record]. */
+    suspend fun upsert(record: ScanRecord) = mutations.withLock {
+        val all = getAll()
+        saveAll(if (all.any { it.id == record.id }) all.map { if (it.id == record.id) record else it } else listOf(record) + all)
+    }
+
     suspend fun removeById(id: String) = mutations.withLock {
         saveAll(getAll().filterNot { it.id == id })
     }

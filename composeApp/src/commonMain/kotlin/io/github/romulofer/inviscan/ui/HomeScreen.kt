@@ -13,12 +13,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
@@ -38,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +57,9 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.ScanStatus
+import io.github.romulofer.inviscan.service.queue.JobStatus
+import io.github.romulofer.inviscan.service.queue.ScanJob
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.display
 import io.github.romulofer.inviscan.util.validateAndNormalizeDomain
@@ -69,6 +76,15 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Favicon -> s.stageFavicon
     ScanStage.Gowitness -> s.stageGowitness
     else -> s.stageSource(stage.sourceLabel.orEmpty())
+}
+
+/** Nulo se o scan terminou. [job] é o pedido dele na fila: o histórico em memória pode estar atrasado. */
+fun unfinishedLabel(s: Strings, record: ScanRecord, job: ScanJob?): String? = when {
+    job?.status == JobStatus.Running -> s.scanStatusRunning
+    job?.status == JobStatus.Queued -> s.jobQueued
+    record.status == ScanStatus.INTERRUPTED -> s.scanStatusInterrupted
+    record.status == ScanStatus.RUNNING -> s.scanStatusRunning
+    else -> null
 }
 
 fun presetDescription(s: Strings, id: String) = when (id) {
@@ -91,11 +107,13 @@ fun HomeScreen(
     state: AppState,
     onScan: (String, AuthorizationAck?) -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenQueue: () -> Unit = {},
     onEditProfile: (String?) -> Unit = {},
     onOpenRecord: (ScanRecord) -> Unit = {},
     initialDomain: String = "",
 ) {
     val s = state.strings
+    val jobs by state.queue.jobs.collectAsState()
     var domainText by remember { mutableStateOf(initialDomain) }
     var error by remember { mutableStateOf<String?>(null) }
     var pendingDomain by remember { mutableStateOf<String?>(null) }
@@ -134,6 +152,10 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(s.homeTitle) },
                 actions = {
+                    val pending = jobs.count { !it.status.isFinished }
+                    if (jobs.isNotEmpty()) IconButton(onClick = onOpenQueue) {
+                        BadgedBox(badge = { if (pending > 0) Badge { Text("$pending") } }) { Icon(Icons.AutoMirrored.Filled.List, s.queueTitle) }
+                    }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Filled.Settings, s.settingsTitle) }
                 },
             )
@@ -198,6 +220,7 @@ fun HomeScreen(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                     items(state.history, key = { it.id }) { r ->
+                        val job = jobs.firstOrNull { it.id == r.id }
                         Card(onClick = { onOpenRecord(r) }, modifier = Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -206,8 +229,11 @@ fun HomeScreen(
                                         s.scanListSubtitle(r.startedAt.display(), r.finishedAt?.display() ?: "-", r.subdomainsFound),
                                         style = MaterialTheme.typography.bodySmall,
                                     )
+                                    unfinishedLabel(s, r, job)?.let {
+                                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    }
                                 }
-                                IconButton(onClick = { state.removeRecord(r.id) }) { Icon(Icons.Filled.Delete, s.remove) }
+                                IconButton(onClick = { state.removeRecord(r.id) }, enabled = job?.status != JobStatus.Running) { Icon(Icons.Filled.Delete, s.remove) }
                             }
                         }
                     }

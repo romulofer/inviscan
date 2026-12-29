@@ -13,7 +13,7 @@ import io.github.romulofer.inviscan.util.userAgentFor
 object FfufScopeStep : Step {
     override suspend fun run(ctx: ScanContext) {
         val scope = ctx.scope ?: return
-        if (ScanStage.Ffuf in ctx.stages && !scope.coversAllSubdomainsOf(ctx.domain)) {
+        if (ScanStage.Ffuf in ctx.stages && !ctx.isDone(ScanStage.Ffuf) && !scope.coversAllSubdomainsOf(ctx.domain)) {
             ctx.skip(ScanStage.Ffuf)
             ctx.log(ctx.strings.logFfufSkippedScope(ctx.domain))
         }
@@ -45,7 +45,7 @@ object ProfileLogStep : Step {
  */
 class InstallToolsStep(private val installer: ToolInstaller, private val stages: List<Stage>) : Step {
     override suspend fun run(ctx: ScanContext) {
-        val needed = stages.filter { it.id in ctx.stages }.flatMapTo(mutableSetOf()) { it.tools(ctx) }
+        val needed = stages.filter { it.id in ctx.stages && !ctx.isDone(it.id) }.flatMapTo(mutableSetOf()) { it.tools(ctx) }
         val missing = installer.missing().filter { it in needed }
         if (missing.isEmpty()) return
 

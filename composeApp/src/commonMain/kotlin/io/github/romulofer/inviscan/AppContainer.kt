@@ -13,6 +13,7 @@ import io.github.romulofer.inviscan.repository.DnsSettings
 import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.LivenessSettings
 import io.github.romulofer.inviscan.repository.ProfileRepository
+import io.github.romulofer.inviscan.repository.QueueRepository
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.repository.ScanPresetRepository
 import io.github.romulofer.inviscan.repository.SourceKeys
@@ -27,8 +28,11 @@ import io.github.romulofer.inviscan.service.audit.AuditStore
 import io.github.romulofer.inviscan.service.audit.CommandRecorder
 import io.github.romulofer.inviscan.service.audit.RecordingProcessRunner
 import io.github.romulofer.inviscan.service.audit.ScanReplayer
+import io.github.romulofer.inviscan.service.checkpoint.CheckpointStore
+import io.github.romulofer.inviscan.service.checkpoint.ResumePlanner
 import io.github.romulofer.inviscan.service.dns.DohResolver
 import io.github.romulofer.inviscan.service.dns.FallbackResolver
+import io.github.romulofer.inviscan.service.queue.ScanQueue
 import io.github.romulofer.inviscan.service.related.RelatedAssetFinder
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
@@ -75,6 +79,12 @@ class AppContainer(
     )
 
     val scanRunner = ScanRunner(scanService, profiles, sourceKeys::secrets)
+
+    val checkpoints = CheckpointStore(env, fs)
+    val resumes = ResumePlanner(checkpoints, profiles)
+
+    /** Todo scan passa por ela: só um roda por vez. */
+    val queue = ScanQueue(QueueRepository(env, fs), scanRunner)
 
     val audits = AuditStore(fs)
     val relatedAssets = RelatedAssetFinder(fs, history)

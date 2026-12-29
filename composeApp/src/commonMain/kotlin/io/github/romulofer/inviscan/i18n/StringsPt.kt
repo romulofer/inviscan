@@ -847,6 +847,52 @@ object StringsPt : Strings {
         "Ter o mesmo dono não coloca um domínio no escopo do programa. Confira antes as regras do programa. O domínio vai para a tela inicial, e o scan só começa quando você pedir."
     override val relatedScopeConfirm: String =
         "Conferi, continuar"
+    override val queueTitle: String =
+        "Fila de scans"
+    override val queueEmpty: String =
+        "Nenhum scan na fila."
+    override val queueHeldHint: String =
+        "Estes scans estavam pendentes quando o app fechou. Eles só rodam se você continuar a fila."
+    override val queueContinue: String =
+        "Continuar a fila"
+    override val queueClearFinished: String =
+        "Limpar terminados"
+    override val queueOpenLog: String =
+        "Ver log"
+    override val jobHeld: String =
+        "Parado"
+    override val jobQueued: String =
+        "Na fila"
+    override val jobRunning: String =
+        "Em andamento"
+    override val jobDone: String =
+        "Terminado"
+    override val jobFailed: String =
+        "Falhou"
+    override val jobCancelled: String =
+        "Cancelado"
+    override val jobResumes: String =
+        "continua um scan interrompido"
+    override val jobScopeBlocked: String =
+        "O escopo do programa não permite este domínio."
+    override val scanCancel: String =
+        "Cancelar scan"
+    override val scanResume: String =
+        "Retomar scan"
+    override val scanCannotResume: String =
+        "O progresso deste scan não foi gravado, se perdeu ou é de outra versão do app. Não há como retomá-lo."
+    override val scanStatusInterrupted: String =
+        "Interrompido"
+    override val scanStatusRunning: String =
+        "Em andamento"
+    override val resumeHelp: String =
+        "Este scan foi interrompido. Retomar continua da primeira etapa que não terminou e mantém o que já foi achado."
+    override fun resumeProfileMissing(name: String): String =
+        "O perfil ${name} deste scan foi apagado. Sem o escopo e os limites dele, o scan não pode ser retomado."
+    override fun logScanResumed(done: Int): String =
+        "[*] Retomando o scan: $done etapa(s) já terminada(s)."
+    override val logScanInterrupted: String =
+        "[!] Scan interrompido. Você pode retomá-lo pelo histórico."
     override val environmentsSection: String =
         "Ambientes"
     override val environmentsHelp: String =

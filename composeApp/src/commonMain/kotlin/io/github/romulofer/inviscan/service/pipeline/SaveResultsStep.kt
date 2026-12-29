@@ -23,9 +23,12 @@ class SaveResultsStep(
 ) : Step {
     private val hostStore = HostStore(fs)
 
+    override val isCheckpoint = true
+
     override suspend fun run(ctx: ScanContext) {
         ctx.log(ctx.strings.logTotalUnique(ctx.subdomains.size))
-        val scanDir = createScanDir(ctx)
+        // Um scan retomado durante as capturas de tela continua na mesma pasta.
+        val scanDir = ctx.scanDir?.also(fs::mkdirs) ?: createScanDir(ctx)
         ctx.scanDir = scanDir
 
         saveLists(ctx, scanDir)

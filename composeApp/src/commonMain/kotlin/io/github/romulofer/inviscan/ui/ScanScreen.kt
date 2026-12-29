@@ -77,7 +77,7 @@ fun ScanScreen(state: AppState, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(s.scanSubdomainsTitle) },
                 navigationIcon = {
-                    IconButton(onClick = { if (state.isScanning) state.cancelScan(); onBack() }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
                     }
                 },
@@ -106,7 +106,8 @@ fun ScanScreen(state: AppState, onBack: () -> Unit) {
             if (state.isScanning) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CircularProgressIndicator(Modifier.padding(2.dp))
-                    Text(s.scanning)
+                    Text(s.scanning, Modifier.weight(1f))
+                    TextButton(onClick = state::cancelScan) { Text(s.scanCancel) }
                 }
             }
             state.probeProgress?.let {

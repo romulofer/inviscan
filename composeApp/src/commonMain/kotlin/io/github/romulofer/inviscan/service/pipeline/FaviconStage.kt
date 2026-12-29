@@ -36,7 +36,9 @@ class FaviconStage(private val runners: StageRunners) : Stage {
         val probes = ctx.probes.groupBy { hostOf(it.host) }
         return ctx.active.groupBy(::hostOf).map { (host, urls) ->
             val probe = probes[host]?.minByOrNull { !it.url.startsWith("https://") }
-            if (probe != null) IconTarget(host, probe.finalUrl, probe.iconUrl)
+            // Num scan retomado, a página final pode ter saído do escopo.
+            val reachable = probe != null && (hostOf(probe.finalUrl) == host || ctx.scope?.isInScope(probe.finalUrl) != false)
+            if (probe != null && reachable) IconTarget(host, probe.finalUrl, probe.iconUrl)
             else IconTarget(host, urls.minBy { !it.startsWith("https://") })
         }
     }

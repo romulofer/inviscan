@@ -46,7 +46,9 @@ class ScanContext(
     val log: LogSink = {},
     val probeProgress: ProbeProgress = ProbeProgress(),
     /** Escolha do usuário, que o perfil pode contrariar: ver [usesNativeProber]. */
-    private val prefersHttprobe: Boolean = false,
+    val prefersHttprobe: Boolean = false,
+    /** O id do scan no histórico. */
+    val scanId: String = "",
 ) {
     /** Nulo quando o perfil não define escopo: nada é filtrado. */
     val scope: ScopeMatcher? = profile?.scope?.takeUnless { it.isEmpty }
@@ -106,8 +108,13 @@ class ScanContext(
     val usesNativeProber: Boolean get() = usesNativeProber(stages, profile, prefersHttprobe)
 
     fun addFinding(host: String, finding: Finding) {
-        findings[host] = findings[host].orEmpty() + finding
+        val known = findings[host].orEmpty()
+        // Um scan retomado repete a conferência dos CNAMEs.
+        if (finding !in known) findings[host] = known + finding
     }
+
+    /** Já terminou, nesta execução ou antes de o scan ser retomado. */
+    fun isDone(stage: ScanStage): Boolean = timings.any { it.id == stage }
 
     fun skip(stage: ScanStage) {
         if (stages.remove(stage)) skipped += stage

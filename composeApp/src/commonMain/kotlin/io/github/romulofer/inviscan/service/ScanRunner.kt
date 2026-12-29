@@ -5,8 +5,10 @@ import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.repository.ProfileRepository
+import io.github.romulofer.inviscan.service.pipeline.ProbeProgress
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.util.identifyJuicyTargets
+import io.github.romulofer.inviscan.util.newId
 import io.github.romulofer.inviscan.util.redactSecrets
 import io.github.romulofer.inviscan.util.secretValues
 import kotlinx.coroutines.CancellationException
@@ -46,25 +48,37 @@ class ScanRunner(
      * Erros viram [ScanRunOutcome.Failed]; só o cancelamento é propagado.
      *
      * @param onProbeProgress fração verificada, de 0 a 1, ou `null` ao terminar a verificação.
+     * @param scanId id do scan no histórico.
+     * @param resume continua o scan interrompido [scanId]: domínio e etapas vêm do progresso gravado.
      */
     suspend fun run(
         request: ScanRequest,
         strings: Strings,
         onLog: LogSink = {},
         onProbeProgress: (Float?) -> Unit = {},
+        scanId: String = newId(),
+        resume: Boolean = false,
     ): ScanRunOutcome {
         val profile = request.profileId?.let { id ->
             // Sem o perfil não há escopo nem limite de taxa: melhor não escanear.
             profiles.getById(id) ?: return failed(strings.scanProfileNotFound(id), onLog)
         }
         return try {
-            val outcome = service.scanDomainWithProgress(
-                request.domain, strings, request.preset, profile, request.authorization,
-                onLog = onLog,
-                onHttprobeStart = { onProbeProgress(0f) },
-                onHttprobeProgress = { done, total -> onProbeProgress(if (total == 0) 0f else done.toFloat() / total) },
-                onHttprobeEnd = { onProbeProgress(null) },
+            val progress = ProbeProgress(
+                onStart = { onProbeProgress(0f) },
+                onProgress = { done, total -> onProbeProgress(if (total == 0) 0f else done.toFloat() / total) },
+                onEnd = { onProbeProgress(null) },
             )
+            val outcome = if (resume) {
+                // O scan pode ter começado com um perfil que o pedido não tem: sem ele não há escopo.
+                if (service.checkpointOf(scanId)?.profile?.id != request.profileId) return failed(strings.scanCannotResume, onLog)
+                service.resume(scanId, strings, profile, request.authorization, onLog, progress) ?: return failed(strings.scanCannotResume, onLog)
+            } else {
+                service.scanDomainWithProgress(
+                    request.domain, strings, request.preset, profile, request.authorization,
+                    onLog, progress.onStart, progress.onProgress, progress.onEnd, scanId,
+                )
+            }
             ScanRunOutcome.Completed(
                 ScanResult(
                     outcome.subdomains.sorted(), outcome.active.sorted(), identifyJuicyTargets(outcome.active).sorted(), outcome.record,
@@ -75,6 +89,20 @@ class ScanRunner(
         } catch (e: Exception) {
             val hidden = secrets() + secretValues(profile?.headers.orEmpty())
             failed(redactSecrets(strings.errorGeneric(e), hidden), onLog)
+        }
+    }
+
+    /** Há progresso gravado do scan [scanId]. */
+    fun canResume(scanId: String): Boolean = service.checkpointOf(scanId) != null
+
+    /** Ver [ScanService.recoverInterrupted]. Uma falha aqui não impede o uso do app. */
+    suspend fun recover() {
+        try {
+            service.recoverInterrupted()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Histórico ilegível: não há o que recuperar.
         }
     }
 

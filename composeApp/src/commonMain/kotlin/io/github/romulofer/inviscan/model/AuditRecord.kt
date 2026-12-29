@@ -28,10 +28,12 @@ data class AuditRecord(
     val customCommands: Map<String, List<String>> = emptyMap(),
     /** Regras de subdomínio abandonado. Nulo em scans sem respostas de DNS. */
     val takeoverRules: AuditRules? = null,
-    /** Nulo quando o scan rodou sem perfil. */
+    /** O perfil no início do scan; ver também [resumptions]. Nulo quando o scan rodou sem perfil. */
     val profile: AuditProfile? = null,
     /** Nulo em scans que não pedem autorização. */
     val authorization: AuthorizationAck? = null,
+    /** Vezes em que o scan foi interrompido e continuado. */
+    val resumptions: List<AuditResumption> = emptyList(),
     val files: List<AuditFile> = emptyList(),
     /** Scan anterior do mesmo domínio; nulo no primeiro. */
     val previous: AuditLink? = null,
@@ -42,7 +44,23 @@ data class AuditRecord(
 }
 
 @Serializable
-data class AuditPreset(val id: String, val stages: List<String>, val httprobeConcurrency: Int? = null)
+data class AuditPreset(val id: String, val stages: List<String>, val httprobeConcurrency: Int? = null) {
+    companion object {
+        fun of(preset: ScanPreset) = AuditPreset(preset.id, preset.stages.sorted().map { it.storedName }, preset.httprobeConcurrency)
+    }
+}
+
+/** Continuação de um scan interrompido. */
+@Serializable
+data class AuditResumption(
+    val resumedAt: LocalDateTime,
+    /** Etapas que já tinham terminado e não rodaram de novo. */
+    val completedStages: List<String>,
+    /** O que o perfil aplicava daí em diante. */
+    val profile: AuditProfile? = null,
+    /** Nulo se só faltavam etapas passivas. */
+    val authorization: AuthorizationAck? = null,
+)
 
 @Serializable
 data class AuditStage(val id: String, val startedAt: LocalDateTime, val finishedAt: LocalDateTime, val hostsAdded: Int)

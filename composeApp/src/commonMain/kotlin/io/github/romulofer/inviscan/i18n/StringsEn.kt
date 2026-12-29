@@ -847,6 +847,52 @@ object StringsEn : Strings {
         "Having the same owner does not put a domain in the program scope. Check the program rules first. The domain goes to the home screen, and the scan only starts when you ask for it."
     override val relatedScopeConfirm: String =
         "Checked, continue"
+    override val queueTitle: String =
+        "Scan queue"
+    override val queueEmpty: String =
+        "No scan in the queue."
+    override val queueHeldHint: String =
+        "These scans were pending when the app closed. They only run if you continue the queue."
+    override val queueContinue: String =
+        "Continue the queue"
+    override val queueClearFinished: String =
+        "Clear finished"
+    override val queueOpenLog: String =
+        "See log"
+    override val jobHeld: String =
+        "On hold"
+    override val jobQueued: String =
+        "Waiting"
+    override val jobRunning: String =
+        "Running"
+    override val jobDone: String =
+        "Finished"
+    override val jobFailed: String =
+        "Failed"
+    override val jobCancelled: String =
+        "Cancelled"
+    override val jobResumes: String =
+        "continues an interrupted scan"
+    override val jobScopeBlocked: String =
+        "The program scope does not allow this domain."
+    override val scanCancel: String =
+        "Cancel scan"
+    override val scanResume: String =
+        "Resume scan"
+    override val scanCannotResume: String =
+        "The progress of this scan was not saved, was lost or comes from another app version. It cannot be resumed."
+    override val scanStatusInterrupted: String =
+        "Interrupted"
+    override val scanStatusRunning: String =
+        "Running"
+    override val resumeHelp: String =
+        "This scan was interrupted. Resuming continues from the first unfinished stage and keeps what was already found."
+    override fun resumeProfileMissing(name: String): String =
+        "The profile ${name} of this scan was deleted. Without its scope and limits, the scan cannot be resumed."
+    override fun logScanResumed(done: Int): String =
+        "[*] Resuming the scan: $done stage(s) already done."
+    override val logScanInterrupted: String =
+        "[!] Scan interrupted. You can resume it from the history."
     override val environmentsSection: String =
         "Environments"
     override val environmentsHelp: String =

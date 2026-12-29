@@ -59,7 +59,7 @@ fun AuditActions(state: AppState, record: ScanRecord, snackbar: SnackbarHostStat
 
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(
-            enabled = !busy && !state.isScanning,
+            enabled = !busy,
             onClick = {
                 launch {
                     when (val result = state.planRepeat(record)) {

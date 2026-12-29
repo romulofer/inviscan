@@ -2,8 +2,10 @@ package io.github.romulofer.inviscan.service.dns
 
 import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.platform.DnsResolver
+import kotlinx.serialization.Serializable
 
 /** Respostas que qualquer nome inexistente abaixo de [zone] recebe. */
+@Serializable
 class Wildcard(val zone: String, val addresses: Set<String>, val cnames: Set<String>) {
     /**
      * `true` se [info] não se distingue da resposta do curinga. Com CNAME, vale o
