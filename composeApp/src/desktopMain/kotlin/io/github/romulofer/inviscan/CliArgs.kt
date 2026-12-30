@@ -5,7 +5,7 @@ import io.github.romulofer.inviscan.model.ScanPreset
 
 /** O que a linha de comando pediu. Sem argumentos, o app abre a janela e nada disto é usado. */
 sealed interface CliCommand {
-    data class Scan(val domain: String, val profile: String?, val preset: ScanPreset, val authorized: Boolean) : CliCommand
+    data class Scan(val domain: String, val profile: String?, val preset: ScanPreset, val authorized: Boolean, val outsideWindow: Boolean = false) : CliCommand
     data object Monitors : CliCommand
     data object ListProfiles : CliCommand
     data object Help : CliCommand
@@ -27,6 +27,7 @@ fun parseCli(args: List<String>, s: Strings): CliCommand {
     var profile: String? = null
     var preset = ScanPreset.Passive
     var authorized = false
+    var outsideWindow = false
     while (rest.isNotEmpty()) {
         when (val option = rest.removeFirst()) {
             "--profile" -> profile = value() ?: return CliCommand.Invalid(s.cliUnknownOption(option))
@@ -35,8 +36,9 @@ fun parseCli(args: List<String>, s: Strings): CliCommand {
                 preset = ScanPreset.byId(name) ?: return CliCommand.Invalid(s.cliUnknownPreset(name, ScanPreset.BuiltIn.joinToString(", ") { it.id }))
             }
             "--authorized" -> authorized = true
+            "--outside-window" -> outsideWindow = true
             else -> return CliCommand.Invalid(s.cliUnknownOption(option))
         }
     }
-    return CliCommand.Scan(domain, profile, preset, authorized)
+    return CliCommand.Scan(domain, profile, preset, authorized, outsideWindow)
 }

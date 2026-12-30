@@ -39,9 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.changeLabels
+import io.github.romulofer.inviscan.i18n.displayLocal
 import io.github.romulofer.inviscan.i18n.monitorRunStatusName
 import io.github.romulofer.inviscan.i18n.notifyRuleName
 import io.github.romulofer.inviscan.i18n.presetName
+import io.github.romulofer.inviscan.i18n.windowName
 import io.github.romulofer.inviscan.model.AuditPreset
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.ChangeList
@@ -51,12 +53,13 @@ import io.github.romulofer.inviscan.model.NotifyRule
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.platform.isAndroid
-import io.github.romulofer.inviscan.util.display
+import io.github.romulofer.inviscan.service.window.ClosedWindow
+import io.github.romulofer.inviscan.service.window.ScanWindows
 import io.github.romulofer.inviscan.util.newId
-import kotlinx.coroutines.launch
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
+import io.github.romulofer.inviscan.util.openPeriod
+import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.launch
 
 /** Scans que se repetem sozinhos e o que cada um achou de novo. [onCreated] roda depois de criar um. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +71,8 @@ fun MonitorsScreen(state: AppState, onBack: () -> Unit, onOpenRecord: (ScanRecor
     val snackbar = remember { SnackbarHostState() }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Monitor?>(null) }
+    var overriding by remember { mutableStateOf<Pair<Monitor, ClosedWindow>?>(null) }
+    val windows = state.container.windows
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -102,7 +107,11 @@ fun MonitorsScreen(state: AppState, onBack: () -> Unit, onOpenRecord: (ScanRecor
                 val profile = monitor.profileId?.let { id -> state.profiles.firstOrNull { it.id == id }?.name ?: id }
                 MonitorCard(
                     s, monitor, profile,
-                    onRun = { state.runMonitor(monitor.id) },
+                    next = nextLabel(s, monitor, windows),
+                    onRun = {
+                        val closed = windows.closed(monitor.profileId, monitor.window)
+                        if (closed == null) state.runMonitor(monitor.id) else overriding = monitor to closed
+                    },
                     onEnable = { state.setMonitorEnabled(monitor.id, it) },
                     onOpenScan = { scanId ->
                         scope.launch { state.findRecord(scanId)?.let(onOpenRecord) ?: snackbar.showSnackbar(s.monitorScanDeleted) }
@@ -111,6 +120,14 @@ fun MonitorsScreen(state: AppState, onBack: () -> Unit, onOpenRecord: (ScanRecor
                 )
             }
         }
+    }
+
+    overriding?.let { (monitor, closed) ->
+        WindowDialog(
+            s, monitor.domain, closed, s.windowMonitorHint, onWait = null,
+            onOverride = { state.runMonitor(monitor.id, state.confirmOutsideWindow()); overriding = null },
+            onDismiss = { overriding = null },
+        )
     }
 
     deleting?.let { monitor ->
@@ -130,6 +147,7 @@ internal fun MonitorCard(
     s: Strings,
     monitor: Monitor,
     profile: String?,
+    next: String,
     onRun: () -> Unit,
     onEnable: (Boolean) -> Unit,
     onOpenScan: (scanId: String) -> Unit,
@@ -165,10 +183,8 @@ internal fun MonitorCard(
                     }
                 }
             }
-            Text(
-                if (!monitor.enabled) s.monitorPaused else monitor.nextRunAt?.let { s.monitorNext(it.displayLocal()) }.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-            )
+            monitor.window?.let { Text(s.summaryWindow(windowName(s, it)), style = MaterialTheme.typography.bodySmall) }
+            if (next.isNotEmpty()) Text(next, style = MaterialTheme.typography.bodySmall)
             FlowRow {
                 TextButton(onClick = onRun, enabled = run?.status != MonitorRunStatus.Running) { Text(s.monitorRunNow) }
                 val scanId = run?.scanId
@@ -195,9 +211,14 @@ internal fun MonitorForm(state: AppState, modifier: Modifier, onCreate: (Monitor
     val rule = chosenRule?.takeIf { it in rules } ?: NotifyRule.defaultFor(preset)
     val profile = remember(profileId, state.profiles) { profileId?.let(state.container.profiles::getById) }
     var pendingDomain by remember { mutableStateOf<String?>(null) }
+    var window by remember { mutableStateOf(WindowDraft.of(null)) }
+    val neverOverlaps = remember(window, profile) {
+        val both = listOfNotNull(profile?.window, window.window)
+        both.size == 2 && both.openPeriod(Clock.System.now()) == null
+    }
 
     fun create(domain: String, authorization: AuthorizationAck?) =
-        onCreate(Monitor(newId(), domain, AuditPreset.of(preset), profile?.id, interval, rule, authorization))
+        onCreate(Monitor(newId(), domain, AuditPreset.of(preset), profile?.id, interval, rule, authorization, window.window))
 
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
@@ -234,7 +255,11 @@ internal fun MonitorForm(state: AppState, modifier: Modifier, onCreate: (Monitor
             rules.forEach { r -> FilterChip(rule == r, { chosenRule = r }, { Text(notifyRuleName(s, r)) }) }
         }
 
+        WindowEditor(s, window, s.windowMonitorEnable, s.windowMonitorHelp) { window = it }
+        if (neverOverlaps) Text(s.windowNeverOverlaps, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+
         Button(
+            enabled = window.isValid && !neverOverlaps,
             onClick = {
                 when (val target = checkScanTarget(s, domainText, preset.withSources(state.enabledSources), profile)) {
                     is ScanTarget.Invalid -> error = target.error
@@ -257,9 +282,17 @@ internal fun MonitorForm(state: AppState, modifier: Modifier, onCreate: (Monitor
     }
 }
 
+/** Quando o monitor roda de novo, contando com as janelas. Vazio se é já. */
+internal fun nextLabel(s: Strings, monitor: Monitor, windows: ScanWindows, now: Instant = Clock.System.now()): String {
+    if (!monitor.enabled) return s.monitorPaused
+    val due = monitor.nextRunAt?.coerceAtLeast(now)
+    // Uma execução cortada pela janela continua assim que ela abrir, sem esperar o intervalo.
+    val from = if (due == null || monitor.lastRun?.status == MonitorRunStatus.Running) now else due
+    val closed = windows.closed(monitor.profileId, monitor.window, from) ?: return due?.let { s.monitorNext(it.displayLocal()) }.orEmpty()
+    return closed.opensAt?.let { s.monitorNext(it.displayLocal()) } ?: s.windowNever
+}
+
 private fun preview(list: ChangeList, max: Int = 5): String {
     val shown = list.hosts.take(max)
     return shown.joinToString(", ") + if (list.count > shown.size) "… +${list.count - shown.size}" else ""
 }
-
-private fun Instant.displayLocal() = toLocalDateTime(TimeZone.currentSystemDefault()).display()

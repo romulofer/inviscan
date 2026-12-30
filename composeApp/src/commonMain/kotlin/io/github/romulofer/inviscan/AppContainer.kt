@@ -44,6 +44,7 @@ import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
+import io.github.romulofer.inviscan.service.window.ScanWindows
 import io.github.romulofer.inviscan.ui.LiveScan
 import io.github.romulofer.inviscan.util.Binaries
 import io.github.romulofer.inviscan.util.secretValues
@@ -108,13 +109,15 @@ class AppContainer(
     val checkpoints = CheckpointStore(env, fs)
     val resumes = ResumePlanner(checkpoints, profiles)
 
+    val windows = ScanWindows(profiles)
+
     /** Todo scan passa por ela: só um roda por vez. */
-    val queue = ScanQueue(QueueRepository(env, fs), scanRunner)
+    val queue = ScanQueue(QueueRepository(env, fs), scanRunner, windows)
 
     val liveScan = LiveScan().also(queue::addListener)
 
     val monitors = MonitorService(
-        MonitorRepository(env, fs), queue, scanRunner, profiles, history, fs, notifier, ::strings, startQueue = ::startQueue,
+        MonitorRepository(env, fs), queue, scanRunner, profiles, history, windows, fs, notifier, ::strings, startQueue = ::startQueue,
     ).also(queue::addListener)
 
     /** Scan que o usuário pediu para ver fora do app, num aviso. A interface o abre e volta a `null`. */
@@ -135,9 +138,14 @@ class AppContainer(
     /** Textos no idioma escolhido, também para quem roda sem interface. */
     fun strings(): Strings = stringsOf(prefs)
 
-    /** Roda a fila até ela esvaziar, sem esperar por ela. */
+    /** Roda o que a fila puder rodar agora, sem esperar por ela. */
     fun startQueue() {
         scope.launch { queue.drain(::strings) }
+    }
+
+    /** Faz a fila andar quando uma janela abre, enquanto o app estiver aberto. Chame uma vez. */
+    fun watchWindows() {
+        scope.launch { queue.watchWindows(::startQueue) }
     }
 
     /** Interrompe o que estiver rodando e espera o progresso ser gravado, por no máximo [timeout]. */

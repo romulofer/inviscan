@@ -210,7 +210,7 @@ class ScanRunnerTest {
         val scope = CoroutineScope(Dispatchers.Default)
         val state = AppState(container, scope)
         suspend fun scan(domain: String) {
-            state.startScan(domain)
+            state.startScan(state.requestFor(domain))
             // O pedido põe a fila para rodar numa segunda corrotina.
             with(container.scope.coroutineContext.job) { while (children.any()) children.toList().joinAll() }
         }

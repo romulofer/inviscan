@@ -4,6 +4,7 @@ import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.AuditPreset
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.MaintenanceWindow
 import io.github.romulofer.inviscan.model.Monitor
 import io.github.romulofer.inviscan.model.MonitorRunStatus
 import io.github.romulofer.inviscan.model.NotifyRule
@@ -11,7 +12,9 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanStatus
+import io.github.romulofer.inviscan.model.WindowOverride
 import io.github.romulofer.inviscan.platform.InMemoryKeyValueStore
+import io.github.romulofer.inviscan.platform.KeyValueStore
 import io.github.romulofer.inviscan.platform.ScanNotice
 import io.github.romulofer.inviscan.repository.MonitorRepository
 import io.github.romulofer.inviscan.repository.ProfileRepository
@@ -21,9 +24,11 @@ import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
+import io.github.romulofer.inviscan.service.audit.AuditRead
 import io.github.romulofer.inviscan.service.audit.AuditStore
 import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.ScanQueue
+import io.github.romulofer.inviscan.service.window.ScanWindows
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.support.OfflineTools
@@ -40,7 +45,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
@@ -49,6 +56,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -57,7 +65,7 @@ class MonitorServiceTest {
     private val epoch = Instant.parse("2026-01-02T03:04:00Z")
 
     /** Tudo o que existe enquanto o app está aberto. [fs] é o que sobra quando ele fecha. */
-    private inner class App(test: TestScope, val fs: FakeFileSystem = FakeFileSystem()) {
+    private inner class App(test: TestScope, val fs: FakeFileSystem = FakeFileSystem(), prefs: KeyValueStore = InMemoryKeyValueStore()) {
         private val clock = object : Clock {
             override fun now() = epoch + test.testScheduler.currentTime.let { kotlin.time.Duration.parse("${it}ms") }
         }
@@ -65,13 +73,14 @@ class MonitorServiceTest {
         val scope = CoroutineScope(test.coroutineContext + kotlinx.coroutines.SupervisorJob(test.coroutineContext.job))
         val runners = ScriptedRunners()
         val notices = mutableListOf<ScanNotice>()
-        val profiles = ProfileRepository(InMemoryKeyValueStore())
+        val profiles = ProfileRepository(prefs)
+        private val windows = ScanWindows(profiles, clock)
         private val env = FakeEnv()
         val history = ScanHistoryRepository(env, fs)
         private val runner = ScanRunner(ScanService(env, fs, runners, ToolInstaller(env, fs, OfflineTools, Binaries(env, fs)), history, time), profiles) { emptyList() }
-        val queue = ScanQueue(QueueRepository(env, fs), runner, time)
+        val queue = ScanQueue(QueueRepository(env, fs), runner, windows, time)
         val service: MonitorService = MonitorService(
-            MonitorRepository(env, fs), queue, runner, profiles, history, fs, { notices += it }, { StringsPt },
+            MonitorRepository(env, fs), queue, runner, profiles, history, windows, fs, { notices += it }, { StringsPt },
             { scope.launch { queue.drain({ StringsPt }) } }, clock,
         ).also(queue::addListener)
 
@@ -350,6 +359,80 @@ class MonitorServiceTest {
         // Tenta de novo só no próximo intervalo.
         app.service.runDue()
         assertTrue(app.service.monitors.value.all { it.runs.size == 1 })
+    }
+
+    /** 05:00 a 07:00 UTC; os testes começam às 03:04. */
+    private val window = MaintenanceWindow(DayOfWeek.entries.toSet(), LocalTime(5, 0), LocalTime(7, 0), "UTC")
+
+    @Test
+    fun soRodaDentroDaJanelaEContinuaNaProxima() = app { app ->
+        val gate = CompletableDeferred<Unit>()
+        app.runners.before = { if (it == "crtsh") gate.await() }
+        app.service.add(monitor().copy(window = window, intervalHours = 26))
+        val watcher = app.scope.launch { app.service.watch() }
+        advanceTimeBy(1.hours + 55.minutes)
+        assertTrue(app.runners.ran.isEmpty())
+        assertNull(app.only.lastRun)
+        advanceTimeBy(2.minutes)
+        assertEquals(listOf("subfinder example.com", "crtsh example.com"), app.runners.ran)
+
+        // A janela fecha no meio do scan. Do lado de fora, nada roda.
+        advanceTimeBy(2.hours)
+        gate.complete(Unit)
+        assertEquals(ScanStatus.INTERRUPTED, app.history.getAll().single().status)
+        advanceTimeBy(21.hours)
+        assertEquals(2, app.runners.ran.size)
+        assertEquals(MonitorRunStatus.Running, app.only.lastRun!!.status)
+        advanceTimeBy(1.hours + 2.minutes)
+        assertEquals("crtsh example.com", app.runners.ran.last())
+        assertEquals(3, app.runners.ran.size)
+        assertEquals(MonitorRunStatus.Done, app.only.lastRun!!.status)
+        // A próxima fica na hora quando a janela já fechou: só roda no outro dia.
+        advanceTimeBy(23.hours)
+        assertEquals(1, app.only.runs.size)
+        advanceTimeBy(1.hours + 1.minutes)
+        assertEquals(2, app.only.runs.size)
+        watcher.cancel()
+    }
+
+    @Test
+    fun conferenciaAgendadaNaoFicaEsperandoAJanela() = runTest {
+        val prefs = InMemoryKeyValueStore()
+        val old = App(this, prefs = prefs)
+        old.profiles.save(ProgramProfile("p", "Prog", window = window))
+        old.runners.before = { if (it == "crtsh") awaitCancellation() }
+        old.service.add(monitor(profileId = "p"))
+        old.service.runDue()
+        assertTrue(old.runners.ran.isEmpty())
+        advanceTimeBy(3.hours)
+        // Volta quando a janela fecha, com o scan pela metade.
+        old.service.runDue()
+        assertEquals(MonitorRunStatus.Running, old.only.lastRun!!.status)
+        assertEquals(Instant.parse("2026-01-02T07:00:00Z"), epoch + testScheduler.currentTime.milliseconds)
+
+        val app = App(this, old.kill(), prefs)
+        app.service.runDue()
+        assertTrue(app.runners.ran.isEmpty())
+        advanceTimeBy(22.hours)
+        app.service.runDue()
+        assertEquals(listOf("crtsh example.com"), app.runners.ran)
+        assertEquals(MonitorRunStatus.Done, app.only.lastRun!!.status)
+        app.close()
+    }
+
+    @Test
+    fun rodarAgoraForaDaJanelaFicaNaAuditoria() = app { app ->
+        app.service.add(monitor().copy(window = window))
+        app.service.runNow("m1", WindowOverride("Posso escanear agora.", LocalDateTime(2026, 1, 2, 3, 4)))
+        runCurrent()
+        assertEquals(MonitorRunStatus.Done, app.only.lastRun!!.status)
+        val audit = (AuditStore(app.fs).read(app.history.getAll().single()) as AuditRead.Valid).audit
+        assertEquals("Posso escanear agora.", audit.window?.override?.text)
+        assertEquals(window, audit.window?.monitor)
+        // Vale só para aquele scan.
+        advanceTimeBy(24.hours)
+        app.service.runDue()
+        assertEquals(1, app.only.runs.size)
     }
 
     @Test

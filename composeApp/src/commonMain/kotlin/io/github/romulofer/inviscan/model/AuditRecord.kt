@@ -32,6 +32,8 @@ data class AuditRecord(
     val profile: AuditProfile? = null,
     /** Nulo em scans que não pedem autorização. */
     val authorization: AuthorizationAck? = null,
+    /** Nulo se só a janela do perfil, se houver, decidiu o horário. */
+    val window: AuditWindow? = null,
     /** Vezes em que o scan foi interrompido e continuado. */
     val resumptions: List<AuditResumption> = emptyList(),
     val files: List<AuditFile> = emptyList(),
@@ -60,6 +62,8 @@ data class AuditResumption(
     val profile: AuditProfile? = null,
     /** Nulo se só faltavam etapas passivas. */
     val authorization: AuthorizationAck? = null,
+    /** Como em [AuditRecord.window]. */
+    val window: AuditWindow? = null,
 )
 
 @Serializable
@@ -96,6 +100,7 @@ data class AuditProfile(
     val applyHeadersToScreenshots: Boolean,
     val scope: ScopeRules,
     val rateLimit: RateLimit,
+    val window: MaintenanceWindow? = null,
 ) {
     companion object {
         fun of(profile: ProgramProfile) = AuditProfile(
@@ -106,6 +111,7 @@ data class AuditProfile(
             applyHeadersToScreenshots = profile.applyHeadersToScreenshots,
             scope = profile.scope,
             rateLimit = profile.rateLimit,
+            window = profile.window,
         )
     }
 }

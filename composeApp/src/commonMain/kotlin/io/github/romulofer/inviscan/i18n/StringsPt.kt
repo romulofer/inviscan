@@ -1004,9 +1004,68 @@ object StringsPt : Strings {
               --profile <id ou nome>        perfil do programa: escopo, limites e cabeçalhos
               --preset <preset>             passive (padrão), quick, complete ou discreet
               --authorized                  confirma que você tem autorização; exigido fora do preset passive
+              --outside-window              escaneia mesmo fora da janela de testes do perfil
           inviscan --list-profiles          lista os perfis
           inviscan --help                   mostra esta ajuda
         """.trimIndent()
+    override val weekDays: List<String> =
+        listOf("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
+    override val windowSection: String =
+        "Janela de testes"
+    override val windowProfileEnable: String =
+        "Só escanear num horário"
+    override val windowProfileHelp: String =
+        "Fora da janela os scans esperam, e o que estiver rodando pausa quando ela fecha e continua na próxima."
+    override val windowMonitorEnable: String =
+        "Só rodar num horário"
+    override val windowMonitorHelp: String =
+        "Soma-se à janela do perfil: o monitor só roda quando as duas estão abertas."
+    override val windowStartLabel: String =
+        "Abre às"
+    override val windowEndLabel: String =
+        "Fecha às"
+    override val windowZoneLabel: String =
+        "Fuso horário"
+    override val windowNextDay: String =
+        "Fecha no dia seguinte."
+    override val windowNoDays: String =
+        "Escolha ao menos um dia."
+    override val windowBadTime: String =
+        "Use HH:MM"
+    override val windowBadZone: String =
+        "Fuso desconhecido. Use um id como America/Sao_Paulo."
+    override val windowNeverOverlaps: String =
+        "Esta janela nunca coincide com a do perfil."
+    override val windowEveryDay: String =
+        "Todos os dias"
+    override val windowNever: String =
+        "A janela nunca abre. Confira os horários e o fuso."
+    override val windowClosedTitle: String =
+        "Fora da janela de testes"
+    override val windowWaitHint: String =
+        "Se esperar, o scan fica na fila e começa quando a janela abrir, desde que o app esteja aberto."
+    override val windowMonitorHint: String =
+        "Sem isso, o monitor roda sozinho com a janela aberta, quando estiver na hora."
+    override val windowOverrideCheckbox: String =
+        "Posso escanear este alvo fora da janela. Esta confirmação fica na auditoria do scan."
+    override val windowWait: String =
+        "Esperar"
+    override val windowOverrideAction: String =
+        "Escanear agora"
+    override val jobWaiting: String =
+        "Esperando a janela"
+    override val jobWindowTooShort: String =
+        "A janela fechou várias vezes na mesma etapa, que precisa de mais tempo do que ela dura. O scan pode ser retomado pelo histórico."
+    override fun windowLabel(days: String, start: String, end: String, zone: String): String =
+        "$days, $start–$end ($zone)"
+    override fun summaryWindow(window: String): String =
+        "Janela: $window."
+    override fun windowOpens(time: String): String =
+        "Abre: $time"
+    override fun logWindowClosed(opening: String): String =
+        "[!] A janela de testes fechou. O scan continua sozinho na próxima, se o app estiver aberto. $opening"
+    override fun cliWindowClosed(window: String, opening: String): String =
+        "Fora da janela de testes: $window. $opening. Use --outside-window se você pode escanear agora."
     override val environmentsSection: String =
         "Ambientes"
     override val environmentsHelp: String =

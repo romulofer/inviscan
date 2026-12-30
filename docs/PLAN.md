@@ -100,10 +100,10 @@ Exit criteria: fixture-driven tests for both; related assets are never scanned w
 
 1. **F7b resume and queue (L). Done.** Stage checkpoints, `interrupted` status in history, resume action, persisted
    job queue with one worker, queue screen.
-2. **F1 monitoring (XL). Done**, except the maintenance windows, which come with U5. `Monitor` model and repository, change detection against the previous run, notify
+2. **F1 monitoring (XL). Done.** `Monitor` model and repository, change detection against the previous run, notify
    rules; Android WorkManager worker with notification channel and deep link; desktop in-app scheduler plus
    CLI mode and docs for systemd, cron and launchd; Monitors screen; acknowledgement stored per monitor.
-3. **U5 windows (M).** `MaintenanceWindow` with time zone arithmetic (kotlinx-datetime), enforcement in the
+3. **U5 windows (M). Done.** `MaintenanceWindow` with time zone arithmetic (kotlinx-datetime), enforcement in the
    queue, pause and resume at window edges, override flow with audit entry.
 
 Exit criteria: with a fake clock, a monitor runs on schedule, respects windows, resumes after a forced stop,

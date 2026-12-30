@@ -90,6 +90,7 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
     var exclude by remember { mutableStateOf(existing?.scope?.exclude?.joinToString("\n") ?: "") }
     var rps by remember { mutableStateOf(existing?.rateLimit?.requestsPerSecond?.toString() ?: "") }
     var conc by remember { mutableStateOf(existing?.rateLimit?.concurrency?.toString() ?: "") }
+    var window by remember { mutableStateOf(WindowDraft.of(existing?.window)) }
     var notes by remember { mutableStateOf(existing?.notes ?: "") }
 
     var submitted by remember { mutableStateOf(false) }
@@ -111,7 +112,7 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
     val (concValue, concOk) = parseRate(conc)
     val nameOk = name.isNotBlank()
     val valid = nameOk && headerErrors.isEmpty() && !exceedsHeaderLimit(headers) &&
-        invalidScope.isEmpty() && rpsOk && concOk
+        invalidScope.isEmpty() && rpsOk && concOk && window.isValid
 
     fun save() {
         submitted = true
@@ -126,6 +127,7 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
             applyHeadersToScreenshots = applyToShots,
             scope = ScopeRules(includeParsed.valid, excludeParsed.valid),
             rateLimit = RateLimit(rpsValue, concValue),
+            window = window.window,
             notes = notes.trim(),
         )
         if (existing != null) state.updateProfile(profile) else state.addProfile(profile)
@@ -301,6 +303,9 @@ fun ProfileEditorScreen(state: AppState, profileId: String?, onBack: () -> Unit)
                     modifier = Modifier.weight(1f),
                 )
             }
+
+            Text(s.windowSection, style = MaterialTheme.typography.titleMedium)
+            WindowEditor(s, window, s.windowProfileEnable, s.windowProfileHelp) { window = it }
 
             OutlinedTextField(
                 notes, { notes = it },

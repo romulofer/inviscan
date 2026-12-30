@@ -6,6 +6,7 @@ import io.github.romulofer.inviscan.model.Monitor
 import io.github.romulofer.inviscan.model.MonitorRun
 import io.github.romulofer.inviscan.model.MonitorRunStatus
 import io.github.romulofer.inviscan.model.ScanStatus
+import io.github.romulofer.inviscan.model.WindowOverride
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.Notifier
 import io.github.romulofer.inviscan.platform.ScanNotice
@@ -21,6 +22,7 @@ import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.QueueListener
 import io.github.romulofer.inviscan.service.queue.ScanJob
 import io.github.romulofer.inviscan.service.queue.ScanQueue
+import io.github.romulofer.inviscan.service.window.ScanWindows
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +46,7 @@ class MonitorService(
     private val runner: ScanRunner,
     private val profiles: ProfileRepository,
     private val history: ScanHistoryRepository,
+    private val windows: ScanWindows,
     fs: FileSystem,
     private val notifier: Notifier,
     private val strings: () -> Strings,
@@ -64,10 +67,10 @@ class MonitorService(
 
     suspend fun add(monitor: Monitor) = change { it + monitor }
 
-    /** Pausar também tira da fila o scan que ainda não começou. */
+    /** Pausar também tira da fila o scan que espera a vez ou a janela. */
     suspend fun setEnabled(id: String, enabled: Boolean) {
         change { all -> all.map { if (it.id == id) it.copy(enabled = enabled) else it } }
-        if (!enabled) queue.jobs.value.filter { it.monitorId == id && it.status == JobStatus.Queued }.forEach { cancelJob(it) }
+        if (!enabled) queue.jobs.value.filter { it.monitorId == id && (it.status == JobStatus.Queued || it.status == JobStatus.Waiting) }.forEach { cancelJob(it) }
     }
 
     /** Também cancela o scan dele que estiver na fila ou em andamento. Os scans já feitos ficam no histórico. */
@@ -85,16 +88,19 @@ class MonitorService(
     }
 
     /** Roda [id] agora, mesmo pausado, e conta o próximo intervalo a partir daqui. Sem efeito se ele já está na fila. */
-    suspend fun runNow(id: String) = advance { monitor, now ->
-        if (monitor.id == id && monitor.lastRun?.status != MonitorRunStatus.Running) start(monitor, now) else monitor
+    suspend fun runNow(id: String, windowOverride: WindowOverride? = null) = advance { monitor, now ->
+        if (monitor.id == id && monitor.lastRun?.status != MonitorRunStatus.Running) start(monitor, now, windowOverride) else monitor
     }
 
-    /** Pede os scans que estão na hora e continua os que foram cortados. */
+    /** Pede os scans que estão na hora e dentro da janela, e continua os que foram cortados. */
     suspend fun tick() = advance { monitor, now ->
-        if (monitor.enabled && monitor.lastRun?.status != MonitorRunStatus.Running && monitor.isDue(now)) start(monitor, now) else monitor
+        if (monitor.enabled && monitor.lastRun?.status != MonitorRunStatus.Running && monitor.isDue(now) && isOpen(monitor, now)) start(monitor, now)
+        else monitor
     }
 
-    /** Como [tick], mas espera os scans pedidos terminarem. */
+    private fun isOpen(monitor: Monitor, now: Instant) = windows.closed(monitor.profileId, monitor.window, now) == null
+
+    /** Como [tick], mas espera os scans pedidos terminarem ou pararem porque a janela fechou. */
     suspend fun runDue() {
         tick()
         queue.jobs.first { jobs -> jobs.none { it.monitorId != null && (it.status == JobStatus.Queued || it.status == JobStatus.Running) } }
@@ -133,13 +139,15 @@ class MonitorService(
         // Antes de tudo, para os scans cortados aparecerem como interrompidos.
         queue.restore()
         change { all -> all.map { step(continued(settled(it)), clock.now()) } }
+        // Já, e não quando a fila andar: [runDue] precisa saber quais vão rodar.
+        queue.checkWindows()
         startQueue()
     }
 
-    private suspend fun start(monitor: Monitor, now: Instant): Monitor {
+    private suspend fun start(monitor: Monitor, now: Instant, windowOverride: WindowOverride? = null): Monitor {
         val run = when (val planned = plan(monitor)) {
             is Plan.Blocked -> MonitorRun(startedAt = now, status = MonitorRunStatus.Failed, message = planned.reason)
-            is Plan.Ready -> MonitorRun(queue.add(planned.request, monitor.id).id, now)
+            is Plan.Ready -> MonitorRun(queue.add(planned.request.copy(windowOverride = windowOverride), monitor.id).id, now)
         }
         return monitor.copy(runs = (listOf(run) + monitor.runs).take(MAX_RUNS))
     }
@@ -159,7 +167,7 @@ class MonitorService(
             val missing = monitor.profileId?.let(profiles::getById)?.headers.orEmpty().filter { it.sensitive && it.value.isEmpty() }
             if (missing.isNotEmpty()) return Plan.Blocked(s.monitorMissingHeaders(missing.joinToString(", ") { it.name }))
         }
-        return Plan.Ready(ScanRequest(monitor.domain, preset, monitor.profileId, monitor.authorization))
+        return Plan.Ready(ScanRequest(monitor.domain, preset, monitor.profileId, monitor.authorization, monitor.window))
     }
 
     /** Conclui a última execução, se o scan dela terminou. */
@@ -204,6 +212,7 @@ class MonitorService(
         val stalls = if (done > run.stagesDone) 0 else run.stalls + 1
         fun failed(reason: String) = monitor.withLast(run.copy(status = MonitorRunStatus.Failed, message = reason))
         if (!monitor.enabled) return failed(strings().scanStatusInterrupted)
+        if (!isOpen(monitor, clock.now())) return monitor
         // Uma etapa mais longa do que o sistema deixa o app rodar nunca terminaria.
         if (stalls > MAX_STALLS) return failed(strings().monitorStalled)
         return when (val planned = plan(monitor)) {

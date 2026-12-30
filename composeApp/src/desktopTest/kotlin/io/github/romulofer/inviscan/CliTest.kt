@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan
 
 import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.AuditPreset
+import io.github.romulofer.inviscan.model.MaintenanceWindow
 import io.github.romulofer.inviscan.model.Monitor
 import io.github.romulofer.inviscan.model.NotifyRule
 import io.github.romulofer.inviscan.model.ProgramProfile
@@ -11,6 +12,8 @@ import io.github.romulofer.inviscan.model.ScopeRules
 import io.github.romulofer.inviscan.platform.InMemoryKeyValueStore
 import io.github.romulofer.inviscan.platform.JvmAesGcmCipher
 import io.github.romulofer.inviscan.platform.Os
+import io.github.romulofer.inviscan.service.audit.AuditRead
+import io.github.romulofer.inviscan.service.audit.AuditStore
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
@@ -18,7 +21,6 @@ import io.github.romulofer.inviscan.support.FakeHttpTransport
 import io.github.romulofer.inviscan.support.FakeProcessRunner
 import io.github.romulofer.inviscan.support.OfflineTools
 import io.github.romulofer.inviscan.support.response
-import kotlinx.coroutines.test.runTest
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.AfterTest
@@ -27,6 +29,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 
 class CliTest {
     private val dir: File = Files.createTempDirectory("inviscan-cli").toFile()
@@ -78,6 +85,25 @@ class CliTest {
         assertEquals(ExitCode.OK, run("--scan", "example.com"))
         assertEquals("example.com", container.history.getAll().single().domain)
         assertTrue(lines.any { "dev.example.com" in it || "example.com" in it })
+    }
+
+    @Test
+    fun respeitaAJanelaDoPerfil() = runTest {
+        // Só no dia em que não estamos, em qualquer fuso.
+        val today = kotlin.time.Clock.System.now().toLocalDateTime(TimeZone.UTC).dayOfWeek
+        val window = MaintenanceWindow(setOf(DayOfWeek.entries[(today.ordinal + 3) % 7]), LocalTime(1, 0), LocalTime(5, 0), "UTC")
+        container.profiles.save(ProgramProfile("p", "Prog", window = window))
+        assertEquals(ExitCode.OUTSIDE_WINDOW, run("--scan", "example.com", "--profile", "p"))
+        assertTrue(http.requests.isEmpty())
+        assertTrue("--outside-window" in lines.single())
+        assertEquals(ExitCode.OK, run("--scan", "example.com", "--profile", "p", "--outside-window"))
+        val audit = (AuditStore(container.fs).read(container.history.getAll().single()) as AuditRead.Valid).audit
+        assertEquals("--outside-window", audit.window?.override?.text)
+        assertEquals(window, audit.profile?.window)
+
+        container.monitors.add(Monitor("m", "example.com", AuditPreset.of(ScanPreset.custom(setOf(ScanStage.Crtsh))), "p", 24, NotifyRule.NewHost))
+        assertEquals(ExitCode.OK, run("--monitors"))
+        assertEquals(StringsPt.cliNoMonitorsDue, lines.last())
     }
 
     @Test

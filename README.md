@@ -16,6 +16,9 @@ Gradle 9.5.1 (AGP 8.13 is not compatible with Gradle 9.6+; moving past 9.5 needs
 Scheduled scans and the command line (`inviscan --monitors`, `inviscan --scan <domain>`) are described in
 [docs/MONITORS.md](docs/MONITORS.md).
 
+A program profile or a monitor can have a weekly testing window with a time zone: scans wait for it, pause when it closes
+and continue in the next one.
+
 ## Layout (`composeApp/src`)
 
 - `commonMain`: models, `util/` (validation, scope matcher, profile args, tool manifest), `service/` (scan pipeline, prober, installer), `repository/`, `i18n/` (pt-BR + en, generated from the Flutter ARB files), `platform/` (interfaces), `ui/`.

@@ -28,6 +28,7 @@ class InviScanApplication : Application() {
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) = Unit
         })
+        container.watchWindows()
         container.scope.launch(Dispatchers.IO) {
             container.monitors.restore()
             container.monitors.monitors.map { all -> all.any { it.enabled } }.distinctUntilChanged()

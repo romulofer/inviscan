@@ -17,6 +17,19 @@ one in the Monitors screen (bell icon on the home screen).
 Each run is a normal scan: it goes through the queue, appears in the history and writes its own folder. Nothing deletes
 old scans, so a short interval fills the history quickly.
 
+## Testing windows
+
+A profile can have a testing window: days, opening and closing times, and a time zone. A monitor can have its own window
+too, and then it runs only while both are open.
+
+- A monitor that is due outside the window runs at the first check after it opens. On the desktop that is within a
+  minute, or at your next `--monitors`; on Android it depends on when the system wakes the app, about every 30 minutes,
+  so avoid windows shorter than about two hours there.
+- When the window closes, a running scan stops, is marked as interrupted and continues in the next window from the first
+  stage that did not finish. A stage that needs more time than the window lasts never finishes: after a few windows the
+  run is marked as failed.
+- "Run now" outside the window asks for a confirmation, which is recorded in the audit and covers only that run.
+
 ## What the app refuses to run
 
 - Active stages without the authorization you give when you create the monitor. It covers every run until you pause or
@@ -40,12 +53,16 @@ inviscan --list-profiles
 `--scan` uses the passive preset unless you choose another one. Any other preset contacts the target, so it needs
 `--authorized`: you confirm that you are authorized to test the domain, and this is recorded in the audit.
 
+If the profile has a testing window and it is closed, `--scan` does not run. If it closes in the middle, the scan stops
+and can be resumed in the app. With `--outside-window` the window is ignored, and this is recorded in the audit.
+
 | Exit code | Meaning |
 |---|---|
-| 0 | Everything finished, or there was nothing to do |
+| 0 | Everything finished, stopped because the window closed (`--monitors` only), or there was nothing to do |
 | 1 | A scan failed or was interrupted |
 | 2 | Wrong options, unknown profile, domain out of scope or missing authorization |
 | 3 | `--scan` only: InviScan is already open |
+| 4 | `--scan` only: outside the testing window of the profile |
 
 Only one InviScan runs at a time. If the window is open, `--monitors` exits with 0, because the monitors already run
 there. If you open the window during a scheduled scan, it waits for the scan to finish.

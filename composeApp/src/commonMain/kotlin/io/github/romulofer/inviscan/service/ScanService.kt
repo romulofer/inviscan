@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan.service
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.AuditProfile
 import io.github.romulofer.inviscan.model.AuditResumption
+import io.github.romulofer.inviscan.model.AuditWindow
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
@@ -177,6 +178,7 @@ class ScanService(
         onHttprobeProgress: (current: Int, total: Int) -> Unit = { _, _ -> },
         onHttprobeEnd: () -> Unit = {},
         scanId: String = newId(),
+        window: AuditWindow? = null,
     ): ScanOutcome {
         val hidden = secrets()
         val log: LogSink = { onLog(redactSecrets(it, hidden)) }
@@ -202,7 +204,7 @@ class ScanService(
         val off = (preset.stages - effective.stages).mapNotNull { it.sourceLabel }
         if (off.isNotEmpty()) log(strings.logSourcesOff(off.joinToString(", ")))
 
-        return execute(ctx, ScanTrail(scanId, profile?.let(AuditProfile::of), authorization), hidden)
+        return execute(ctx, ScanTrail(scanId, profile?.let(AuditProfile::of), authorization, window), hidden)
     }
 
     /**
@@ -217,6 +219,7 @@ class ScanService(
         authorization: AuthorizationAck? = null,
         onLog: LogSink = {},
         probeProgress: ProbeProgress = ProbeProgress(),
+        window: AuditWindow? = null,
     ): ScanOutcome? {
         val saved = checkpoints.load(scanId) ?: return null
         val preset = saved.preset.toPreset() ?: return null
@@ -237,8 +240,8 @@ class ScanService(
         if (isBlocked(ctx)) return ScanOutcome(ctx.subdomains, ctx.active)
         saved.restoreTo(ctx)
         ctx.log(strings.logScanResumed(saved.stages.size))
-        val resumption = AuditResumption(time.now(), saved.stages.map { it.id }, profile?.let(AuditProfile::of), authorization)
-        return execute(ctx, ScanTrail(scanId, saved.profile, saved.authorization, saved.resumptions + resumption), hidden)
+        val resumption = AuditResumption(time.now(), saved.stages.map { it.id }, profile?.let(AuditProfile::of), authorization, window)
+        return execute(ctx, ScanTrail(scanId, saved.profile, saved.authorization, saved.window, saved.resumptions + resumption), hidden)
     }
 
     fun checkpointOf(scanId: String): ScanCheckpoint? = checkpoints.load(scanId)

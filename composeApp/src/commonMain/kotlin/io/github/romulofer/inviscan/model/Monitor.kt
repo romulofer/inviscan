@@ -17,6 +17,8 @@ data class Monitor(
     val notify: NotifyRule,
     /** Dada ao criar o monitor e usada em todas as execuções. Nula só se o preset não tem etapas ativas. */
     val authorization: AuthorizationAck? = null,
+    /** Vale junto com a do perfil: só roda com as duas abertas. */
+    val window: MaintenanceWindow? = null,
     val enabled: Boolean = true,
     /** Da mais recente para a mais antiga. */
     val runs: List<MonitorRun> = emptyList(),

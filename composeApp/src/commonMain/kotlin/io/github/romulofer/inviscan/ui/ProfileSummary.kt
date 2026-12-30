@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.windowName
 import io.github.romulofer.inviscan.model.ProgramProfile
 
 /**
@@ -38,6 +39,7 @@ fun profileSummaryLines(s: Strings, profile: ProgramProfile): List<String> {
                 ),
             )
         }
+        profile.window?.let { add(s.summaryWindow(windowName(s, it))) }
         if (missing.isNotEmpty()) add(s.sensitiveMissingNote(missing.joinToString(", ")))
     }
 }

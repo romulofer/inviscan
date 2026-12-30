@@ -101,7 +101,7 @@ because the profile carries the scope and the rate limit.
 
 ## 3. Traditional features
 
-### F1. Scheduled scans and monitoring (implemented, except windows)
+### F1. Scheduled scans and monitoring (implemented)
 
 - **Behavior:** A `Monitor` is (domain, profile, preset, interval, notify rule), saved in `monitors.json`. When it is due
   it puts a normal scan in the queue (F7) and compares the result with its earlier runs. What it has seen is kept in
@@ -127,10 +127,10 @@ because the profile carries the scope and the rate limit.
   write the same files.
 - **Rules:** the dialog acknowledgement is stored per monitor when created, with its text and time (feeds U6). Active
   presets do not run without it, nor when a secret header of the profile has no value, which is always the case after a
-  restart. U5 windows will apply.
+  restart. The windows of U5 apply: a monitor that is due outside its window runs when it opens.
 - **UI:** Monitors screen (list, create, pause, run now, delete, last result), a mark with the changes on the history list.
 - **Acceptance:** with a fake clock and fake runners, a monitor fires once per interval, never overlaps with
-  itself, and notifies exactly for the hosts that are new. Skipping outside its window comes with U5.
+  itself, and notifies exactly for the hosts that are new. It does not run outside its window.
 
 ### F2. More passive sources
 
@@ -389,12 +389,24 @@ because the profile carries the scope and the rate limit.
   screen. The favicon hash and the analytics IDs are in the host detail and in the JSON export.
 - **Acceptance:** fixtures with two domains sharing a certificate or analytics ID are linked; unrelated ones are not.
 
-### U5. Maintenance windows
+### U5. Maintenance windows (implemented)
 
 - **Behavior:** a window is a weekly schedule with a time zone (for example, Tue to Sat, 01:00 to 05:00,
   `America/Sao_Paulo`), per profile or per monitor. A scan started outside the window asks to wait (queued until
   the window opens) or override with a confirmation that is logged in the audit record. Windows also pause a
   running scan at the end of the window and mark it `interrupted` so it can resume (F7).
+- **Scope:** the window applies to every scan of the profile, passive ones included. With a window in the profile and
+  another in the monitor, a scan runs only while both are open.
+- **Time zone:** the times are read in the zone of the window, with the rules of the device. A window that ends at or
+  before its start closes on the next day. When daylight saving skips the opening or closing time, the edge is the
+  moment of the jump; a window that fits inside the skipped hour does not open that day. When an hour repeats, the
+  window uses its first occurrence and does not open twice.
+- **Queue:** a waiting scan does not hold the ones behind it. It starts at the opening while the app is open. After the
+  app is closed and reopened it is held like any pending scan, and an override given before is forgotten. If the
+  window closes three times in a row during the same stage, the scan fails and stays resumable.
+- **Profile changes:** the current window of the profile is used, also for scans that are waiting or running.
+- **Override:** covers one scan until it ends. For a monitor it covers one run. The audit keeps the text and the time.
+- **Command line:** `--scan` refuses to run outside the window unless `--outside-window` is given (see `MONITORS.md`).
 - **Needs:** F7 (queue, resume), F1 (monitors).
 - **Acceptance:** with a fake clock and time zone, the queue starts, pauses and resumes exactly at the edges,
   including a daylight-saving change.
@@ -415,7 +427,8 @@ because the profile carries the scope and the rate limit.
 - **Tool versions:** the installer stores the version and sha256 of each binary it installs in `versions.json`. A
   binary with another hash, one installed before this file existed, or one bundled in the APK has its hash recorded
   without a version.
-- **Window and override info** is added together with U5.
+- **Window and override info:** the window of the profile is in the profile snapshot; the window of the monitor and the
+  override are in `window`, for the scan and for each time it was resumed.
 - **Replay:** "Repeat this scan" recreates the configuration from the record (not the results) and warns where
   tools, the app version, the profile or the commands in Settings differ. It uses the current profile, not the
   recorded one: the program scope may have shrunk since. It refuses when the profile was deleted or the record was

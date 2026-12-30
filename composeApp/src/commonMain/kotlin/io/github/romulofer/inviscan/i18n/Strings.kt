@@ -503,6 +503,36 @@ interface Strings {
     fun cliUnknownProfile(name: String): String
     fun cliMonitorResult(domain: String, status: String, details: String): String
     val cliUsage: String
+    /** Nomes curtos, a partir de segunda-feira. */
+    val weekDays: List<String>
+    val windowSection: String
+    val windowProfileEnable: String
+    val windowProfileHelp: String
+    val windowMonitorEnable: String
+    val windowMonitorHelp: String
+    val windowStartLabel: String
+    val windowEndLabel: String
+    val windowZoneLabel: String
+    val windowNextDay: String
+    val windowNoDays: String
+    val windowBadTime: String
+    val windowBadZone: String
+    val windowNeverOverlaps: String
+    val windowEveryDay: String
+    val windowNever: String
+    val windowClosedTitle: String
+    val windowWaitHint: String
+    val windowMonitorHint: String
+    val windowOverrideCheckbox: String
+    val windowWait: String
+    val windowOverrideAction: String
+    val jobWaiting: String
+    val jobWindowTooShort: String
+    fun windowLabel(days: String, start: String, end: String, zone: String): String
+    fun summaryWindow(window: String): String
+    fun windowOpens(time: String): String
+    fun logWindowClosed(opening: String): String
+    fun cliWindowClosed(window: String, opening: String): String
     val environmentsSection: String
     val environmentsHelp: String
     val environmentsNoDifference: String

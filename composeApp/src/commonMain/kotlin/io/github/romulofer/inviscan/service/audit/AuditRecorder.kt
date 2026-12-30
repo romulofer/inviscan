@@ -62,6 +62,7 @@ class AuditRecorder(
                 takeoverRules = ctx.takeoverRules?.let(AuditRules::of),
                 profile = trail.profile,
                 authorization = trail.authorization,
+                window = trail.window,
                 resumptions = trail.resumptions,
                 previous = previous?.let(store::linkTo),
             ),

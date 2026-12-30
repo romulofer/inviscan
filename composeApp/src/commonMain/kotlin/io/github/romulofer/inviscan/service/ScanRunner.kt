@@ -1,9 +1,12 @@
 package io.github.romulofer.inviscan.service
 
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.model.AuditWindow
 import io.github.romulofer.inviscan.model.AuthorizationAck
+import io.github.romulofer.inviscan.model.MaintenanceWindow
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.model.WindowOverride
 import io.github.romulofer.inviscan.repository.ProfileRepository
 import io.github.romulofer.inviscan.service.pipeline.ProbeProgress
 import io.github.romulofer.inviscan.service.scan.LogSink
@@ -15,14 +18,20 @@ import kotlinx.coroutines.CancellationException
 
 /**
  * O que escanear. Sem [profileId], o scan roda sem perfil. [authorization] só vai
- * para o registro de auditoria: não libera nem bloqueia nada.
+ * para o registro de auditoria: não libera nem bloqueia nada. Quem respeita as janelas é a fila.
  */
 data class ScanRequest(
     val domain: String,
     val preset: ScanPreset,
     val profileId: String? = null,
     val authorization: AuthorizationAck? = null,
-)
+    /** Janela própria do monitor, além da do perfil. */
+    val window: MaintenanceWindow? = null,
+    /** Deixa rodar fora de qualquer janela. */
+    val windowOverride: WindowOverride? = null,
+) {
+    val auditWindow: AuditWindow? get() = AuditWindow(window, windowOverride).takeIf { window != null || windowOverride != null }
+}
 
 /** Listas ordenadas de um scan terminado. [record] é nulo se o escopo do programa bloqueou o scan. */
 class ScanResult(val subdomains: List<String>, val active: List<String>, val juicy: List<String>, val record: ScanRecord?)
@@ -72,11 +81,11 @@ class ScanRunner(
             val outcome = if (resume) {
                 // O scan pode ter começado com um perfil que o pedido não tem: sem ele não há escopo.
                 if (service.checkpointOf(scanId)?.profile?.id != request.profileId) return failed(strings.scanCannotResume, onLog)
-                service.resume(scanId, strings, profile, request.authorization, onLog, progress) ?: return failed(strings.scanCannotResume, onLog)
+                service.resume(scanId, strings, profile, request.authorization, onLog, progress, request.auditWindow) ?: return failed(strings.scanCannotResume, onLog)
             } else {
                 service.scanDomainWithProgress(
                     request.domain, strings, request.preset, profile, request.authorization,
-                    onLog, progress.onStart, progress.onProgress, progress.onEnd, scanId,
+                    onLog, progress.onStart, progress.onProgress, progress.onEnd, scanId, request.auditWindow,
                 )
             }
             ScanRunOutcome.Completed(

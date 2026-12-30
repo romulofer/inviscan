@@ -14,6 +14,7 @@ import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.WindowOverride
 import io.github.romulofer.inviscan.platform.isAndroid
 import io.github.romulofer.inviscan.repository.KeyedSource
 import io.github.romulofer.inviscan.repository.SourceKeysStatus
@@ -24,6 +25,7 @@ import io.github.romulofer.inviscan.service.audit.AuditVerdict
 import io.github.romulofer.inviscan.service.audit.ReplayPlan
 import io.github.romulofer.inviscan.service.checkpoint.ResumePlan
 import io.github.romulofer.inviscan.service.queue.JobStatus
+import io.github.romulofer.inviscan.service.window.ClosedWindow
 import io.github.romulofer.inviscan.util.ExportFormat
 import io.github.romulofer.inviscan.util.RelatedAsset
 import io.github.romulofer.inviscan.util.TimeSource
@@ -112,6 +114,8 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
     fun addProfile(profile: ProgramProfile) {
         container.profiles.save(profile)
         profiles = container.profiles.getAll()
+        // A janela dele pode ter mudado.
+        inApp { container.startQueue() }
     }
 
     fun updateProfile(profile: ProgramProfile) = addProfile(profile)
@@ -120,6 +124,7 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         container.profiles.delete(id)
         profiles = container.profiles.getAll()
         activeProfileId = container.profiles.activeId()
+        inApp { container.startQueue() }
     }
 
     // Histórico
@@ -258,9 +263,20 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
         inApp { container.monitors.restore() }
     }
 
-    /** Escaneia [domain] com o preset e o perfil selecionados. Ver [startScan]. */
-    fun startScan(domain: String, authorization: AuthorizationAck? = null): Boolean =
-        startScan(ScanRequest(domain, preset, activeProfile?.id, authorization))
+    /** Scan de [domain] com o preset e o perfil selecionados. */
+    fun requestFor(domain: String, authorization: AuthorizationAck? = null) = ScanRequest(domain, preset, activeProfile?.id, authorization)
+
+    /** Nulo se a janela deixa [request] rodar agora. */
+    fun closedWindow(request: ScanRequest): ClosedWindow? = container.windows.closed(request.profileId, request.window)
+
+    /** Confirmação dada agora no diálogo da janela fechada. */
+    fun confirmOutsideWindow() = WindowOverride(strings.windowOverrideCheckbox, TimeSource.System.now())
+
+    /** Deixa o pedido [id] da fila, que espera a janela, rodar já. */
+    fun overrideJobWindow(id: String) = inApp {
+        queue.overrideWindow(id, confirmOutsideWindow())
+        container.startQueue()
+    }
 
     /** Põe [request] na fila. Devolve se ele roda já, sem esperar outro scan. */
     fun startScan(request: ScanRequest): Boolean = enqueue { queue.add(request) }
@@ -311,7 +327,7 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
 
     fun setMonitorEnabled(id: String, enabled: Boolean) = inApp { container.monitors.setEnabled(id, enabled) }
 
-    fun runMonitor(id: String) = inApp { container.monitors.runNow(id) }
+    fun runMonitor(id: String, windowOverride: WindowOverride? = null) = inApp { container.monitors.runNow(id, windowOverride) }
 
     fun removeMonitor(id: String) = inApp { container.monitors.remove(id) }
 

@@ -79,6 +79,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
 fun unfinishedLabel(s: Strings, record: ScanRecord, job: ScanJob?): String? = when {
     job?.status == JobStatus.Running -> s.scanStatusRunning
     job?.status == JobStatus.Queued -> s.jobQueued
+    job?.status == JobStatus.Waiting -> s.jobWaiting
     record.status == ScanStatus.INTERRUPTED -> s.scanStatusInterrupted
     record.status == ScanStatus.RUNNING -> s.scanStatusRunning
     else -> null

@@ -5,6 +5,7 @@ import io.github.romulofer.inviscan.model.AuditPreset
 import io.github.romulofer.inviscan.model.AuditProfile
 import io.github.romulofer.inviscan.model.AuditResumption
 import io.github.romulofer.inviscan.model.AuditStage
+import io.github.romulofer.inviscan.model.AuditWindow
 import io.github.romulofer.inviscan.model.AuthorizationAck
 import io.github.romulofer.inviscan.model.DnsInfo
 import io.github.romulofer.inviscan.model.Finding
@@ -38,6 +39,7 @@ data class ScanCheckpoint(
     /** O que o perfil aplicava no início. Ao retomar, vale o atual. */
     val profile: AuditProfile? = null,
     val authorization: AuthorizationAck? = null,
+    val window: AuditWindow? = null,
     val resumptions: List<AuditResumption> = emptyList(),
     /** Etapas terminadas, em ordem. */
     val stages: List<AuditStage> = emptyList(),
@@ -91,6 +93,7 @@ data class ScanCheckpoint(
             prefersHttprobe = ctx.prefersHttprobe,
             profile = trail.profile,
             authorization = trail.authorization,
+            window = trail.window,
             resumptions = trail.resumptions,
             stages = ctx.timings.map { AuditStage(it.id.storedName, it.startedAt, it.finishedAt, it.hostsAdded) },
             commands = commandsOf(ctx, secrets),

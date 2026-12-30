@@ -40,6 +40,7 @@ private fun openWindow(container: AppContainer, lock: InstanceLock, notifier: De
         LaunchedEffect(Unit) {
             withContext(Dispatchers.IO) { while (!lock.tryAcquire()) delay(1.seconds) }
             ready = true
+            container.watchWindows()
             container.scope.launch(Dispatchers.IO) { container.monitors.watch() }
         }
         if (ready) App(container) else Box(Modifier.fillMaxSize().padding(24.dp), Alignment.Center) { Text(container.strings().alreadyRunning) }

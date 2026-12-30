@@ -30,7 +30,7 @@ class ResumePlanner(private val checkpoints: CheckpointStore, private val profil
         val preset = saved.preset.toPreset() ?: return ResumePlan.Unavailable
         val profile = saved.profile?.let { profiles.getById(it.id) ?: return ResumePlan.ProfileMissing(it.name) }
         return ResumePlan.Ready(
-            ScanRequest(saved.domain, preset, profile?.id),
+            ScanRequest(saved.domain, preset, profile?.id, window = saved.window?.monitor),
             (preset.stages - saved.done).sorted(),
             profile,
             profileChanged = profile != null && AuditProfile.of(profile).copy(name = "") != saved.profile.copy(name = ""),

@@ -23,12 +23,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.romulofer.inviscan.i18n.Strings
+import io.github.romulofer.inviscan.i18n.openingLabel
 import io.github.romulofer.inviscan.i18n.presetName
 import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.ScanJob
+import io.github.romulofer.inviscan.service.window.ClosedWindow
 import io.github.romulofer.inviscan.util.display
 
 /** Scans pedidos: o que roda, o que espera e como terminaram os últimos. */
@@ -37,6 +42,7 @@ import io.github.romulofer.inviscan.util.display
 fun QueueScreen(state: AppState, onBack: () -> Unit, onOpenLog: () -> Unit) {
     val s = state.strings
     val jobs by state.queue.jobs.collectAsState()
+    var overriding by remember { mutableStateOf<Pair<ScanJob, ClosedWindow>?>(null) }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -61,14 +67,25 @@ fun QueueScreen(state: AppState, onBack: () -> Unit, onOpenLog: () -> Unit) {
             }
             items(jobs, key = { it.id }) { job ->
                 val profile = job.profileId?.let { id -> state.profiles.firstOrNull { it.id == id }?.name ?: id }
-                JobCard(s, job, profile, onCancel = { state.cancelJob(job.id) }, onOpenLog = onOpenLog)
+                JobCard(
+                    s, job, profile, onCancel = { state.cancelJob(job.id) }, onOpenLog = onOpenLog,
+                    onOverride = { state.container.windows.closed(job.profileId, job.window)?.let { overriding = job to it } },
+                )
             }
         }
+    }
+
+    overriding?.let { (job, closed) ->
+        WindowDialog(
+            s, job.domain, closed, s.windowWaitHint, onWait = null,
+            onOverride = { state.overrideJobWindow(job.id); overriding = null },
+            onDismiss = { overriding = null },
+        )
     }
 }
 
 @Composable
-internal fun JobCard(s: Strings, job: ScanJob, profile: String?, onCancel: () -> Unit, onOpenLog: () -> Unit) {
+internal fun JobCard(s: Strings, job: ScanJob, profile: String?, onCancel: () -> Unit, onOpenLog: () -> Unit, onOverride: () -> Unit = {}) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
@@ -81,9 +98,11 @@ internal fun JobCard(s: Strings, job: ScanJob, profile: String?, onCancel: () ->
                 listOfNotNull(presetName(s, job.preset.id), profile, job.addedAt.display(), s.jobResumes.takeIf { job.resume }, s.monitorTag.takeIf { job.monitorId != null }).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
             )
+            if (job.status == JobStatus.Waiting) Text(openingLabel(s, job.opensAt), style = MaterialTheme.typography.bodySmall)
             job.message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
             if (!job.status.isFinished) Row {
                 if (job.status == JobStatus.Running) TextButton(onClick = onOpenLog) { Text(s.queueOpenLog) }
+                if (job.status == JobStatus.Waiting) TextButton(onClick = onOverride) { Text(s.windowOverrideAction) }
                 TextButton(onClick = onCancel) { Text(if (job.status == JobStatus.Running) s.scanCancel else s.cancel) }
             }
         }
@@ -93,6 +112,7 @@ internal fun JobCard(s: Strings, job: ScanJob, profile: String?, onCancel: () ->
 private fun statusLabel(s: Strings, status: JobStatus) = when (status) {
     JobStatus.Held -> s.jobHeld
     JobStatus.Queued -> s.jobQueued
+    JobStatus.Waiting -> s.jobWaiting
     JobStatus.Running -> s.jobRunning
     JobStatus.Done -> s.jobDone
     JobStatus.Failed -> s.jobFailed

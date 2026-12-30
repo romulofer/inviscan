@@ -2,8 +2,13 @@ package io.github.romulofer.inviscan
 
 import io.github.romulofer.inviscan.i18n.changesSummary
 import io.github.romulofer.inviscan.i18n.monitorRunStatusName
+import io.github.romulofer.inviscan.i18n.openingLabel
+import io.github.romulofer.inviscan.i18n.windowName
 import io.github.romulofer.inviscan.model.AuthorizationAck
+import io.github.romulofer.inviscan.model.Monitor
+import io.github.romulofer.inviscan.model.MonitorRun
 import io.github.romulofer.inviscan.model.MonitorRunStatus
+import io.github.romulofer.inviscan.model.WindowOverride
 import io.github.romulofer.inviscan.service.ScanRequest
 import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.queue.QueueListener
@@ -24,6 +29,9 @@ object ExitCode {
 
     /** Outro InviScan está aberto. Em `--monitors` não é erro: os monitores rodam nele. */
     const val BUSY = 3
+
+    /** `--scan` com a janela do perfil fechada. */
+    const val OUTSIDE_WINDOW = 4
 }
 
 /** Uso sem janela, por cron, systemd ou launchd. Quem chama responde pela autorização. */
@@ -61,6 +69,11 @@ class Cli(
             is ScanTarget.Invalid -> return usageError(target.error)
         }
         if (!command.preset.isPassiveOnly && !command.authorized) return usageError(s.cliNeedsAuthorization)
+        val closed = container.windows.closed(profile?.id)
+        if (closed != null && !command.outsideWindow) {
+            out(s.cliWindowClosed(closed.windows.joinToString("; ") { windowName(s, it) }, openingLabel(s, closed.opensAt)))
+            return ExitCode.OUTSIDE_WINDOW
+        }
         if (!lock.tryAcquire()) return ExitCode.BUSY.also { out(s.cliAlreadyRunning) }
 
         val authorization = if (command.preset.isPassiveOnly) null else AuthorizationAck("--authorized", TimeSource.System.now())
@@ -71,7 +84,9 @@ class Cli(
                 if ((outcome as? ScanRunOutcome.Completed)?.result?.record != null) code = ExitCode.OK
             }
         })
-        container.queue.add(ScanRequest(domain, command.preset, profile?.id, authorization))
+        // Mesmo com a janela aberta agora: sem isto, o scan pararia quando ela fechasse.
+        val windowOverride = if (command.outsideWindow && container.windows.hasWindow(profile?.id)) WindowOverride("--outside-window", TimeSource.System.now()) else null
+        container.queue.add(ScanRequest(domain, command.preset, profile?.id, authorization, windowOverride = windowOverride))
         container.queue.drain(container::strings)
         return code
     }
@@ -89,11 +104,18 @@ class Cli(
             monitor.lastRun?.takeIf { it.scanId in ran || it.startedAt >= startedAt }?.let { monitor to it }
         }
         if (finished.isEmpty()) out(s.cliNoMonitorsDue)
+        // Parar porque a janela fechou é o esperado, não uma falha.
+        fun paused(monitor: Monitor, run: MonitorRun) =
+            run.status == MonitorRunStatus.Running && container.windows.closed(monitor.profileId, monitor.window) != null
         for ((monitor, run) in finished) {
+            if (paused(monitor, run)) {
+                out(s.cliMonitorResult(monitor.domain, s.jobWaiting, openingLabel(s, container.windows.closed(monitor.profileId, monitor.window)?.opensAt)))
+                continue
+            }
             val details = run.message ?: run.changes?.let { changesSummary(s, it) } ?: s.monitorFirstRun
             out(s.cliMonitorResult(monitor.domain, monitorRunStatusName(s, run.status), details))
         }
         if (notifier.vanishesOnExit) delay(5.seconds)
-        return if (finished.all { (_, run) -> run.status == MonitorRunStatus.Done }) ExitCode.OK else ExitCode.FAILED
+        return if (finished.all { (monitor, run) -> run.status == MonitorRunStatus.Done || paused(monitor, run) }) ExitCode.OK else ExitCode.FAILED
     }
 }

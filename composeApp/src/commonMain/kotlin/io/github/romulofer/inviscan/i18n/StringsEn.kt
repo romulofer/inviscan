@@ -1004,9 +1004,68 @@ object StringsEn : Strings {
               --profile <id or name>        program profile: scope, limits and headers
               --preset <preset>             passive (default), quick, complete or discreet
               --authorized                  confirm that you are authorized; required except with passive
+              --outside-window              scan even outside the testing window of the profile
           inviscan --list-profiles          list the profiles
           inviscan --help                   show this help
         """.trimIndent()
+    override val weekDays: List<String> =
+        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    override val windowSection: String =
+        "Testing window"
+    override val windowProfileEnable: String =
+        "Only scan at certain times"
+    override val windowProfileHelp: String =
+        "Outside the window scans wait, and a running one pauses when it closes and continues in the next."
+    override val windowMonitorEnable: String =
+        "Only run at certain times"
+    override val windowMonitorHelp: String =
+        "Adds to the window of the profile: the monitor only runs while both are open."
+    override val windowStartLabel: String =
+        "Opens at"
+    override val windowEndLabel: String =
+        "Closes at"
+    override val windowZoneLabel: String =
+        "Time zone"
+    override val windowNextDay: String =
+        "Closes on the next day."
+    override val windowNoDays: String =
+        "Choose at least one day."
+    override val windowBadTime: String =
+        "Use HH:MM"
+    override val windowBadZone: String =
+        "Unknown time zone. Use an id such as America/Sao_Paulo."
+    override val windowNeverOverlaps: String =
+        "This window never overlaps the one of the profile."
+    override val windowEveryDay: String =
+        "Every day"
+    override val windowNever: String =
+        "The window never opens. Check its times and time zone."
+    override val windowClosedTitle: String =
+        "Outside the testing window"
+    override val windowWaitHint: String =
+        "If you wait, the scan stays in the queue and starts when the window opens, as long as the app is open."
+    override val windowMonitorHint: String =
+        "Otherwise the monitor runs by itself while the window is open, when it is due."
+    override val windowOverrideCheckbox: String =
+        "I am allowed to scan this target outside the window. This confirmation is kept in the audit of the scan."
+    override val windowWait: String =
+        "Wait"
+    override val windowOverrideAction: String =
+        "Scan now"
+    override val jobWaiting: String =
+        "Waiting for the window"
+    override val jobWindowTooShort: String =
+        "The window closed several times during the same stage, which needs more time than the window lasts. The scan can be resumed from the history."
+    override fun windowLabel(days: String, start: String, end: String, zone: String): String =
+        "$days, $start–$end ($zone)"
+    override fun summaryWindow(window: String): String =
+        "Window: $window."
+    override fun windowOpens(time: String): String =
+        "Opens: $time"
+    override fun logWindowClosed(opening: String): String =
+        "[!] The testing window closed. The scan continues by itself in the next one, if the app is open. $opening"
+    override fun cliWindowClosed(window: String, opening: String): String =
+        "Outside the testing window: $window. $opening. Use --outside-window if you are allowed to scan now."
     override val environmentsSection: String =
         "Environments"
     override val environmentsHelp: String =

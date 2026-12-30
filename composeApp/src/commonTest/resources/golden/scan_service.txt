@@ -87,6 +87,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     },
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -271,6 +272,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     },
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -546,6 +548,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     },
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -819,6 +822,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     },
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -1079,9 +1083,11 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "rateLimit": {
             "requestsPerSecond": 5,
             "concurrency": 3
-        }
+        },
+        "window": null
     },
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -1378,6 +1384,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     },
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -1526,6 +1533,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, wayback.example.com], active=[])
     "takeoverRules": null,
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -1630,6 +1638,7 @@ OUTCOME ScanOutcome(subdomains=[b.example.com, admin.example.com, noise.example.
     "takeoverRules": null,
     "profile": null,
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -1858,9 +1867,11 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "rateLimit": {
             "requestsPerSecond": 5,
             "concurrency": 3
-        }
+        },
+        "window": null
     },
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -2162,9 +2173,11 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "rateLimit": {
             "requestsPerSecond": 5,
             "concurrency": 3
-        }
+        },
+        "window": null
     },
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {
@@ -2430,9 +2443,11 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         "rateLimit": {
             "requestsPerSecond": null,
             "concurrency": 7
-        }
+        },
+        "window": null
     },
     "authorization": null,
+    "window": null,
     "resumptions": [],
     "files": [
         {

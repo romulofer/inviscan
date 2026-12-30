@@ -96,6 +96,8 @@ data class ProgramProfile(
     val applyHeadersToScreenshots: Boolean = true,
     val scope: ScopeRules = ScopeRules(),
     val rateLimit: RateLimit = RateLimit(),
+    /** Horário em que o programa aceita testes. Nula: qualquer um. */
+    val window: MaintenanceWindow? = null,
     val notes: String = "",
 ) {
     val hasHeaders: Boolean get() = headers.isNotEmpty() || !userAgent.isNullOrEmpty()

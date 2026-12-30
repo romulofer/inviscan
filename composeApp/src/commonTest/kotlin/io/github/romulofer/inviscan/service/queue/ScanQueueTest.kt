@@ -15,6 +15,7 @@ import io.github.romulofer.inviscan.service.ScanRunOutcome
 import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
+import io.github.romulofer.inviscan.service.window.ScanWindows
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
 import io.github.romulofer.inviscan.support.OfflineTools
@@ -41,7 +42,7 @@ class ScanQueueTest {
         val profiles = ProfileRepository(InMemoryKeyValueStore())
         private val time = TimeSource { LocalDateTime(2026, 1, 2, 3, 4) }
         private val service = ScanService(env, fs, runners, ToolInstaller(env, fs, OfflineTools, Binaries(env, fs)), history, time)
-        val queue = ScanQueue(QueueRepository(env, fs), ScanRunner(service, profiles) { emptyList() }, time)
+        val queue = ScanQueue(QueueRepository(env, fs), ScanRunner(service, profiles) { emptyList() }, ScanWindows(profiles), time)
         val finished = mutableListOf<Pair<String, ScanRunOutcome?>>()
 
         init {
