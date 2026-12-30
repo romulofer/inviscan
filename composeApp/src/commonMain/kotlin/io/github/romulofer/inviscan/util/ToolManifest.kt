@@ -47,10 +47,10 @@ data class ToolSpec(
 /**
  * Ferramentas sem suporte no Android. No Android as ferramentas são
  * empacotadas no APK (jniLibs), não baixadas; gowitness fica de fora por
- * depender de Chrome headless. O nuclei aumentaria o APK em mais de 40 MB, o
- * naabu é só para desktop e o httpx ainda não foi testado num aparelho.
+ * depender de Chrome headless. O nuclei aumentaria o APK em mais de 40 MB e o
+ * naabu é só para desktop.
  */
-val androidUnsupportedTools = setOf("gowitness", "httpx", "naabu", "nuclei")
+val androidUnsupportedTools = setOf("gowitness", "naabu", "nuclei")
 
 /** Repositório que hospeda os binários android compilados por nós. */
 private const val ANDROID_HOST_REPO = "romulofer/inviscan"
@@ -316,6 +316,13 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
                 type = ArchiveType.Zip,
                 sha256 = "fcc86df0f8d72e98c9e14f2c43f8022f947edf08e90885124b1af04add69605e",
                 pathInArchive = "httpx.exe",
+            ),
+            Abi.AndroidArm64 to ToolAsset(
+                fileName = "httpx-android-arm64",
+                type = ArchiveType.Raw,
+                sha256 = "f7ccde361b43ad88984e0165e2aaa25bb3ea6db856c5c647da32238c1ca48e08",
+                repo = ANDROID_HOST_REPO,
+                tag = ANDROID_HOST_TAG,
             ),
         ),
     ),

@@ -8,7 +8,7 @@ out=composeApp/src/androidMain/jniLibs/arm64-v8a
 repo=romulofer/inviscan
 tag=$(grep 'ANDROID_HOST_TAG =' "$manifest" | sed 's/.*"\(.*\)"/\1/')
 mkdir -p "$out"
-for tool in subfinder assetfinder ffuf httprobe; do
+for tool in subfinder assetfinder ffuf httprobe httpx; do
   url="https://github.com/$repo/releases/download/$tag/$tool-android-arm64"
   curl -fL --retry 3 -o "$out/lib$tool.so" "$url"
   got=$(sha256sum "$out/lib$tool.so" | cut -d' ' -f1)

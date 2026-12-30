@@ -249,8 +249,8 @@ because the profile carries the scope and the rate limit.
   and run a template on a device. nuclei ships on Android only if the APK grows by 40 MB or less and it runs
   with the profile flags; otherwise it is hidden on Android and documented. Android cannot execute downloaded
   binaries, so there is no download fallback. naabu stays desktop only (connect scan on a short port list; no
-  raw sockets on Android). Result of the spike: nuclei would add 43 MB, so it is desktop only; httpx would add 18 MB
-  and waits for a run on a device.
+  raw sockets on Android). Result of the spike: nuclei would add 43 MB, so it is desktop only; httpx adds 18 MB
+  and is available on Android.
 - **Policy:** naabu runs a connect scan on a short, configurable port list. nuclei runs only an allowlist of template tags (`tech`, `exposure`, `misconfig`, `takeover`) and
   never intrusive, fuzzing or denial-of-service tags; severity and tags are shown in the authorization dialog.
   Both obey scope, rate limit and profile headers through the tool's own flags, and are skipped (with a log

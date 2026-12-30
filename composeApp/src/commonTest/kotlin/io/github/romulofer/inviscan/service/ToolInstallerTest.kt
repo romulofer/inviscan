@@ -3,9 +3,11 @@ package io.github.romulofer.inviscan.service
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.support.FakeEnv
 import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.util.Abi
 import io.github.romulofer.inviscan.util.ArchiveType
 import io.github.romulofer.inviscan.util.Binaries
 import io.github.romulofer.inviscan.util.ToolAsset
+import io.github.romulofer.inviscan.util.androidUnsupportedTools
 import io.github.romulofer.inviscan.util.toolManifest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -55,10 +57,20 @@ class ToolInstallerTest {
     @Test
     fun manifestoTemSha256ValidoEAssetsParaLinuxX64() {
         for ((tool, spec) in toolManifest) {
-            assertNotNull(spec.assets[io.github.romulofer.inviscan.util.Abi.LinuxX64], tool)
+            assertNotNull(spec.assets[Abi.LinuxX64], tool)
             for (a in spec.assets.values) assertTrue(Regex("^[0-9a-f]{64}$").matches(a.sha256), "$tool ${a.fileName}")
         }
         val sf = toolManifest.getValue("subfinder")
-        assertTrue(sf.downloadUrl(sf.assets.getValue(io.github.romulofer.inviscan.util.Abi.LinuxX64)).startsWith("https://github.com/projectdiscovery/subfinder/releases/download/"))
+        assertTrue(sf.downloadUrl(sf.assets.getValue(Abi.LinuxX64)).startsWith("https://github.com/projectdiscovery/subfinder/releases/download/"))
+    }
+
+    @Test
+    fun todaFerramentaDoAndroidTemBinarioPublicadoPorNos() {
+        val published = toolManifest.filterValues { Abi.AndroidArm64 in it.assets }
+        assertEquals(toolManifest.keys - androidUnsupportedTools, published.keys)
+        for ((tool, spec) in published) {
+            val url = spec.downloadUrl(spec.assets.getValue(Abi.AndroidArm64))
+            assertTrue(Regex("^https://github\\.com/romulofer/inviscan/releases/download/v[^/]+/$tool-android-arm64$").matches(url), url)
+        }
     }
 }

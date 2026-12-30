@@ -123,15 +123,19 @@ tested when a tool cannot express the profile.
 
 ### Phase 6 progress (2026-12-30)
 
-Tasks 1 to 3 are done on desktop. The release and httpx on Android are open.
+Tasks 1 to 3 are done, with httpx also enabled on Android. The release and an arm64 device run are open.
 
 Versions, with the sha256 of each asset in `toolManifest`: httpx v1.13.1, naabu v2.8.0, nuclei v3.11.1. None of the
 three has a Windows arm64 asset. The Linux x64 naabu does not need libpcap to be installed.
 
 **Android spike.** Stripped arm64 builds with NDK 28 and Go 1.27.4: httpx is 57 MB (17.6 MB compressed), nuclei is
-143 MB (42.9 MB compressed). nuclei is over the 40 MB limit, so it stays desktop only, like naabu. httpx fits, but it
-has not run on a device: the emulator available is x86_64. All three are in `androidUnsupportedTools`, which hides
-their stages on Android.
+143 MB (42.9 MB compressed). nuclei is over the 40 MB limit, so it stays desktop only, like naabu: both are in
+`androidUnsupportedTools`, which hides their stages on Android.
+
+**httpx on Android.** Tested inside the app on an Android 16 emulator, with an x86_64 build of the same version: name
+resolution, TLS, profile headers and the parser work, and redirects are not followed. The arm64 binary itself has
+not run: the arm64 translator of the emulator crashes with all five tools, including the four of v1.0.0.
+`tool/build_android_tools.sh` builds it with NDK 28 and `-trimpath`, and two builds gave the same sha256.
 
 How it works:
 
@@ -162,11 +166,15 @@ profile headers in every request.
 
 Open:
 
-- httpx on Android: run it on an arm64 device, add it to `tool/build_android_tools.sh` and
-  `tool/fetch_android_tools.sh`, publish the binary in the release that `ANDROID_HOST_TAG` names, and remove it from
-  `androidUnsupportedTools`.
+- httpx on Android: run the arm64 binary on a device. It is already published in the release that `ANDROID_HOST_TAG`
+  names.
+- The four Android tools of v1.0.0 were built with NDK 27: they are aligned to 4 KB, so they cannot run on devices
+  with 16 KB pages, and they contain paths of the build machine. Rebuild and publish them again, with a new
+  `ANDROID_HOST_TAG` and new sha256 values.
+- httpx and nuclei resolve names with public DNS servers of their own, not with the one chosen in the settings.
 - Test the three tools on Windows and macOS.
-- Release (task 4). Desktop installers do not grow, because the tools are downloaded on the first use.
+- Release (task 4): new version number and tag. Sizes measured on 2026-12-30: the unsigned release APK has 49.3 MB,
+  17.6 MB of them for httpx; the `.deb` has 94 MB and does not grow, because the tools are downloaded on the first use.
 
 ## Testing approach
 
