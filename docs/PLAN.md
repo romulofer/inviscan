@@ -109,7 +109,7 @@ Exit criteria: fixture-driven tests for both; related assets are never scanned w
 Exit criteria: with a fake clock, a monitor runs on schedule, respects windows, resumes after a forced stop,
 and notifies for new hosts only.
 
-## Phase 6: More tools
+## Phase 6: More tools (in progress)
 
 1. **Tool manifest entries (M).** httpx, naabu, nuclei: pinned versions, sha256 for desktop assets, and the
    decision from Q6 for Android builds in `tool/build_android_tools.sh`.
@@ -120,6 +120,51 @@ and notifies for new hosts only.
 
 Exit criteria: parsers pass on recorded outputs; commands tested for scope and rate flags; refusal path
 tested when a tool cannot express the profile.
+
+### Phase 6 progress (2026-12-29)
+
+Started: the tools were tested on a desktop, against local servers only. No Phase 6 code is written yet, and the
+Android spike has no result: the arm64 builds of httpx and nuclei were stopped while downloading modules, so
+their size and a run on a device are still unknown. They need Go 1.27.4 or later (httpx) and 1.26 or later (nuclei).
+
+Versions tested on Linux x64: httpx v1.13.1, naabu v2.8.0, nuclei v3.11.1, nuclei-templates v10.5.5. The release
+API gives a sha256 for each asset. None of the three has a Windows arm64 asset. The Linux x64 naabu does not
+need libpcap to be installed.
+
+Findings that the implementation must handle:
+
+- **Standard input.** nuclei v3.4.3 waited forever on an open standard input, which is what the app's process
+  runner leaves. Pass `-no-stdin` to all three tools.
+- **User configuration.** httpx merges `~/.config/httpx/config.yaml` even when `-config` names another file. With
+  `follow-redirects: true` there, it followed a redirect to another host and sent it the profile header. Run the
+  tools with a home folder that belongs to the app, which needs environment variables in `ProcessRunner`. Not
+  tested for naabu and nuclei, but the same isolation should apply.
+- **Name clash.** The Python package `httpx` installs a command with the same name. Never fall back to the `PATH`
+  for these tools: without the app's own binary, skip the stage with a log line.
+- **Secrets in the nuclei output.** `curl-command` contains the profile headers even with `-or -ot`, `template-path`
+  contains a local path and `extracted-results` can contain credentials of the target. Remove the first two from the
+  saved output, mask secrets in the rest and never use extracted values as evidence.
+- **Templates are not all harmless.** Under the allowed tags there are templates that use POST, PUT or DELETE,
+  send attack strings (`waf-detect`) or call third-party addresses (`google-gemini-key-exposure`).
+
+Planned design:
+
+- Stages `Naabu`, `Httpx` and `Nuclei`, only in the custom preset. httpx and nuclei require the liveness check.
+  naabu and nuclei count as high noise. httpx also checks the open ports that naabu found and adds what answers
+  to the active URLs.
+- naabu runs a connect scan (`-s c`) on a short port list, editable in the settings. It cannot identify itself with
+  headers, so it is skipped when the profile has headers or a User-Agent.
+- httpx and nuclei receive the headers and limits through `-H`, `-rl` and `-c` or `-t`. Neither follows redirects
+  (nuclei with `-dr`). nuclei also uses `-pt http -ni -dut -duc`.
+- The app downloads the pinned template archive (sha256
+  `626b64bed58004ba2595e140a4aab5f27da2276177afd35382ecedfee2eaf342`; GitHub does not promise that this file never
+  changes) and keeps only signed HTTP templates with an allowed tag, no blocked tag, only GET, HEAD or OPTIONS,
+  and no fixed address. A prototype kept 2615 templates, which declare up to 5494 requests per host.
+- Informational results tagged `tech` become technologies of the host; the others become findings.
+- Tags, severities and ports appear in the authorization dialog.
+
+Next steps: finish the Android builds and measure them, then `ProcessRunner` environment, manifest entries, stages
+and parsers with recorded output, settings and dialog, and the release changes.
 
 ## Testing approach
 
