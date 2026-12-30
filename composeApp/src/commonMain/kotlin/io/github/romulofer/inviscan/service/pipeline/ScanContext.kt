@@ -35,6 +35,8 @@ fun usesNativeProber(stages: Set<ScanStage>, profile: ProgramProfile?, prefersHt
     ScanStage.Httprobe in stages &&
         (!prefersHttprobe || profile != null && (profile.hasHeaders || (profile.rateLimit.requestsPerSecond ?: 0) > 0))
 
+private val noScope = ScopeMatcher()
+
 /** Entradas de um scan e o que as etapas já descobriram. Vale para um único scan. */
 class ScanContext(
     /** Já validado e normalizado: é interpolado nos comandos das ferramentas. */
@@ -53,6 +55,9 @@ class ScanContext(
     /** Nulo quando o perfil não define escopo: nada é filtrado. */
     val scope: ScopeMatcher? = profile?.scope?.takeUnless { it.isEmpty }
         ?.let { ScopeMatcher(include = it.include, exclude = it.exclude) }
+
+    /** Ver [ScopeMatcher.allowsAddress]. */
+    fun allowsAddress(address: String): Boolean = (scope ?: noScope).allowsAddress(address)
 
     /** Etapas que ainda vão rodar ou já rodaram. */
     val stages: MutableSet<ScanStage> = preset.stages.toMutableSet()
@@ -100,6 +105,15 @@ class ScanContext(
     /** Hash do favicon por nome normalizado. */
     var favicons: Map<String, Int> = emptyMap()
 
+    /** Portas abertas por nome normalizado. */
+    var ports: Map<String, List<Int>> = emptyMap()
+
+    /** Tecnologias por nome normalizado, além das de [probes]. */
+    val extraTech = mutableMapOf<String, List<String>>()
+
+    /** Saída das ferramentas a guardar na pasta do scan, por nome de arquivo e sem segredos. */
+    val toolOutput = mutableMapOf<String, String>()
+
     /** Preenchidos por [SaveResultsStep]. */
     var scanDir: String? = null
     var juicy: List<String> = emptyList()
@@ -113,6 +127,10 @@ class ScanContext(
         if (finding !in known) findings[host] = known + finding
     }
 
+    fun addTech(host: String, tech: List<String>) {
+        if (tech.isNotEmpty()) extraTech[host] = (extraTech[host].orEmpty() + tech).distinct()
+    }
+
     /** Já terminou, nesta execução ou antes de o scan ser retomado. */
     fun isDone(stage: ScanStage): Boolean = timings.any { it.id == stage }
 
@@ -123,6 +141,10 @@ class ScanContext(
     /** Acumulador para [stage]: soma em [subdomains] e registra a fonte de cada host. */
     fun recorderFor(stage: ScanStage): MutableSet<String> =
         RecordingSet(subdomains).also { sources[stage.storedName] = it.seen }
+
+    /** Como [extras], para ferramentas que recebem limites e identificação mesmo sem perfil. */
+    fun limitedExtras(args: (ProgramProfile?) -> List<String>): ToolExtras =
+        ToolExtras(args(profile), secretValues(profile?.headers.orEmpty()))
 
     /** Argumentos extras do perfil, com os segredos para mascarar no log. */
     fun extras(args: (ProgramProfile) -> List<String>): ToolExtras =

@@ -28,15 +28,24 @@ class Binaries(private val env: PlatformEnv, private val fs: FileSystem) {
         return path.takeIf { fs.exists(it) }
     }
 
+    /** Scripts mantêm a extensão própria; executáveis recebem o sufixo da plataforma. */
+    private fun fileNameOf(baseName: String): String {
+        val hasOwnExt = baseName.endsWith(".sh") || baseName.endsWith(".bat") || baseName.endsWith(".py")
+        return if (hasOwnExt) baseName else "$baseName$ext"
+    }
+
     /**
-     * Caminho do executável de [baseName]. Ordem: nativeLibraryDir (Android),
-     * binário baixado em runtime, binário empacotado e, por fim, o nome simples
+     * Caminho do executável de [baseName]: o do app ou, sem ele, o nome simples
      * para o sistema resolver pelo PATH.
      */
-    fun binPath(baseName: String): String {
-        // Scripts mantêm a extensão própria; executáveis recebem o sufixo da plataforma.
-        val hasOwnExt = baseName.endsWith(".sh") || baseName.endsWith(".bat") || baseName.endsWith(".py")
-        val fileName = if (hasOwnExt) baseName else "$baseName$ext"
+    fun binPath(baseName: String): String = ownPath(baseName) ?: fileNameOf(baseName)
+
+    /**
+     * Caminho do executável de [baseName] que veio com o app ou que ele baixou, ou `null`. Ordem:
+     * nativeLibraryDir (Android), binário baixado em runtime e binário empacotado.
+     */
+    fun ownPath(baseName: String): String? {
+        val fileName = fileNameOf(baseName)
 
         // Android: só executa a partir do nativeLibraryDir (lib<tool>.so).
         if (env.isAndroid) androidBundledPath(baseName)?.let { return it }
@@ -55,10 +64,7 @@ class Binaries(private val env: PlatformEnv, private val fs: FileSystem) {
 
         // Depois, relativo ao diretório de trabalho (execução em desenvolvimento).
         val inCwd = joinPath(env.workingDir, "binaries", platformDir, fileName)
-        if (fs.exists(inCwd)) return inCwd
-
-        // Por último, o nome simples: o sistema resolve pelo PATH.
-        return if (hasOwnExt) baseName else "$baseName$ext"
+        return inCwd.takeIf { fs.exists(it) }
     }
 
     /**

@@ -3,17 +3,22 @@ package io.github.romulofer.inviscan.service
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsPt
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
 import io.github.romulofer.inviscan.model.RateLimit
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScopeRules
+import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.scan.NucleiResult
+import io.github.romulofer.inviscan.service.scan.OpenPort
+import io.github.romulofer.inviscan.service.scan.ToolOutput
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
@@ -23,11 +28,12 @@ import io.github.romulofer.inviscan.util.Binaries
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.TimeSource
 import io.github.romulofer.inviscan.util.ToolExtras
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.LocalDateTime
+import io.github.romulofer.inviscan.util.hostOf
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDateTime
 
 /** Registra cada chamada com seus argumentos, na mesma lista dos logs, para fixar também a ordem. */
 private class TracingRunners(private val events: MutableList<String>) : StageRunners {
@@ -112,6 +118,23 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
     ): Map<String, Int> {
         events += "RUN favicons ${targets.map { it.page }} headers=${headers.map { it.name }} ua=$userAgent scope=${scope != null} c=$concurrency rps=$requestsPerSecond"
         return targets.associate { it.host to 42 }
+    }
+
+    override suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<OpenPort>? {
+        events += "RUN naabu $addresses $extras"
+        return ToolOutput(addresses.flatMap { listOf(OpenPort(it, 443), OpenPort(it, 8443), OpenPort(it, 22)) }, "naabu\n")
+    }
+
+    override suspend fun httpx(targets: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<ProbeResult>? {
+        events += "RUN httpx $targets $extras"
+        val results = targets.map { if ("://" in it) it else "https://$it" }.map { ProbeResult(hostOf(it), it, 200, "$it/", tech = listOf("Nginx/1.25")) }
+        return ToolOutput(results, "httpx\n")
+    }
+
+    override suspend fun nuclei(urls: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<NucleiResult>? {
+        events += "RUN nuclei $urls $extras"
+        val finding = Finding("nuclei", Severity.Medium, "Git Config [git-config] ${urls.first()}/.git/config", "nuclei")
+        return ToolOutput(listOf(NucleiResult(hostOf(urls.first()), listOf("PHP"), finding), NucleiResult("fora.test", finding = finding)), "nuclei\n")
     }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) {
@@ -199,6 +222,11 @@ class ScanServiceGoldenTest {
             trace(
                 "perfil so com concorrencia e escopo parcial", ScanPreset.Complete,
                 ProgramProfile("p", "Prog", rateLimit = RateLimit(concurrency = 7), scope = ScopeRules(include = listOf("dev.example.com"))),
+            ),
+            trace("portas, httpx e nuclei", ScanPreset.custom(ScanStage.entries.filter { !it.isSource && it != ScanStage.Ffuf }.toSet())),
+            trace(
+                "portas, httpx e nuclei com perfil", ScanPreset.custom(setOf(ScanStage.Crtsh, ScanStage.Dns, ScanStage.Httprobe, ScanStage.Naabu, ScanStage.Httpx, ScanStage.Nuclei)),
+                fullProfile,
             ),
             trace("bloqueado pelo escopo", ScanPreset.Complete, ProgramProfile("p", "Prog", scope = ScopeRules(include = listOf("*.other.org")))),
         ).joinToString("\n")

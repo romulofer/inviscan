@@ -41,6 +41,8 @@ compatibility):
 | `inScope` | Result of `ScopeMatcher` at scan time. |
 | `dns` | `DnsInfo`: A/AAAA, CNAME chain, resolves yes/no, wildcard flag (see F5). |
 | `probe` | Existing `ProbeResult` fields, plus `tech` and `tls` details (see F4). |
+| `ports` | Open TCP ports found by naabu. |
+| `extraTech` | Technologies found by httpx and nuclei, besides those of the probe. |
 | `findings` | List of `Finding` (takeover, nuclei, exposure), each with severity, evidence and source. |
 | `tags` | Free labels (`juicy`, `ghost`, `wildcard`, `new`). |
 | `firstSeen` / `lastSeen` | Scan timestamps, used by monitoring and ghost detection. `firstSeen` is the earliest one among the scans of the same domain still in the history. `lastSeen` stops advancing for a host that only earlier scans knew and no longer resolves. |
@@ -247,7 +249,8 @@ because the profile carries the scope and the rate limit.
   and run a template on a device. nuclei ships on Android only if the APK grows by 40 MB or less and it runs
   with the profile flags; otherwise it is hidden on Android and documented. Android cannot execute downloaded
   binaries, so there is no download fallback. naabu stays desktop only (connect scan on a short port list; no
-  raw sockets on Android).
+  raw sockets on Android). Result of the spike: nuclei would add 43 MB, so it is desktop only; httpx would add 18 MB
+  and waits for a run on a device.
 - **Policy:** naabu runs a connect scan on a short, configurable port list. nuclei runs only an allowlist of template tags (`tech`, `exposure`, `misconfig`, `takeover`) and
   never intrusive, fuzzing or denial-of-service tags; severity and tags are shown in the authorization dialog.
   Both obey scope, rate limit and profile headers through the tool's own flags, and are skipped (with a log

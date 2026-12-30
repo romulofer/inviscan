@@ -30,8 +30,12 @@ import io.github.romulofer.inviscan.service.pipeline.FaviconStage
 import io.github.romulofer.inviscan.service.pipeline.FfufScopeStep
 import io.github.romulofer.inviscan.service.pipeline.FfufStage
 import io.github.romulofer.inviscan.service.pipeline.HistoryStep
+import io.github.romulofer.inviscan.service.pipeline.HttpxStage
 import io.github.romulofer.inviscan.service.pipeline.InstallToolsStep
 import io.github.romulofer.inviscan.service.pipeline.LivenessStage
+import io.github.romulofer.inviscan.service.pipeline.NaabuProfileStep
+import io.github.romulofer.inviscan.service.pipeline.NaabuStage
+import io.github.romulofer.inviscan.service.pipeline.NucleiStage
 import io.github.romulofer.inviscan.service.pipeline.Pipeline
 import io.github.romulofer.inviscan.service.pipeline.ProbeProgress
 import io.github.romulofer.inviscan.service.pipeline.ProfileLogStep
@@ -45,6 +49,9 @@ import io.github.romulofer.inviscan.service.pipeline.TakeoverStage
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.scan.NucleiResult
+import io.github.romulofer.inviscan.service.scan.OpenPort
+import io.github.romulofer.inviscan.service.scan.ToolOutput
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.TimeSource
@@ -122,6 +129,11 @@ interface StageRunners {
         requestsPerSecond: Int?,
     ): Map<String, Int>
 
+    /** Ver [io.github.romulofer.inviscan.service.scan.IsolatedTools]. */
+    suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<OpenPort>?
+    suspend fun httpx(targets: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<ProbeResult>?
+    suspend fun nuclei(urls: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<NucleiResult>?
+
     suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink)
 }
 
@@ -158,11 +170,17 @@ class ScanService(
             ScanStage.Sources.map { SourceStage(it, runners) } +
             FfufStage(runners)
         val liveness = LivenessStage(runners)
+        val ports = NaabuStage(runners)
+        val httpx = HttpxStage(runners)
+        val nuclei = NucleiStage(runners)
         val screenshots = ScreenshotStage(runners)
         pipeline = Pipeline(
-            listOf(FfufScopeStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + screenshots)) +
+            listOf(FfufScopeStep, NaabuProfileStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + ports + httpx + nuclei + screenshots)) +
                 discovery +
-                listOf(HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners), liveness, TakeoverStage(runners), FaviconStage(runners), SaveResultsStep(env, fs, time), screenshots),
+                listOf(
+                    HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners),
+                    liveness, ports, httpx, TakeoverStage(runners), FaviconStage(runners), nuclei, SaveResultsStep(env, fs, time), screenshots,
+                ),
             time,
         )
     }

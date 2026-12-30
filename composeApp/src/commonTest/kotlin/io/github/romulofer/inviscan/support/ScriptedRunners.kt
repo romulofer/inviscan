@@ -2,18 +2,24 @@ package io.github.romulofer.inviscan.support
 
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.model.DnsInfo
+import io.github.romulofer.inviscan.model.Finding
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ScanStage
+import io.github.romulofer.inviscan.model.Severity
 import io.github.romulofer.inviscan.platform.ToolPlatform
 import io.github.romulofer.inviscan.service.StageRunners
 import io.github.romulofer.inviscan.service.audit.CommandRecorder
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.scan.NucleiResult
+import io.github.romulofer.inviscan.service.scan.OpenPort
+import io.github.romulofer.inviscan.service.scan.ToolOutput
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.util.ArchiveType
 import io.github.romulofer.inviscan.util.ScopeMatcher
 import io.github.romulofer.inviscan.util.ToolExtras
+import io.github.romulofer.inviscan.util.hostOf
 
 /**
  * Etapas com resultado fixo. [before] roda no meio de cada uma, depois de ela já ter achado algo:
@@ -109,6 +115,23 @@ class ScriptedRunners(var before: suspend (stage: String) -> Unit = {}) : StageR
         step("favicons")
         iconTargets += targets
         return targets.associate { it.host to it.icon.hashCode() }
+    }
+
+    override suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<OpenPort>? {
+        step("naabu")
+        return ToolOutput(addresses.flatMap { listOf(OpenPort(it, 443), OpenPort(it, 8443), OpenPort(it, 22)) }, "naabu\n")
+    }
+
+    override suspend fun httpx(targets: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<ProbeResult>? {
+        step("httpx")
+        val results = targets.map { if ("://" in it) it else "https://$it" }.map { ProbeResult(hostOf(it), it, 200, "$it/", tech = listOf("Nginx/1.25")) }
+        return ToolOutput(results, "httpx\n")
+    }
+
+    override suspend fun nuclei(urls: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<NucleiResult>? {
+        step("nuclei")
+        val finding = Finding("nuclei", Severity.Medium, "Git Config [git-config] ${urls.first()}/.git/config", "nuclei")
+        return ToolOutput(listOf(NucleiResult(hostOf(urls.first()), listOf("PHP"), finding), NucleiResult("fora.test", finding = finding)), "nuclei\n")
     }
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) {

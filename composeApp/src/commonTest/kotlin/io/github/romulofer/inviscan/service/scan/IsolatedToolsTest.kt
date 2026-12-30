@@ -1,0 +1,143 @@
+package io.github.romulofer.inviscan.service.scan
+
+import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.model.HttpHeader
+import io.github.romulofer.inviscan.model.ProgramProfile
+import io.github.romulofer.inviscan.model.RateLimit
+import io.github.romulofer.inviscan.platform.InMemoryKeyValueStore
+import io.github.romulofer.inviscan.service.nuclei.TemplateStore
+import io.github.romulofer.inviscan.support.FakeEnv
+import io.github.romulofer.inviscan.support.FakeFileSystem
+import io.github.romulofer.inviscan.support.FakeProcessRunner
+import io.github.romulofer.inviscan.support.OfflineTools
+import io.github.romulofer.inviscan.util.Binaries
+import io.github.romulofer.inviscan.util.DEFAULT_NAABU_PORTS
+import io.github.romulofer.inviscan.util.ToolExtras
+import io.github.romulofer.inviscan.util.httpxArgs
+import io.github.romulofer.inviscan.util.naabuArgs
+import io.github.romulofer.inviscan.util.nucleiArgs
+import io.github.romulofer.inviscan.util.secretValues
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class IsolatedToolsTest {
+    private val fs = FakeFileSystem()
+    private val processes = FakeProcessRunner()
+    private val prefs = InMemoryKeyValueStore()
+    private val binaries = Binaries(FakeEnv(), fs).apply { downloadedBinDir = "/bin" }
+    private val tools = IsolatedTools(FakeEnv(), fs, processes, prefs, binaries, TemplateStore(FakeEnv(), fs, OfflineTools))
+    private val logs = mutableListOf<String>()
+    private val profile = ProgramProfile(
+        "p", "Prog",
+        headers = listOf(HttpHeader("X-Bug", "a, b"), HttpHeader("Authorization", "segredo", sensitive = true)),
+        rateLimit = RateLimit(requestsPerSecond = 5, concurrency = 3),
+    )
+    private val extras = { args: (ProgramProfile?) -> List<String> -> ToolExtras(args(profile), secretValues(profile.headers)) }
+
+    init {
+        for (tool in listOf("naabu", "httpx", "nuclei")) fs.writeText("/bin/$tool", "x")
+    }
+
+    private fun templatesReady() {
+        fs.writeText("/support/nuclei-templates/v10.5.5-1/a.yaml", "x")
+        fs.writeText("/support/nuclei-templates/v10.5.5-1.ready", "1")
+    }
+
+    private fun value(option: String) = processes.calls.last().args.let { it[it.indexOf(option) + 1] }
+
+    @Test
+    fun rodamIsoladasDaConfiguracaoDoUsuarioESemEntradaPadrao() = runTest {
+        templatesReady()
+        var targets = ""
+        processes.responder = { call ->
+            targets = fs.readText(call.args[call.args.indexOf("-l") + 1])
+            FakeProcessRunner.Response()
+        }
+        fs.writeText("/support/tool-home/.config/httpx/config.yaml", "follow-redirects: true")
+        assertNotNull(tools.naabu(listOf("192.0.2.1", "192.0.2.2"), StringsPt, ToolExtras.None, logs::add))
+        assertEquals("192.0.2.1\n192.0.2.2\n", targets)
+        assertNotNull(tools.httpx(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
+        assertNotNull(tools.nuclei(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
+        assertEquals(listOf("/bin/naabu", "/bin/httpx", "/bin/nuclei"), processes.calls.map { it.exec })
+        for (call in processes.calls) {
+            assertTrue(call.args.containsAll(listOf("-no-stdin", "-duc", "-silent")), call.exec)
+            assertEquals("/support/tool-home", call.environment?.get("HOME"))
+            assertEquals("/support/tool-home/.config", call.environment?.get("XDG_CONFIG_HOME"))
+            assertFalse(call.args.any { it.startsWith("-fr") || it.startsWith("-follow") || it.startsWith("-fhr") }, call.exec)
+        }
+        assertFalse(fs.exists("/support/tool-home/.config"))
+        assertFalse(fs.files.keys.any { "targets" in it })
+    }
+
+    @Test
+    fun limitesECabecalhosDoPerfilVaoNasOpcoesDeCadaFerramenta() = runTest {
+        templatesReady()
+        tools.httpx(listOf("https://a.test"), StringsPt, extras(::httpxArgs), logs::add)
+        assertEquals(listOf("5", "3"), listOf(value("-rl"), value("-t")))
+        val headers = listOf("-H", "X-Bug: a, b", "-H", "Authorization: segredo", "-H", "User-Agent: Mozilla/5.0 (Compose; Inviscan)")
+        assertEquals(headers, processes.calls.last().args.takeLast(6))
+
+        tools.nuclei(listOf("https://a.test"), StringsPt, extras(::nucleiArgs), logs::add)
+        assertEquals(listOf("5", "3", "1", "1"), listOf(value("-rl"), value("-c"), value("-bs"), value("-pc")))
+        assertEquals(headers, processes.calls.last().args.takeLast(6))
+        assertTrue(processes.calls.last().args.containsAll(listOf("-dr", "-ni", "-dut", "-or", "-ot")))
+        assertEquals("/support/nuclei-templates/v10.5.5-1", value("-t"))
+
+        tools.naabu(listOf("192.0.2.1"), StringsPt, extras(::naabuArgs), logs::add)
+        assertEquals(listOf("5", "3", "c"), listOf(value("-rate"), value("-c"), value("-s")))
+        assertFalse("-H" in processes.calls.last().args)
+
+        assertFalse(logs.any { "segredo" in it }, "$logs")
+        assertTrue(logs.any { "Authorization: ****" in it }, "$logs")
+    }
+
+    @Test
+    fun semPerfilUsaLimitesModestos() {
+        assertEquals(listOf("-rl", "50", "-t", "10", "-H", "User-Agent: Mozilla/5.0 (Compose; Inviscan)"), httpxArgs(null))
+        val own = ProgramProfile("p", "P", headers = listOf(HttpHeader("user-agent", "meu")), rateLimit = RateLimit(requestsPerSecond = 0))
+        assertEquals(listOf("-rl", "50", "-t", "10", "-H", "user-agent: meu"), httpxArgs(own))
+    }
+
+    @Test
+    fun naoUsaOutroProgramaDoPathComOMesmoNome() = runTest {
+        fs.delete("/bin/httpx")
+        assertNull(tools.httpx(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
+        assertTrue(processes.calls.isEmpty())
+        assertEquals(listOf(StringsPt.logToolNotInstalled("httpx")), logs)
+    }
+
+    @Test
+    fun semTemplatesONucleiNaoRoda() = runTest {
+        assertNull(tools.nuclei(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
+        assertTrue(processes.calls.isEmpty())
+        assertEquals(StringsPt.logNucleiTemplates("v10.5.5"), logs.first())
+        assertTrue("sem rede" in logs.last())
+    }
+
+    @Test
+    fun falhasVaoParaOLogSemSegredos() = runTest {
+        processes.responder = { FakeProcessRunner.Response(code = 1, stdout = listOf("{}"), stderr = listOf("falhou com segredo")) }
+        assertNull(tools.httpx(listOf("https://a.test"), StringsPt, extras(::httpxArgs), logs::add))
+        assertTrue(StringsPt.logToolError("httpx", 1) in logs && "falhou com ****" in logs, "$logs")
+        processes.responder = { FakeProcessRunner.Response(failToStart = java.io.IOException("segredo inválido")) }
+        assertNull(tools.httpx(listOf("https://a.test"), StringsPt, extras(::httpxArgs), logs::add))
+        assertTrue("**** inválido" in logs.last(), "$logs")
+        assertFalse(fs.files.keys.any { "targets" in it })
+    }
+
+    @Test
+    fun portasVemDasConfiguracoesSeForemValidas() = runTest {
+        tools.naabu(listOf("192.0.2.1"), StringsPt, ToolExtras.None, logs::add)
+        assertEquals(DEFAULT_NAABU_PORTS, value("-p"))
+        prefs.putString(CommandKeys.NAABU_PORTS, "80, 8000-8010")
+        tools.naabu(listOf("192.0.2.1"), StringsPt, ToolExtras.None, logs::add)
+        assertEquals("80,8000-8010", value("-p"))
+        prefs.putString(CommandKeys.NAABU_PORTS, "1-65535")
+        assertEquals(DEFAULT_NAABU_PORTS, naabuPorts(prefs))
+    }
+}

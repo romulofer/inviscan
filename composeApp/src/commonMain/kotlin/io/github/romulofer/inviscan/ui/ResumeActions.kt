@@ -50,7 +50,7 @@ fun ResumeActions(state: AppState, record: ScanRecord, snackbar: SnackbarHostSta
 
     plan?.let { ready ->
         AuthorizationDialog(
-            s, ready.request.domain, ready.remaining.filter { it.isActive }, ready.profile,
+            state, ready.request.domain, ready.remaining.filter { it.isActive }, ready.profile,
             onResult = { ok ->
                 plan = null
                 if (ok) onResume(ready.request.copy(authorization = state.acknowledgeAuthorization()))

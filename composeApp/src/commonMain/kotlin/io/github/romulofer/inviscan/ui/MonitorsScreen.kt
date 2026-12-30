@@ -272,7 +272,7 @@ internal fun MonitorForm(state: AppState, modifier: Modifier, onCreate: (Monitor
 
     pendingDomain?.let { domain ->
         AuthorizationDialog(
-            s, domain, preset.activeStages.sorted(), profile,
+            state, domain, preset.activeStages.sorted(), profile,
             onResult = { ok ->
                 pendingDomain = null
                 if (ok) create(domain, state.acknowledgeAuthorization())

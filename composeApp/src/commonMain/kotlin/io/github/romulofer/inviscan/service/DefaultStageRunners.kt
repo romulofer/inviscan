@@ -10,6 +10,7 @@ import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.FaviconFetcher
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.CrtshStage
+import io.github.romulofer.inviscan.service.scan.IsolatedTools
 import io.github.romulofer.inviscan.service.scan.LogSink
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
@@ -21,6 +22,7 @@ import io.github.romulofer.inviscan.util.ToolExtras
 /** Etapas reais: ferramentas externas, fontes passivas, DNS e prober nativo. */
 class DefaultStageRunners(
     private val subprocess: SubprocessStages,
+    private val isolated: IsolatedTools,
     private val crtsh: CrtshStage,
     private val http: HttpTransport,
     private val sources: PassiveSources,
@@ -92,6 +94,15 @@ class DefaultStageRunners(
         concurrency: Int,
         requestsPerSecond: Int?,
     ) = FaviconFetcher(http, headers, userAgent, scope, concurrency, requestsPerSecond).hashes(targets)
+
+    override suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
+        isolated.naabu(addresses, strings, extras, onLog)
+
+    override suspend fun httpx(targets: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
+        isolated.httpx(targets, strings, extras, onLog)
+
+    override suspend fun nuclei(urls: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
+        isolated.nuclei(urls, strings, extras, onLog)
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         subprocess.gowitness(activeSubdomains, scanDirectory, strings, extras, onLog)

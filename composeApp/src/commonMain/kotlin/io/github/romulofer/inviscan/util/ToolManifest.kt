@@ -47,9 +47,10 @@ data class ToolSpec(
 /**
  * Ferramentas sem suporte no Android. No Android as ferramentas são
  * empacotadas no APK (jniLibs), não baixadas; gowitness fica de fora por
- * depender de Chrome headless.
+ * depender de Chrome headless. O nuclei aumentaria o APK em mais de 40 MB, o
+ * naabu é só para desktop e o httpx ainda não foi testado num aparelho.
  */
-val androidUnsupportedTools = setOf("gowitness")
+val androidUnsupportedTools = setOf("gowitness", "httpx", "naabu", "nuclei")
 
 /** Repositório que hospeda os binários android compilados por nós. */
 private const val ANDROID_HOST_REPO = "romulofer/inviscan"
@@ -71,6 +72,7 @@ private const val ANDROID_HOST_TAG = "v1.0.0"
  *   `Abi.AndroidArm64` são compilados por nós (NDK, bionic PIE) e hospedados no
  *   release do InviScan. gowitness fica de fora do android (depende de Chrome
  *   headless).
+ * - httpx, naabu e nuclei não publicam build windows arm64.
  */
 val toolManifest: Map<String, ToolSpec> = mapOf(
     "subfinder" to ToolSpec(
@@ -278,6 +280,114 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
                 fileName = "gowitness-3.2.2-windows-arm64.exe",
                 type = ArchiveType.Raw,
                 sha256 = "b67168766447c9f67ec2205449275d88f6e16f547d16b444c80c49eaa392e0f0",
+            ),
+        ),
+    ),
+    "httpx" to ToolSpec(
+        repo = "projectdiscovery/httpx",
+        tag = "v1.13.1",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "httpx_1.13.1_linux_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "04c90929d8b20afec1ba859036beb86277cefa91e48adeff770137c9b37a9866",
+                pathInArchive = "httpx",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "httpx_1.13.1_linux_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "b31b6dab655705187cd739423125726f569286dbe11f320483e3352fa1a54e91",
+                pathInArchive = "httpx",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "httpx_1.13.1_macOS_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "bbd19f58af9a77f285a4792a2d45d5931f572616f912b6b213820549f989f337",
+                pathInArchive = "httpx",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "httpx_1.13.1_macOS_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "9c4a98da3f6120cd0ad5f996df7830fd3b57378a03c22b718598976b0c88906f",
+                pathInArchive = "httpx",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "httpx_1.13.1_windows_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "fcc86df0f8d72e98c9e14f2c43f8022f947edf08e90885124b1af04add69605e",
+                pathInArchive = "httpx.exe",
+            ),
+        ),
+    ),
+    "naabu" to ToolSpec(
+        repo = "projectdiscovery/naabu",
+        tag = "v2.8.0",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "naabu_2.8.0_linux_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "6b93fd5d512fc571398cc1c3aae47afcd8573741a4cb9245ff6b30e88700b2e7",
+                pathInArchive = "naabu",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "naabu_2.8.0_linux_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "855d3d383183ff9d8549f889cfb4c0530882942973d1dfa7a19d34c0345901dc",
+                pathInArchive = "naabu",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "naabu_2.8.0_macOS_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "340acac0dfc54e0f6eca9ee371dade2d37bf10c70174807845971081e64f6a1f",
+                pathInArchive = "naabu",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "naabu_2.8.0_macOS_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "1dddd4c93416643fcdf7c553cb49bd31c9108d00a391fd2bdfc92e448e081e0e",
+                pathInArchive = "naabu",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "naabu_2.8.0_windows_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "ac93f42a05882be3c15dd19e367cd0776ca083af5f9ba1777b0b34c225207ef3",
+                pathInArchive = "naabu.exe",
+            ),
+        ),
+    ),
+    "nuclei" to ToolSpec(
+        repo = "projectdiscovery/nuclei",
+        tag = "v3.11.1",
+        assets = mapOf(
+            Abi.LinuxX64 to ToolAsset(
+                fileName = "nuclei_3.11.1_linux_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6",
+                pathInArchive = "nuclei",
+            ),
+            Abi.LinuxArm64 to ToolAsset(
+                fileName = "nuclei_3.11.1_linux_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "8044e3d9768ba0a744b2872c1a87e813006f013da97ca9f50f7661a4203bec07",
+                pathInArchive = "nuclei",
+            ),
+            Abi.MacosX64 to ToolAsset(
+                fileName = "nuclei_3.11.1_macOS_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "75c47ce11e9dbd4288a1c895ed85e3c4df9f4acb8237d6d178da6dccd1628f2a",
+                pathInArchive = "nuclei",
+            ),
+            Abi.MacosArm64 to ToolAsset(
+                fileName = "nuclei_3.11.1_macOS_arm64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "7d7e291addd1fc29a9bf8d089afe878a9799b20229cbea2fb1693fc40fd4c5f0",
+                pathInArchive = "nuclei",
+            ),
+            Abi.WindowsX64 to ToolAsset(
+                fileName = "nuclei_3.11.1_windows_amd64.zip",
+                type = ArchiveType.Zip,
+                sha256 = "bb6cb9ff8939b753f6fcab06fd30a15f5bc61d8382a597871334c007a85ff9d2",
+                pathInArchive = "nuclei.exe",
             ),
         ),
     ),

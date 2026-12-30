@@ -17,6 +17,9 @@ import io.github.romulofer.inviscan.repository.ScanHistoryRepository
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
+import io.github.romulofer.inviscan.service.scan.NucleiResult
+import io.github.romulofer.inviscan.service.scan.OpenPort
+import io.github.romulofer.inviscan.service.scan.ToolOutput
 import io.github.romulofer.inviscan.service.takeover.TakeoverRules
 import io.github.romulofer.inviscan.support.FakeDnsResolver
 import io.github.romulofer.inviscan.support.FakeEnv
@@ -88,6 +91,12 @@ private class FakeRunners : StageRunners {
     override suspend fun favicons(
         targets: Collection<IconTarget>, headers: List<HttpHeader>, userAgent: String?, scope: ScopeMatcher?, concurrency: Int, requestsPerSecond: Int?,
     ): Map<String, Int> = targets.associate { it.host to 42 }
+
+    override suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<OpenPort>? = null
+
+    override suspend fun httpx(targets: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<ProbeResult>? = null
+
+    override suspend fun nuclei(urls: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<NucleiResult>? = null
 
     override suspend fun gowitness(activeSubdomains: List<String>, scanDirectory: String, strings: Strings, extras: ToolExtras, onLog: LogSink) { ran += "gowitness" }
 }

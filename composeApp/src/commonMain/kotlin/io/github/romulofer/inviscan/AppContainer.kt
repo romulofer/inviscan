@@ -38,10 +38,12 @@ import io.github.romulofer.inviscan.service.checkpoint.ResumePlanner
 import io.github.romulofer.inviscan.service.dns.DohResolver
 import io.github.romulofer.inviscan.service.dns.FallbackResolver
 import io.github.romulofer.inviscan.service.monitor.MonitorService
+import io.github.romulofer.inviscan.service.nuclei.TemplateStore
 import io.github.romulofer.inviscan.service.queue.ScanQueue
 import io.github.romulofer.inviscan.service.related.RelatedAssetFinder
 import io.github.romulofer.inviscan.service.scan.CommandKeys
 import io.github.romulofer.inviscan.service.scan.CrtshStage
+import io.github.romulofer.inviscan.service.scan.IsolatedTools
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
 import io.github.romulofer.inviscan.service.window.ScanWindows
@@ -90,13 +92,14 @@ class AppContainer(
     val sourceSettings = SourceSettings(prefs)
     val takeoverRules = TakeoverRulesStore(env, fs)
 
-    private val subprocess = SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries)
+    private val recorded = RecordingProcessRunner(processes)
+    private val subprocess = SubprocessStages(env, fs, recorded, prefs, binaries)
     val subprocessStages: SubprocessStages get() = subprocess
 
     val scanService = ScanService(
         env, fs,
         DefaultStageRunners(
-            subprocess, CrtshStage(http, prefs), http,
+            subprocess, IsolatedTools(env, fs, recorded, prefs, binaries, TemplateStore(env, fs, toolPlatform)), CrtshStage(http, prefs), http,
             PassiveSources(http, keyOf = { stage -> KeyedSource.of(stage)?.let(sourceKeys::get) }),
             dnsSettings::asnLookup, takeoverRules::load, ::newDnsResolver,
         ),

@@ -140,6 +140,13 @@ class ScopeMatcher(include: Iterable<String> = emptyList(), exclude: Iterable<St
         return include.any { it.coversAllSubdomainsOf(d) }
     }
 
+    /**
+     * `true` se dá para varrer as portas do IP [address], para onde um host do escopo aponta. O DNS do
+     * alvo pode apontar para a rede de quem escaneia: endereços não públicos só entram se o escopo os incluir.
+     */
+    fun allowsAddress(address: String): Boolean =
+        exclude.none { it.matches(address) } && (isPublicAddress(address) || include.any { it.matches(address) })
+
     /** Hosts de [hosts] dentro do escopo, preservando a ordem. */
     fun filterInScope(hosts: Iterable<String>): List<String> = hosts.filter(::isInScope)
 }

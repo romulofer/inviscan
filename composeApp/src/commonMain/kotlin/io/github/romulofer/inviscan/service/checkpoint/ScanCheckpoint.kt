@@ -56,6 +56,9 @@ data class ScanCheckpoint(
     /** [ProbeResult.iconUrl] por [ProbeResult.url]: o resultado gravado não o inclui. */
     val icons: Map<String, String> = emptyMap(),
     val favicons: Map<String, Int> = emptyMap(),
+    val ports: Map<String, List<Int>> = emptyMap(),
+    val extraTech: Map<String, List<String>> = emptyMap(),
+    val toolOutput: Map<String, String> = emptyMap(),
     /** Pasta do scan, se os resultados já foram gravados. */
     val scanDir: String? = null,
 ) {
@@ -77,6 +80,9 @@ data class ScanCheckpoint(
         ctx.active += active
         ctx.probes = probes.map { it.copy(iconUrl = icons[it.url]) }
         ctx.favicons = favicons
+        ctx.ports = ports
+        ctx.extraTech += extraTech
+        ctx.toolOutput += toolOutput
         ctx.scanDir = scanDir
     }
 
@@ -107,6 +113,9 @@ data class ScanCheckpoint(
             probes = ctx.probes,
             icons = ctx.probes.mapNotNull { probe -> probe.iconUrl?.let { probe.url to it } }.toMap(),
             favicons = ctx.favicons,
+            ports = ctx.ports,
+            extraTech = ctx.extraTech.toMap(),
+            toolOutput = ctx.toolOutput.toMap(),
             scanDir = ctx.scanDir,
         )
 

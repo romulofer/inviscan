@@ -22,6 +22,10 @@ data class HostRecord(
     val activeUrls: List<String> = emptyList(),
     /** Um resultado por esquema que respondeu; vazio quando o prober nativo não rodou. */
     val probes: List<ProbeResult> = emptyList(),
+    /** Portas TCP que o naabu encontrou abertas, em ordem. */
+    val ports: List<Int> = emptyList(),
+    /** Tecnologias que o httpx e o nuclei reconheceram, além das de [probes]. */
+    val extraTech: List<String> = emptyList(),
     /** Hash do favicon, como em `http.favicon.hash` no Shodan. */
     val faviconHash: Int? = null,
     val findings: List<Finding> = emptyList(),

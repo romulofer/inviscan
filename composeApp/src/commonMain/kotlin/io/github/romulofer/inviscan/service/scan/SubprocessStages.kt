@@ -35,12 +35,16 @@ object CommandKeys {
     const val GOWITNESS = "gowitness_command"
     const val CRTSH = "crtsh_command"
 
+    /** Só a lista de portas: ver [naabuPorts]. */
+    const val NAABU_PORTS = "naabu_ports"
+
     private val byStage = mapOf(
         ScanStage.Subfinder to SUBFINDER,
         ScanStage.Assetfinder to ASSETFINDER,
         ScanStage.Crtsh to CRTSH,
         ScanStage.Ffuf to FFUF,
         ScanStage.Gowitness to GOWITNESS,
+        ScanStage.Naabu to NAABU_PORTS,
     )
 
     /** Comandos que o usuário trocou. As etapas ausentes usam o padrão do app. */

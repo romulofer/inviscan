@@ -384,7 +384,7 @@ object StringsEn : Strings {
     override val headersSection: String =
         "HTTP headers"
     override val headersHelp: String =
-        "Sent in requests to the target (ffuf, native prober and, with restrictions, gowitness)."
+        "Sent in requests to the target (ffuf, native prober, httpx, nuclei and, with restrictions, gowitness)."
     override val headerNameLabel: String =
         "Name"
     override val headerValueLabel: String =
@@ -468,7 +468,7 @@ object StringsEn : Strings {
     override val summaryNoHeaders: String =
         "No headers will be sent."
     override val summaryAffected: String =
-        "Send headers: ffuf, native prober, abandoned subdomain check and gowitness (without the sensitive ones)."
+        "Send headers: ffuf, native prober, abandoned subdomain check, httpx, nuclei and gowitness (without the sensitive ones)."
     override val summaryNotAffected: String =
         "Do not send headers: subfinder, assetfinder, crt.sh and extra sources (public queries), httprobe and nmap."
     override fun summaryScope(include: Int, exclude: Int): String =
@@ -1142,4 +1142,54 @@ object StringsEn : Strings {
         "${tool}: not available for this platform (${platform})."
     override fun toolErrorGeneric(tool: String, error: Any): String =
         "${tool}: installation failed (${error})."
+    override val stageNaabu: String =
+        "naabu: open ports"
+    override val stageHttpx: String =
+        "httpx: technologies and sites on other ports"
+    override val stageNuclei: String =
+        "nuclei: exposures and misconfigurations"
+    override fun stageNaabuDetail(ports: String): String =
+        "TCP connections to ports ${ports}. It sends no headers: with a profile that has headers or a User-Agent, it does not run."
+    override fun stageNucleiDetail(tags: String): String =
+        "Thousands of read-only requests (GET, HEAD, OPTIONS) per live URL. Official templates tagged ${tags}, of every severity (info to critical). No exploitation, brute force or denial of service."
+    override val naabuPortsLabel: String =
+        "naabu ports"
+    override val naabuPortsHelper: String =
+        "Ports and ranges separated by commas, up to 1000 in total. E.g. 80,443,8000-8010"
+    override val hostPortsLabel: String =
+        "Open ports"
+    override fun logToolNotInstalled(tool: String): String =
+        "[!] ${tool}: the tool is not installed. Stage skipped."
+    override fun logToolRunning(tool: String, command: String): String =
+        "[*] Running ${tool}: ${command}"
+    override fun logToolError(tool: String, code: Int): String =
+        "[-] ${tool} exited with error (code ${code})."
+    override fun logToolFailed(tool: String, error: Any): String =
+        "[-] Failed to run ${tool}: ${error}"
+    override val logNaabuSkippedProfile: String =
+        "[!] naabu skipped: it cannot send the headers or User-Agent of the profile."
+    override val logNaabuNone: String =
+        "[*] naabu: no address to scan."
+    override fun logNaabuAddressesSkipped(count: Int): String =
+        "[*] naabu: $count address(es) in local networks or out of scope will not be scanned."
+    override fun logNaabuStarting(count: Int): String =
+        "[*] naabu: looking for open ports on $count address(es)…"
+    override fun logNaabuDone(ports: Int, hosts: Int): String =
+        "[+] naabu: $ports open port(s), on $hosts host(s)."
+    override val logHttpxNone: String =
+        "[*] httpx: no live URL."
+    override fun logHttpxStarting(count: Int): String =
+        "[*] httpx: visiting $count address(es)…"
+    override fun logHttpxDone(count: Int, new: Int): String =
+        "[+] httpx: $count responded, $new on other ports."
+    override val logNucleiNone: String =
+        "[*] nuclei: no live URL."
+    override fun logNucleiTemplates(version: String): String =
+        "[*] nuclei: downloading templates $version…"
+    override fun logNucleiTemplatesFailed(error: Any): String =
+        "[-] nuclei: could not prepare the templates: ${error}. Stage skipped."
+    override fun logNucleiStarting(count: Int): String =
+        "[*] nuclei: testing $count URL(s). This may take a while…"
+    override fun logNucleiDone(count: Int): String =
+        "[+] nuclei: $count finding(s)."
 }

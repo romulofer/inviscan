@@ -50,6 +50,10 @@ fun buildHostRecords(
     findings: Map<String, List<Finding>> = emptyMap(),
     /** Por nome normalizado. */
     favicons: Map<String, Int> = emptyMap(),
+    /** Por nome normalizado. */
+    ports: Map<String, List<Int>> = emptyMap(),
+    /** Por nome normalizado. */
+    extraTech: Map<String, List<String>> = emptyMap(),
 ): List<HostRecord> {
     val sourcesByHost = mutableMapOf<String, MutableSet<String>>()
     for ((source, hosts) in sources) {
@@ -76,6 +80,8 @@ fun buildHostRecords(
             networks = dns[host]?.ips.orEmpty().flatMap { networks[it].orEmpty() }.distinct(),
             activeUrls = urlsByHost[host].orEmpty(),
             probes = probesByHost[host].orEmpty(),
+            ports = ports[host].orEmpty(),
+            extraTech = extraTech[host].orEmpty(),
             faviconHash = favicons[host],
             findings = findings[host].orEmpty(),
             tags = listOfNotNull(
@@ -108,7 +114,11 @@ internal val HostRecord.tech: List<String>
         val found = probes.flatMap { it.tech }.distinct()
         val versioned = found.filter { '/' in it }.mapTo(hashSetOf(), ::techName)
         val names = found.mapTo(hashSetOf(), ::techName)
-        return found.filter { '/' in it || techName(it) !in versioned } +
+        // As mesmas tecnologias vistas por outra ferramenta só somam o que faltava: um nome ou uma versão.
+        val extra = extraTech.distinctBy(::techName).filter { techName(it) !in names || '/' in it && techName(it) !in versioned }
+        extra.mapTo(names, ::techName)
+        extra.filter { '/' in it }.mapTo(versioned, ::techName)
+        return (found + extra).filter { '/' in it || techName(it) !in versioned } +
             probes.flatMap { listOfNotNull(it.server, it.poweredBy) }.distinct().filter { techName(it) !in names }
     }
 

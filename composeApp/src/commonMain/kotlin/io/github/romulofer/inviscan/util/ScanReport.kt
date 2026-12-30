@@ -57,6 +57,7 @@ data class ScanReport(
                             tech = it.tech.map(::clean),
                         )
                     },
+                    extraTech = host.extraTech.map(::clean),
                     findings = host.findings.map { it.copy(evidence = clean(it.evidence)) },
                 )
             },
@@ -78,7 +79,7 @@ data class ScanReport(
     private fun toCsv(): String {
         val header = listOf(
             "host", "in_scope", "active", "urls", "status", "title", "tech", "ips", "tags", "findings", "sources", "favorite", "note",
-            "networks", "cert_subject", "cert_issuer", "cert_not_after", "cert_names", "last_resolved",
+            "networks", "cert_subject", "cert_issuer", "cert_not_after", "cert_names", "last_resolved", "ports",
         )
         val rows = hosts.map { h ->
             val annotation = annotations[h.host]
@@ -89,7 +90,7 @@ data class ScanReport(
                 h.sources.joined(), "${annotation?.favorite ?: false}", annotation?.note.orEmpty(),
                 h.networks.map { it.label }.joined(), h.certificates.map { it.subject }.joined(), h.certificates.map { it.issuer }.joined(),
                 h.certificates.map { it.notAfter.toString() }.joined(), h.certificates.flatMap { it.names }.distinct().joined(),
-                h.lastResolved?.toString().orEmpty(),
+                h.lastResolved?.toString().orEmpty(), h.ports.joinToString("; "),
             )
         }
         // O BOM faz o Excel reconhecer UTF-8.

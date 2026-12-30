@@ -81,6 +81,15 @@
           "poweredBy": "PHP/8"
         }
       ],
+      "ports": [
+        80,
+        443,
+        8443
+      ],
+      "extraTech": [
+        "Nginx/1.25",
+        "jQuery"
+      ],
       "findings": [
         {
           "kind": "exposure",

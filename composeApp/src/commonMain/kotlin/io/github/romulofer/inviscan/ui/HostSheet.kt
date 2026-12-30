@@ -89,6 +89,7 @@ private fun HostFacts(s: Strings, host: HostRecord) {
         if (host.dns?.resolves == false) Text(s.hostDnsUnresolved)
         Fact(s.hostLastResolvedLabel, host.lastResolved?.display())
         Fact("IP", host.ips.joinToString())
+        Fact(s.hostPortsLabel, host.ports.joinToString())
         Fact("CNAME", host.dns?.cname?.joinToString())
         Fact(s.hostNetworkLabel, host.networks.joinToString { it.label })
         Fact(s.filterTech, host.tech.joinToString())

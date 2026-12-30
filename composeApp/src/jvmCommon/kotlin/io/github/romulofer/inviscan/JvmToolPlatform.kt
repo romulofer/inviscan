@@ -25,6 +25,15 @@ class JvmToolPlatform : ToolPlatform {
         ArchiveType.TarGz -> fromTar(GZIPInputStream(ByteArrayInputStream(bytes)).readBytes(), requireNotNull(wanted))
     }
 
+    override fun unzip(bytes: ByteArray, wanted: (path: String) -> Boolean, onFile: (path: String, content: ByteArray) -> Unit) {
+        ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (!entry.isDirectory && wanted(entry.name)) onFile(entry.name, zip.readBytes())
+            }
+        }
+    }
+
     private fun fromZip(bytes: ByteArray, wanted: String): ByteArray {
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
             while (true) {

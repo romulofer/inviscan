@@ -384,7 +384,7 @@ object StringsPt : Strings {
     override val headersSection: String =
         "Cabeçalhos HTTP"
     override val headersHelp: String =
-        "Enviados em requisições ao alvo (ffuf, prober nativo e, com restrições, gowitness)."
+        "Enviados em requisições ao alvo (ffuf, prober nativo, httpx, nuclei e, com restrições, gowitness)."
     override val headerNameLabel: String =
         "Nome"
     override val headerValueLabel: String =
@@ -468,7 +468,7 @@ object StringsPt : Strings {
     override val summaryNoHeaders: String =
         "Nenhum cabeçalho será enviado."
     override val summaryAffected: String =
-        "Enviam cabeçalhos: ffuf, prober nativo, busca de subdomínios abandonados e gowitness (sem os sensíveis)."
+        "Enviam cabeçalhos: ffuf, prober nativo, busca de subdomínios abandonados, httpx, nuclei e gowitness (sem os sensíveis)."
     override val summaryNotAffected: String =
         "Não enviam cabeçalhos: subfinder, assetfinder, crt.sh e fontes extras (consultas públicas), httprobe e nmap."
     override fun summaryScope(include: Int, exclude: Int): String =
@@ -1142,4 +1142,54 @@ object StringsPt : Strings {
         "${tool}: indisponível para esta plataforma (${platform})."
     override fun toolErrorGeneric(tool: String, error: Any): String =
         "${tool}: falha na instalação (${error})."
+    override val stageNaabu: String =
+        "naabu: portas abertas"
+    override val stageHttpx: String =
+        "httpx: tecnologias e sites em outras portas"
+    override val stageNuclei: String =
+        "nuclei: exposições e erros de configuração"
+    override fun stageNaabuDetail(ports: String): String =
+        "Conexões TCP nas portas ${ports}. Não envia cabeçalhos: com um perfil que tem cabeçalhos ou User-Agent, não roda."
+    override fun stageNucleiDetail(tags: String): String =
+        "Milhares de requisições de leitura (GET, HEAD, OPTIONS) por URL ativa. Templates oficiais com as etiquetas ${tags}, de todas as severidades (info a critical). Sem exploração, força bruta nem negação de serviço."
+    override val naabuPortsLabel: String =
+        "Portas do naabu"
+    override val naabuPortsHelper: String =
+        "Portas e faixas separadas por vírgula, até 1000 no total. Ex.: 80,443,8000-8010"
+    override val hostPortsLabel: String =
+        "Portas abertas"
+    override fun logToolNotInstalled(tool: String): String =
+        "[!] ${tool}: a ferramenta não está instalada. Etapa pulada."
+    override fun logToolRunning(tool: String, command: String): String =
+        "[*] Executando ${tool}: ${command}"
+    override fun logToolError(tool: String, code: Int): String =
+        "[-] ${tool} terminou com erro (code ${code})."
+    override fun logToolFailed(tool: String, error: Any): String =
+        "[-] Falha ao executar ${tool}: ${error}"
+    override val logNaabuSkippedProfile: String =
+        "[!] naabu pulado: ele não consegue enviar os cabeçalhos nem o User-Agent do perfil."
+    override val logNaabuNone: String =
+        "[*] naabu: nenhum endereço para varrer."
+    override fun logNaabuAddressesSkipped(count: Int): String =
+        "[*] naabu: $count endereço(s) de redes locais ou fora do escopo não serão varridos."
+    override fun logNaabuStarting(count: Int): String =
+        "[*] naabu: procurando portas abertas em $count endereço(s)…"
+    override fun logNaabuDone(ports: Int, hosts: Int): String =
+        "[+] naabu: $ports porta(s) aberta(s), em $hosts host(s)."
+    override val logHttpxNone: String =
+        "[*] httpx: nenhuma URL ativa."
+    override fun logHttpxStarting(count: Int): String =
+        "[*] httpx: visitando $count endereço(s)…"
+    override fun logHttpxDone(count: Int, new: Int): String =
+        "[+] httpx: $count responderam, $new em outras portas."
+    override val logNucleiNone: String =
+        "[*] nuclei: nenhuma URL ativa."
+    override fun logNucleiTemplates(version: String): String =
+        "[*] nuclei: baixando os templates $version…"
+    override fun logNucleiTemplatesFailed(error: Any): String =
+        "[-] nuclei: não foi possível preparar os templates: ${error}. Etapa pulada."
+    override fun logNucleiStarting(count: Int): String =
+        "[*] nuclei: testando $count URL(s). Pode demorar…"
+    override fun logNucleiDone(count: Int): String =
+        "[+] nuclei: $count achado(s)."
 }

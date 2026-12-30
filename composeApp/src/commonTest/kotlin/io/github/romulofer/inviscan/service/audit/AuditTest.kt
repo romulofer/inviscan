@@ -25,7 +25,9 @@ import io.github.romulofer.inviscan.service.ScanRunner
 import io.github.romulofer.inviscan.service.ScanService
 import io.github.romulofer.inviscan.service.ToolInstaller
 import io.github.romulofer.inviscan.service.scan.CommandKeys
+import io.github.romulofer.inviscan.service.nuclei.TemplateStore
 import io.github.romulofer.inviscan.service.scan.CrtshStage
+import io.github.romulofer.inviscan.service.scan.IsolatedTools
 import io.github.romulofer.inviscan.service.scan.SubprocessStages
 import io.github.romulofer.inviscan.service.source.PassiveSources
 import io.github.romulofer.inviscan.support.FakeDnsResolver
@@ -97,7 +99,7 @@ class AuditTest {
     private var rules = TakeoverRules.bundled
     private val service = ScanService(
         env, fs,
-        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), CrtshStage(http, prefs), http, passiveSources, rules = { rules }) {
+        DefaultStageRunners(SubprocessStages(env, fs, RecordingProcessRunner(processes), prefs, binaries), IsolatedTools(env, fs, RecordingProcessRunner(processes), prefs, binaries, TemplateStore(env, fs, OfflinePlatform)), CrtshStage(http, prefs), http, passiveSources, rules = { rules }) {
             FakeDnsResolver(otherwise = DnsInfo(true, listOf("192.0.2.1")))
         },
         installer, history, TimeSource { LocalDateTime(2026, 1, 2, hour, 0) }, { apiKeys }, customCommands,
@@ -280,7 +282,7 @@ class AuditTest {
         }
         val logs = mutableListOf<String>()
         val outcome = ScanService(
-            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), CrtshStage(http, prefs), http, passiveSources) { FakeDnsResolver() },
+            env, broken, DefaultStageRunners(SubprocessStages(env, fs, processes, prefs, binaries), IsolatedTools(env, fs, processes, prefs, binaries, TemplateStore(env, fs, OfflinePlatform)), CrtshStage(http, prefs), http, passiveSources) { FakeDnsResolver() },
             installer, history,
         ).scanDomainWithProgress("example.com", StringsPt, passive, onLog = { logs += it })
         assertNull(assertNotNull(outcome.record).auditSha256)

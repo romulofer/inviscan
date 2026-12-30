@@ -30,11 +30,12 @@ class RecordingProcessRunner(private val inner: ProcessRunner) : ProcessRunner {
         args: List<String>,
         workingDir: String?,
         stdin: List<String>?,
+        environment: Map<String, String>?,
         onStdinWritten: (Int) -> Unit,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
     ): Int {
         CommandRecorder.record(listOf(exec) + args)
-        return inner.run(exec, args, workingDir, stdin, onStdinWritten, onStdout, onStderr)
+        return inner.run(exec, args, workingDir, stdin, environment, onStdinWritten, onStdout, onStderr)
     }
 }

@@ -57,8 +57,10 @@ import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanStatus
+import io.github.romulofer.inviscan.service.nuclei.TemplateFilter
 import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.ScanJob
+import io.github.romulofer.inviscan.service.scan.naabuPorts
 import io.github.romulofer.inviscan.util.display
 
 fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
@@ -69,10 +71,20 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Dns -> s.stageDns
     ScanStage.Candidates -> s.stageCandidates
     ScanStage.Httprobe -> s.stageHttprobe
+    ScanStage.Naabu -> s.stageNaabu
+    ScanStage.Httpx -> s.stageHttpx
     ScanStage.Takeover -> s.stageTakeover
     ScanStage.Favicon -> s.stageFavicon
+    ScanStage.Nuclei -> s.stageNuclei
     ScanStage.Gowitness -> s.stageGowitness
     else -> s.stageSource(stage.sourceLabel.orEmpty())
+}
+
+/** O que o usuário precisa saber antes de autorizar [stage], além do nome. */
+private fun stageDetail(s: Strings, stage: ScanStage, ports: String): String? = when (stage) {
+    ScanStage.Naabu -> s.stageNaabuDetail(ports.replace(",", ", "))
+    ScanStage.Nuclei -> s.stageNucleiDetail(TemplateFilter.allowedTags.joinToString(", "))
+    else -> null
 }
 
 /** Nulo se o scan terminou. [job] é o pedido dele na fila: o histórico em memória pode estar atrasado. */
@@ -224,7 +236,7 @@ fun HomeScreen(
 
     pendingDomain?.let { domain ->
         AuthorizationDialog(
-            strings = s,
+            state,
             domain = domain,
             stages = state.preset.activeStages.sortedBy { it.ordinal },
             profile = state.activeProfile,
@@ -273,7 +285,7 @@ private fun PresetSelector(state: AppState) {
             )
         }
         if (state.preset.id == ScanPreset.CustomId) {
-            ScanStage.entries.filter { !it.isSource || it in state.enabledSources }.forEach { stage ->
+            ScanStage.entries.filter { (!it.isSource || it in state.enabledSources) && (state.canRun(it) || it in state.customStages) }.forEach { stage ->
                 val checked = stage in state.customStages
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked, onCheckedChange = { on ->
@@ -297,7 +309,7 @@ private fun PresetSelector(state: AppState) {
 
 @Composable
 fun AuthorizationDialog(
-    strings: Strings,
+    state: AppState,
     domain: String,
     stages: List<ScanStage>,
     profile: ProgramProfile?,
@@ -305,6 +317,8 @@ fun AuthorizationDialog(
     /** Mostrado antes da confirmação. */
     notes: @Composable () -> Unit = {},
 ) {
+    val strings = state.strings
+    val ports = remember { naabuPorts(state.container.prefs) }
     var accepted by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = { onResult(false) },
@@ -312,7 +326,10 @@ fun AuthorizationDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(strings.authDialogIntro(domain))
-                stages.forEach { Text("• ${stageLabel(strings, it)}") }
+                stages.forEach { stage ->
+                    Text("• ${stageLabel(strings, stage)}")
+                    stageDetail(strings, stage, ports)?.let { Text(it, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodySmall) }
+                }
                 if (profile != null) {
                     Spacer(Modifier.height(6.dp))
                     Text(strings.authDialogProfile(profile.name), style = MaterialTheme.typography.titleSmall)

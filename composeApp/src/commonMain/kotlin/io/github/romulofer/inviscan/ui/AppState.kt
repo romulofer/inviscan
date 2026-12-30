@@ -382,6 +382,9 @@ class AppState(val container: AppContainer, private val scope: CoroutineScope) {
 
     private val onAndroid get() = container.env.isAndroid
 
+    /** `false` se a etapa depende de uma ferramenta que não existe nesta plataforma. */
+    fun canRun(stage: ScanStage): Boolean = !onAndroid || stage.tool !in androidUnsupportedTools
+
     fun refreshTools() {
         val installer = container.installer
         tools = toolManifest.keys.map { name ->

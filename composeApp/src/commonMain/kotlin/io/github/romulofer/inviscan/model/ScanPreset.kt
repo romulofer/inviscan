@@ -82,12 +82,14 @@ data class ScanPreset(
                 id = CustomId,
                 stages = stages,
                 noise = when {
-                    ScanStage.Ffuf in stages -> ScanNoise.High
+                    stages.any { it in noisyStages } -> ScanNoise.High
                     hasActive -> ScanNoise.Low
                     else -> ScanNoise.None
                 },
             )
         }
+
+        private val noisyStages = setOf(ScanStage.Ffuf, ScanStage.Naabu, ScanStage.Nuclei)
 
         /** Remove etapas sem suas dependências, repetindo até estabilizar. */
         fun normalize(stages: Set<ScanStage>): Set<ScanStage> {

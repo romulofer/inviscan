@@ -15,6 +15,7 @@ class JvmProcessRunner : ProcessRunner {
         args: List<String>,
         workingDir: String?,
         stdin: List<String>?,
+        environment: Map<String, String>?,
         onStdinWritten: (Int) -> Unit,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
@@ -22,6 +23,12 @@ class JvmProcessRunner : ProcessRunner {
         // Sem shell: exec e args vão direto ao sistema.
         val builder = ProcessBuilder(listOf(exec) + args)
         if (workingDir != null) builder.directory(File(workingDir))
+        if (environment != null) {
+            builder.environment().apply {
+                keys.retainAll { it.uppercase() in basicVariables }
+                putAll(environment)
+            }
+        }
         val process = builder.start()
 
         coroutineScope {
@@ -54,5 +61,13 @@ class JvmProcessRunner : ProcessRunner {
             writer.join()
             code
         }
+    }
+
+    private companion object {
+        /** O que um processo com ambiente próprio ainda herda. */
+        val basicVariables = setOf(
+            "PATH", "LANG", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "SYSTEMDRIVE", "COMSPEC", "PATHEXT",
+            "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR",
+        )
     }
 }

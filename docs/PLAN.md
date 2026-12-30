@@ -111,60 +111,62 @@ and notifies for new hosts only.
 
 ## Phase 6: More tools (in progress)
 
-1. **Tool manifest entries (M).** httpx, naabu, nuclei: pinned versions, sha256 for desktop assets, and the
+1. **Tool manifest entries (M). Done on desktop.** httpx, naabu, nuclei: pinned versions, sha256 for desktop assets, and the
    decision from Q6 for Android builds in `tool/build_android_tools.sh`.
-2. **Stages and parsers (L).** One stage per tool, command builders that carry scope, rate limit and profile
+2. **Stages and parsers (L). Done.** One stage per tool, command builders that carry scope, rate limit and profile
    headers, output parsers into `HostRecord` and `Finding`. nuclei uses the tag allowlist from the spec.
-3. **Authorization and presets (S).** Dialog text for the new active stages, noise levels, opt-in in custom.
+3. **Authorization and presets (S). Done.** Dialog text for the new active stages, noise levels, opt-in in custom.
 4. **Release (M).** Manifest and release workflow updates; bundle size check for installers and the APK.
 
 Exit criteria: parsers pass on recorded outputs; commands tested for scope and rate flags; refusal path
 tested when a tool cannot express the profile.
 
-### Phase 6 progress (2026-12-29)
+### Phase 6 progress (2026-12-30)
 
-Started: the tools were tested on a desktop, against local servers only. No Phase 6 code is written yet, and the
-Android spike has no result: the arm64 builds of httpx and nuclei were stopped while downloading modules, so
-their size and a run on a device are still unknown. They need Go 1.27.4 or later (httpx) and 1.26 or later (nuclei).
+Tasks 1 to 3 are done on desktop. The release and httpx on Android are open.
 
-Versions tested on Linux x64: httpx v1.13.1, naabu v2.8.0, nuclei v3.11.1, nuclei-templates v10.5.5. The release
-API gives a sha256 for each asset. None of the three has a Windows arm64 asset. The Linux x64 naabu does not
-need libpcap to be installed.
+Versions, with the sha256 of each asset in `toolManifest`: httpx v1.13.1, naabu v2.8.0, nuclei v3.11.1. None of the
+three has a Windows arm64 asset. The Linux x64 naabu does not need libpcap to be installed.
 
-Findings that the implementation must handle:
+**Android spike.** Stripped arm64 builds with NDK 28 and Go 1.27.4: httpx is 57 MB (17.6 MB compressed), nuclei is
+143 MB (42.9 MB compressed). nuclei is over the 40 MB limit, so it stays desktop only, like naabu. httpx fits, but it
+has not run on a device: the emulator available is x86_64. All three are in `androidUnsupportedTools`, which hides
+their stages on Android.
 
-- **Standard input.** nuclei v3.4.3 waited forever on an open standard input, which is what the app's process
-  runner leaves. Pass `-no-stdin` to all three tools.
-- **User configuration.** httpx merges `~/.config/httpx/config.yaml` even when `-config` names another file. With
-  `follow-redirects: true` there, it followed a redirect to another host and sent it the profile header. Run the
-  tools with a home folder that belongs to the app, which needs environment variables in `ProcessRunner`. Not
-  tested for naabu and nuclei, but the same isolation should apply.
-- **Name clash.** The Python package `httpx` installs a command with the same name. Never fall back to the `PATH`
-  for these tools: without the app's own binary, skip the stage with a log line.
-- **Secrets in the nuclei output.** `curl-command` contains the profile headers even with `-or -ot`, `template-path`
-  contains a local path and `extracted-results` can contain credentials of the target. Remove the first two from the
-  saved output, mask secrets in the rest and never use extracted values as evidence.
-- **Templates are not all harmless.** Under the allowed tags there are templates that use POST, PUT or DELETE,
-  send attack strings (`waf-detect`) or call third-party addresses (`google-gemini-key-exposure`).
+How it works:
 
-Planned design:
+- Stages `Naabu`, `Httpx` and `Nuclei`, only in the custom preset. naabu needs the DNS stage; httpx and nuclei need
+  the liveness check. naabu and nuclei count as high noise.
+- `IsolatedTools` runs the three with a home folder that belongs to the app and a minimal environment, without
+  standard input. They never fall back to the `PATH`: the Python package `httpx` installs a command with the same
+  name. Their commands are not editable, except for the naabu port list.
+- naabu does a connect scan of the addresses that the DNS stage found, because it uses its own resolvers and ignores
+  the one chosen in the settings. Addresses outside the public internet are skipped unless the scope lists them: the
+  DNS of a target can point to the network of the user. CDN addresses only get ports 80 and 443 (`-ec`). It cannot
+  identify itself, so it is skipped when the profile has headers or a User-Agent.
+- httpx visits the live URLs and the open ports that can be a site. What answers joins the live URLs.
+- Without limits in the profile, the three use 50 requests per second and a concurrency of 10.
+- `TemplateStore` downloads the pinned template archive (v10.5.5) on the first use and keeps what `TemplateFilter`
+  accepts: signed HTTP templates with an allowed tag, no blocked tag, only GET, HEAD or OPTIONS, and only paths of
+  the target. Anything that the filter does not know is refused. It keeps 2514 templates; one URL got about 2270
+  requests in a local test. GitHub does not promise that the archive never changes: with another sha256, the stage is
+  skipped.
+- Informational results tagged `tech` become technologies, except for end-of-life products; the others become
+  findings. Results that only differ in the matcher become one finding.
+- The scan folder gets `naabu.jsonl`, `httpx.jsonl` and `nuclei.jsonl`. The nuclei output is saved without
+  `curl-command` (it contains the profile headers), `template-path` and, except for technologies, `extracted-results`
+  (it can contain credentials of the target).
 
-- Stages `Naabu`, `Httpx` and `Nuclei`, only in the custom preset. httpx and nuclei require the liveness check.
-  naabu and nuclei count as high noise. httpx also checks the open ports that naabu found and adds what answers
-  to the active URLs.
-- naabu runs a connect scan (`-s c`) on a short port list, editable in the settings. It cannot identify itself with
-  headers, so it is skipped when the profile has headers or a User-Agent.
-- httpx and nuclei receive the headers and limits through `-H`, `-rl` and `-c` or `-t`. Neither follows redirects
-  (nuclei with `-dr`). nuclei also uses `-pt http -ni -dut -duc`.
-- The app downloads the pinned template archive (sha256
-  `626b64bed58004ba2595e140a4aab5f27da2276177afd35382ecedfee2eaf342`; GitHub does not promise that this file never
-  changes) and keeps only signed HTTP templates with an allowed tag, no blocked tag, only GET, HEAD or OPTIONS,
-  and no fixed address. A prototype kept 2615 templates, which declare up to 5494 requests per host.
-- Informational results tagged `tech` become technologies of the host; the others become findings.
-- Tags, severities and ports appear in the authorization dialog.
+Tested with the real tools against a local server: no request to another address, no redirect followed, and the
+profile headers in every request.
 
-Next steps: finish the Android builds and measure them, then `ProcessRunner` environment, manifest entries, stages
-and parsers with recorded output, settings and dialog, and the release changes.
+Open:
+
+- httpx on Android: run it on an arm64 device, add it to `tool/build_android_tools.sh` and
+  `tool/fetch_android_tools.sh`, publish the binary in the release that `ANDROID_HOST_TAG` names, and remove it from
+  `androidUnsupportedTools`.
+- Test the three tools on Windows and macOS.
+- Release (task 4). Desktop installers do not grow, because the tools are downloaded on the first use.
 
 ## Testing approach
 

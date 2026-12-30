@@ -11,6 +11,9 @@ interface ProcessRunner {
      * respectivo. Se [stdin] não for nulo, as linhas são escritas na entrada e
      * ela é fechada em seguida; [onStdinWritten] recebe o total já escrito.
      *
+     * O processo herda o ambiente do app. Com [environment], recebe só essas
+     * variáveis e as básicas do sistema (`PATH`, pasta temporária, proxy).
+     *
      * Lança [java.io.IOException] (ou equivalente) se o processo não puder ser
      * iniciado. O cancelamento da corrotina encerra o processo.
      */
@@ -19,6 +22,7 @@ interface ProcessRunner {
         args: List<String>,
         workingDir: String? = null,
         stdin: List<String>? = null,
+        environment: Map<String, String>? = null,
         onStdinWritten: (Int) -> Unit = {},
         onStdout: (String) -> Unit = {},
         onStderr: (String) -> Unit = {},

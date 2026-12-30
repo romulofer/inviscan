@@ -54,9 +54,9 @@ class ScanResumeTest {
 
         suspend fun resume(profile: ProgramProfile? = null, ack: AuthorizationAck? = null) = service.resume(ID, StringsPt, profile, ack)
 
-        suspend fun interruptAt(stage: String, profile: ProgramProfile? = null, error: () -> Throwable = { CancellationException("cancelado") }) {
+        suspend fun interruptAt(stage: String, profile: ProgramProfile? = null, preset: ScanPreset = ScanPreset.Complete, error: () -> Throwable = { CancellationException("cancelado") }) {
             runners.before = { if (it == stage) throw error() }
-            assertFailsWith<Exception> { scan(profile = profile) }
+            assertFailsWith<Exception> { scan(preset, profile) }
             runners.before = {}
             runners.ran.clear()
         }
@@ -89,6 +89,20 @@ class ScanResumeTest {
             assertEquals(1, app.fs.list("/docs/inviscan").size, stage)
             assertNull(app.checkpoints.load(ID), stage)
             assertTrue(assertIs<AuditVerdict.Checked>(AuditStore(app.fs).verify(app.record())).check.isComplete, stage)
+        }
+    }
+
+    @Test
+    fun retomarNasFerramentasExtrasDaOMesmoResultado() = runTest {
+        val preset = ScanPreset.custom(ScanStage.entries.filter { !it.isSource }.toSet())
+        val whole = App().apply { scan(preset) }
+        for (stage in listOf("naabu", "httpx", "nuclei", "gowitness")) {
+            val app = App()
+            app.interruptAt(stage, preset = preset)
+            assertNotNull(app.resume(), stage)
+            for (name in listOf("hosts.json", "subdominios_unicos_ativos.txt", "probe.json", "naabu.jsonl", "httpx.jsonl", "nuclei.jsonl")) {
+                assertEquals(whole.file(name), app.file(name), "$stage: $name")
+            }
         }
     }
 

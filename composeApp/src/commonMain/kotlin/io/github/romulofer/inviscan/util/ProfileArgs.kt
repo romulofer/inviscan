@@ -2,6 +2,7 @@ package io.github.romulofer.inviscan.util
 
 import io.github.romulofer.inviscan.model.HttpHeader
 import io.github.romulofer.inviscan.model.ProgramProfile
+import io.github.romulofer.inviscan.service.probe.HttpProber
 
 /**
  * Argumentos extras passados a uma ferramenta, mais os valores que devem ser
@@ -56,6 +57,32 @@ fun ffufProfileArgs(profile: ProgramProfile): List<String> = buildList {
     profile.rateLimit.requestsPerSecond?.takeIf { it > 0 }?.let { addAll(listOf("-rate", "$it")) }
     profile.rateLimit.concurrency?.takeIf { it > 0 }?.let { addAll(listOf("-t", "$it")) }
 }
+
+/** Limites do naabu, httpx e nuclei sem um perfil que os defina. Os das próprias ferramentas são bem maiores. */
+private const val DEFAULT_REQUESTS_PER_SECOND = 50
+private const val DEFAULT_CONCURRENCY = 10
+
+private val ProgramProfile?.requestsPerSecond get() = this?.rateLimit?.requestsPerSecond?.takeIf { it > 0 } ?: DEFAULT_REQUESTS_PER_SECOND
+private val ProgramProfile?.concurrency get() = this?.rateLimit?.concurrency?.takeIf { it > 0 } ?: DEFAULT_CONCURRENCY
+
+/** Cabeçalhos do perfil e um User-Agent: sem ele, o httpx e o nuclei fingem ser um navegador qualquer. */
+private fun identityArgs(profile: ProgramProfile?): List<String> {
+    val headers = profile?.let { headersFor(it, HeaderTarget.Prober) }.orEmpty().map { it.name to it.value }
+    val userAgent = profile?.let { userAgentFor(it, HeaderTarget.Prober) }
+        ?: HttpProber.DEFAULT_USER_AGENT.takeIf { headers.none { (name) -> name.equals("User-Agent", ignoreCase = true) } }
+    return (headers + listOfNotNull(userAgent?.let { "User-Agent" to it })).flatMap { (name, value) -> listOf("-H", "$name: $value") }
+}
+
+/** Taxa e concorrência do naabu, que não envia cabeçalhos. */
+fun naabuArgs(profile: ProgramProfile?): List<String> =
+    listOf("-rate", "${profile.requestsPerSecond}", "-c", "${profile.concurrency}", "-retries", "1")
+
+fun httpxArgs(profile: ProgramProfile?): List<String> =
+    listOf("-rl", "${profile.requestsPerSecond}", "-t", "${profile.concurrency}") + identityArgs(profile)
+
+/** `-c` conta templates e `-bs`, hosts por template: com um host por vez, `-c` é o total de requisições simultâneas. */
+fun nucleiArgs(profile: ProgramProfile?): List<String> =
+    listOf("-rl", "${profile.requestsPerSecond}", "-c", "${profile.concurrency}", "-bs", "1", "-pc", "1") + identityArgs(profile)
 
 /** Argumentos extras para o gowitness: cabeçalhos, User-Agent e threads. */
 fun gowitnessProfileArgs(profile: ProgramProfile): List<String> = buildList {

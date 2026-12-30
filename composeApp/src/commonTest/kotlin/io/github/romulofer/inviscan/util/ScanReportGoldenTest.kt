@@ -47,6 +47,8 @@ class ScanReportGoldenTest {
                     Finding("takeover", Severity.High, "CNAME sem dono", "takeover"),
                 ),
                 tags = listOf("juicy"),
+                ports = listOf(80, 443, 8443),
+                extraTech = listOf("Nginx/1.25", "jQuery"),
             ),
             HostRecord("quieto.example.com", listOf("crtsh")),
             HostRecord("www.example.com", activeUrls = listOf("https://www.example.com")),
@@ -81,7 +83,7 @@ class ScanReportGoldenTest {
     fun csv() {
         check("scan.csv", ExportFormat.Csv)
         val rows = parseCsv(full.export(ExportFormat.Csv, StringsPt))
-        assertEquals(listOf(19), rows.map { it.size }.distinct())
+        assertEquals(listOf(20), rows.map { it.size }.distinct())
         assertEquals(5, rows.size)
     }
 
@@ -111,6 +113,7 @@ class ScanReportGoldenTest {
         val host = full.hosts[0].let { h ->
             h.copy(
                 probes = h.probes.map { it.copy(finalUrl = "https://a/?t=$secret", title = secret, server = secret, poweredBy = secret, contentType = secret, tech = listOf(secret)) },
+                extraTech = listOf(secret),
                 findings = h.findings.map { it.copy(evidence = "achou $secret") },
             )
         }

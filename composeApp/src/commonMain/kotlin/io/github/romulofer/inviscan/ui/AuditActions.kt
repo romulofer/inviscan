@@ -98,7 +98,7 @@ private fun RepeatDialog(state: AppState, plan: ReplayPlan.Ready, onResult: (Boo
     }
     if (!request.preset.isPassiveOnly) {
         val profile = remember(request) { request.profileId?.let(state.container.profiles::getById) }
-        AuthorizationDialog(s, request.domain, request.preset.activeStages.sorted(), profile, onResult, notes)
+        AuthorizationDialog(state, request.domain, request.preset.activeStages.sorted(), profile, onResult, notes)
         return
     }
     AlertDialog(

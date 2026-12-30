@@ -571,4 +571,29 @@ interface Strings {
     fun toolErrorChecksum(tool: String): String
     fun toolErrorUnsupported(tool: String, platform: String): String
     fun toolErrorGeneric(tool: String, error: Any): String
+    val stageNaabu: String
+    val stageHttpx: String
+    val stageNuclei: String
+    fun stageNaabuDetail(ports: String): String
+    fun stageNucleiDetail(tags: String): String
+    val naabuPortsLabel: String
+    val naabuPortsHelper: String
+    val hostPortsLabel: String
+    fun logToolNotInstalled(tool: String): String
+    fun logToolRunning(tool: String, command: String): String
+    fun logToolError(tool: String, code: Int): String
+    fun logToolFailed(tool: String, error: Any): String
+    val logNaabuSkippedProfile: String
+    val logNaabuNone: String
+    fun logNaabuAddressesSkipped(count: Int): String
+    fun logNaabuStarting(count: Int): String
+    fun logNaabuDone(ports: Int, hosts: Int): String
+    val logHttpxNone: String
+    fun logHttpxStarting(count: Int): String
+    fun logHttpxDone(count: Int, new: Int): String
+    val logNucleiNone: String
+    fun logNucleiTemplates(version: String): String
+    fun logNucleiTemplatesFailed(error: Any): String
+    fun logNucleiStarting(count: Int): String
+    fun logNucleiDone(count: Int): String
 }

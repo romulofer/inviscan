@@ -68,7 +68,7 @@ class FakeFileSystem : FileSystem {
 
 /** Registra execuções e devolve respostas programadas por executável. */
 class FakeProcessRunner : ProcessRunner {
-    class Call(val exec: String, val args: List<String>, val workingDir: String?, val stdin: List<String>?)
+    class Call(val exec: String, val args: List<String>, val workingDir: String?, val stdin: List<String>?, val environment: Map<String, String>? = null)
 
     class Response(val code: Int = 0, val stdout: List<String> = emptyList(), val stderr: List<String> = emptyList(), val failToStart: Throwable? = null)
 
@@ -80,11 +80,12 @@ class FakeProcessRunner : ProcessRunner {
         args: List<String>,
         workingDir: String?,
         stdin: List<String>?,
+        environment: Map<String, String>?,
         onStdinWritten: (Int) -> Unit,
         onStdout: (String) -> Unit,
         onStderr: (String) -> Unit,
     ): Int {
-        val call = Call(exec, args, workingDir, stdin)
+        val call = Call(exec, args, workingDir, stdin, environment)
         calls += call
         val r = responder(call)
         r.failToStart?.let { throw it }
