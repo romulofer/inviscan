@@ -137,6 +137,10 @@ resolution, TLS, profile headers and the parser work, and redirects are not foll
 not run: the arm64 translator of the emulator crashes with all five tools, including the four of v1.0.0.
 `tool/build_android_tools.sh` builds it with NDK 28 and `-trimpath`, and two builds gave the same sha256.
 
+**Android binaries.** The five tools are in the `android-tools-1` release, separate from the app releases. All are
+built with NDK 28 and Go 1.27.5, aligned to 16 KB pages, with the same versions as on desktop except httprobe,
+which is a commit after v0.2.
+
 How it works:
 
 - Stages `Naabu`, `Httpx` and `Nuclei`, only in the custom preset. naabu needs the DNS stage; httpx and nuclei need
@@ -149,6 +153,10 @@ How it works:
   DNS of a target can point to the network of the user. CDN addresses only get ports 80 and 443 (`-ec`). It cannot
   identify itself, so it is skipped when the profile has headers or a User-Agent.
 - httpx visits the live URLs and the open ports that can be a site. What answers joins the live URLs.
+- httpx and nuclei resolve names only with the DNS server chosen in the settings (`-r` with a `doh:` address). Before
+  each run the app asks that server for `example.com`; if it does not answer, the log says so and the tool uses the
+  servers of the system and its own public ones. The tools do not verify the certificate of the DNS server, which
+  the app does in its own queries.
 - Without limits in the profile, the three use 50 requests per second and a concurrency of 10.
 - `TemplateStore` downloads the pinned template archive (v10.5.5) on the first use and keeps what `TemplateFilter`
   accepts: signed HTTP templates with an allowed tag, no blocked tag, only GET, HEAD or OPTIONS, and only paths of
@@ -166,12 +174,8 @@ profile headers in every request.
 
 Open:
 
-- httpx on Android: run the arm64 binary on a device. It is already published in the release that `ANDROID_HOST_TAG`
-  names.
-- The four Android tools of v1.0.0 were built with NDK 27: they are aligned to 4 KB, so they cannot run on devices
-  with 16 KB pages, and they contain paths of the build machine. Rebuild and publish them again, with a new
-  `ANDROID_HOST_TAG` and new sha256 values.
-- httpx and nuclei resolve names with public DNS servers of their own, not with the one chosen in the settings.
+- Run the five arm64 binaries on a device. They are published in the `android-tools-1` release, which
+  `ANDROID_HOST_TAG` names, and have not run on a device yet.
 - Test the three tools on Windows and macOS.
 - Release (task 4): new version number and tag. Sizes measured on 2026-12-30: the unsigned release APK has 49.3 MB,
   17.6 MB of them for httpx; the `.deb` has 94 MB and does not grow, because the tools are downloaded on the first use.

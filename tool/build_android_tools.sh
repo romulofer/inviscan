@@ -38,7 +38,8 @@ CC="$(find_ndk_cc)"
 echo "NDK CC: $CC"
 mkdir -p "$OUT"
 
-export GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC
+# Versão do Go fixada: outra muda o sha256 dos binários.
+export GOOS=android GOARCH=arm64 CGO_ENABLED=1 CC GOTOOLCHAIN=go1.27.5
 GPBIN="$(go env GOPATH)/bin/android_arm64"
 
 # out_name <- bin_name (nome produzido por `go install`) de module@versão
@@ -51,8 +52,8 @@ build() {
   cp "$GPBIN/$bin_name" "$OUT/$out_name"
 }
 
-build libsubfinder.so   subfinder   github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.16.0
-build libffuf.so        ffuf        github.com/ffuf/ffuf/v2@v2.2.1
+build libsubfinder.so   subfinder   github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.17.0
+build libffuf.so        ffuf        github.com/ffuf/ffuf/v2@v2.3.0
 build libassetfinder.so assetfinder github.com/tomnomnom/assetfinder@v0.1.1
 build libhttprobe.so    httprobe    github.com/tomnomnom/httprobe@7e8abdb4096ab224f21616478b699b4dfda9d409
 build libhttpx.so       httpx       github.com/projectdiscovery/httpx/cmd/httpx@v1.13.1

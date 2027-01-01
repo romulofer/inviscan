@@ -70,7 +70,7 @@ class ToolInstallerTest {
         assertEquals(toolManifest.keys - androidUnsupportedTools, published.keys)
         for ((tool, spec) in published) {
             val url = spec.downloadUrl(spec.assets.getValue(Abi.AndroidArm64))
-            assertTrue(Regex("^https://github\\.com/romulofer/inviscan/releases/download/v[^/]+/$tool-android-arm64$").matches(url), url)
+            assertTrue(Regex("^https://github\\.com/romulofer/inviscan/releases/download/android-tools-\\d+/$tool-android-arm64$").matches(url), url)
         }
     }
 }

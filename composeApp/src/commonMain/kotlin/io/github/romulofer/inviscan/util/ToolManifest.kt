@@ -56,7 +56,7 @@ val androidUnsupportedTools = setOf("gowitness", "naabu", "nuclei")
 private const val ANDROID_HOST_REPO = "romulofer/inviscan"
 
 /** Tag do release do InviScan que hospeda os binários android. */
-private const val ANDROID_HOST_TAG = "v1.0.0"
+private const val ANDROID_HOST_TAG = "android-tools-1"
 
 /**
  * Versões fixadas, com sha256 de cada asset. Os binários android são
@@ -118,7 +118,7 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
             Abi.AndroidArm64 to ToolAsset(
                 fileName = "subfinder-android-arm64",
                 type = ArchiveType.Raw,
-                sha256 = "5913e1dc07655bd03b8b169bea9a4da96086c8261d6b2c3e3b8a2edf33904145",
+                sha256 = "5414f5b1c3602dd5b9fa01ed2b4d3fca4495a2cd597792a8d111d0537357d2bd",
                 repo = ANDROID_HOST_REPO,
                 tag = ANDROID_HOST_TAG,
             ),
@@ -155,7 +155,7 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
             Abi.AndroidArm64 to ToolAsset(
                 fileName = "assetfinder-android-arm64",
                 type = ArchiveType.Raw,
-                sha256 = "75089f645ba46997c26e8ec7c95077565af8c1d42a7678255218d0f0472afa73",
+                sha256 = "20db3da701c99651892f41924d061524103aba5b7ee57f9a1477107738b24a50",
                 repo = ANDROID_HOST_REPO,
                 tag = ANDROID_HOST_TAG,
             ),
@@ -204,7 +204,7 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
             Abi.AndroidArm64 to ToolAsset(
                 fileName = "ffuf-android-arm64",
                 type = ArchiveType.Raw,
-                sha256 = "870d5d247fe3a8d4422eaf7c9eada5399eb0a367a543f07464b7e24c5aeae3a8",
+                sha256 = "6bd6922ef1249bd6e33c182cf77baee48934cf83fa7f03517a74b2f44a435d71",
                 repo = ANDROID_HOST_REPO,
                 tag = ANDROID_HOST_TAG,
             ),
@@ -241,7 +241,7 @@ val toolManifest: Map<String, ToolSpec> = mapOf(
             Abi.AndroidArm64 to ToolAsset(
                 fileName = "httprobe-android-arm64",
                 type = ArchiveType.Raw,
-                sha256 = "5c7714b3b9c8e94a9bef8f979377191128257f822fc1c3ed0b7eddcd9d8bf24b",
+                sha256 = "03f233aae77de05145abac6e07be991e4323e7f382815d06d0662866c5acd6a4",
                 repo = ANDROID_HOST_REPO,
                 tag = ANDROID_HOST_TAG,
             ),
