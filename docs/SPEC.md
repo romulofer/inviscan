@@ -254,7 +254,7 @@ because the profile carries the scope and the rate limit.
 - **Policy:** naabu runs a connect scan on a short, configurable port list. nuclei runs only an allowlist of template tags (`tech`, `exposure`, `misconfig`, `takeover`) and
   never intrusive, fuzzing or denial-of-service tags; severity and tags are shown in the authorization dialog.
   Both obey scope, rate limit and profile headers through the tool's own flags, and are skipped (with a log
-  line) if the flags cannot express the profile.
+  line) if the flags cannot express the profile. httpx and nuclei resolve names with the DNS server chosen in Settings.
 - **Output:** parsed into `HostRecord` (open ports, findings), raw output kept in the scan folder.
 - **Acceptance:** parsers tested on recorded tool output; command construction tested for scope and rate flags.
 

@@ -3,6 +3,7 @@ package io.github.romulofer.inviscan
 import io.github.romulofer.inviscan.i18n.Strings
 import io.github.romulofer.inviscan.i18n.StringsEn
 import io.github.romulofer.inviscan.i18n.StringsPt
+import io.github.romulofer.inviscan.platform.DnsException
 import io.github.romulofer.inviscan.platform.DnsResolver
 import io.github.romulofer.inviscan.platform.FileSystem
 import io.github.romulofer.inviscan.platform.HttpTransport
@@ -99,7 +100,7 @@ class AppContainer(
     val scanService = ScanService(
         env, fs,
         DefaultStageRunners(
-            subprocess, IsolatedTools(env, fs, recorded, prefs, binaries, TemplateStore(env, fs, toolPlatform)), CrtshStage(http, prefs), http,
+            subprocess, IsolatedTools(env, fs, recorded, prefs, binaries, TemplateStore(env, fs, toolPlatform), ::toolDohEndpoint), CrtshStage(http, prefs), http,
             PassiveSources(http, keyOf = { stage -> KeyedSource.of(stage)?.let(sourceKeys::get) }),
             dnsSettings::asnLookup, takeoverRules::load, ::newDnsResolver,
         ),
@@ -161,6 +162,18 @@ class AppContainer(
         val endpoint = dnsSettings.endpoint
         CommandRecorder.record(listOf("GET", endpoint))
         return FallbackResolver(DohResolver(http, endpoint), systemDns)
+    }
+
+    /** Servidor DNS para as ferramentas que resolvem nomes sozinhas, ou `null` se ele não responde. */
+    private suspend fun toolDohEndpoint(): String? {
+        val endpoint = dnsSettings.endpoint
+        CommandRecorder.record(listOf("GET", endpoint))
+        return try {
+            DohResolver(http, endpoint).resolve("example.com")
+            endpoint
+        } catch (_: DnsException) {
+            null
+        }
     }
 
     init {

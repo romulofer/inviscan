@@ -1158,6 +1158,8 @@ object StringsPt : Strings {
         "Portas e faixas separadas por vírgula, até 1000 no total. Ex.: 80,443,8000-8010"
     override val hostPortsLabel: String =
         "Portas abertas"
+    override fun logToolOwnDns(tool: String): String =
+        "[!] ${tool}: o servidor DNS escolhido nas Configurações não respondeu; o $tool vai usar os do sistema e os públicos dele"
     override fun logToolNotInstalled(tool: String): String =
         "[!] ${tool}: a ferramenta não está instalada. Etapa pulada."
     override fun logToolRunning(tool: String, command: String): String =

@@ -1158,6 +1158,8 @@ object StringsEn : Strings {
         "Ports and ranges separated by commas, up to 1000 in total. E.g. 80,443,8000-8010"
     override val hostPortsLabel: String =
         "Open ports"
+    override fun logToolOwnDns(tool: String): String =
+        "[!] ${tool}: the DNS server chosen in Settings did not answer; $tool will use the system and its own public ones"
     override fun logToolNotInstalled(tool: String): String =
         "[!] ${tool}: the tool is not installed. Stage skipped."
     override fun logToolRunning(tool: String, command: String): String =

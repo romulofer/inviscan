@@ -30,8 +30,9 @@ class IsolatedToolsTest {
     private val processes = FakeProcessRunner()
     private val prefs = InMemoryKeyValueStore()
     private val binaries = Binaries(FakeEnv(), fs).apply { downloadedBinDir = "/bin" }
-    private val tools = IsolatedTools(FakeEnv(), fs, processes, prefs, binaries, TemplateStore(FakeEnv(), fs, OfflineTools))
+    private val tools = IsolatedTools(FakeEnv(), fs, processes, prefs, binaries, TemplateStore(FakeEnv(), fs, OfflineTools)) { doh }
     private val logs = mutableListOf<String>()
+    private var doh: String? = "https://dns.test/Q"
     private val profile = ProgramProfile(
         "p", "Prog",
         headers = listOf(HttpHeader("X-Bug", "a, b"), HttpHeader("Authorization", "segredo", sensitive = true)),
@@ -117,6 +118,38 @@ class IsolatedToolsTest {
         assertTrue(processes.calls.isEmpty())
         assertEquals(StringsPt.logNucleiTemplates("v10.5.5"), logs.first())
         assertTrue("sem rede" in logs.last())
+    }
+
+    @Test
+    fun httpxENucleiUsamSoOServidorDnsEscolhido() = runTest {
+        templatesReady()
+        val resolvers = mutableListOf<String>()
+        processes.responder = { call ->
+            resolvers += fs.readText("${call.workingDir}/${call.args[call.args.indexOf("-r") + 1]}")
+            FakeProcessRunner.Response()
+        }
+        tools.httpx(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add)
+        tools.nuclei(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add)
+        assertEquals(listOf("doh:https://dns.test/Q:get\n", "doh:https://dns.test/Q:get\n"), resolvers)
+        for (call in processes.calls) {
+            // O httpx passa o valor para minúsculas.
+            assertEquals(value("-r").lowercase(), value("-r"))
+            assertFalse(fs.exists(assertNotNull(call.environment?.get("RESOLVERS_PATH"))))
+        }
+        assertFalse(fs.files.keys.any { "resolvers" in it })
+    }
+
+    @Test
+    fun seOServidorDnsNaoRespondeAvisaEUsaOsDaFerramenta() = runTest {
+        doh = null
+        assertNotNull(tools.httpx(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
+        assertFalse("-r" in processes.calls.last().args)
+        assertNull(processes.calls.last().environment?.get("RESOLVERS_PATH"))
+        assertTrue(StringsPt.logToolOwnDns("httpx") in logs)
+        logs.clear()
+        processes.responder = { FakeProcessRunner.Response() }
+        tools.naabu(listOf("192.0.2.1"), StringsPt, ToolExtras.None, logs::add)
+        assertFalse(StringsPt.logToolOwnDns("naabu") in logs)
     }
 
     @Test

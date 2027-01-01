@@ -580,6 +580,7 @@ interface Strings {
     val naabuPortsHelper: String
     val hostPortsLabel: String
     fun logToolNotInstalled(tool: String): String
+    fun logToolOwnDns(tool: String): String
     fun logToolRunning(tool: String, command: String): String
     fun logToolError(tool: String, code: Int): String
     fun logToolFailed(tool: String, error: Any): String
