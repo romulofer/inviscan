@@ -2,11 +2,13 @@ package io.github.romulofer.inviscan.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -163,71 +165,77 @@ fun HomeScreen(
                 },
             )
         },
+        // Fora da lista: sempre à vista, mesmo com todas as etapas do tipo personalizado na tela.
+        bottomBar = {
+            Button(onClick = ::begin, modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp).fillMaxWidth()) {
+                Text(s.scanButton)
+            }
+        },
     ) { padding ->
-        Column(Modifier.padding(padding).padding(horizontal = 16.dp).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(0.5f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = domainText,
-                    onValueChange = { domainText = it; error = null },
-                    label = { Text(s.scanUrlLabel) },
-                    singleLine = true,
-                    isError = error != null,
-                    supportingText = { Text(error ?: "https://") },
-                    trailingIcon = {
-                        IconButton(onClick = { domainText = "" }) { Icon(Icons.Filled.Clear, s.clearField) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                )
+        // Uma lista só: com a janela pequena, o formulário rola junto com o histórico e nada fica escondido.
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item(key = "form") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(
+                        value = domainText,
+                        onValueChange = { domainText = it; error = null },
+                        label = { Text(s.scanUrlLabel) },
+                        singleLine = true,
+                        isError = error != null,
+                        supportingText = { Text(error ?: "https://") },
+                        trailingIcon = {
+                            IconButton(onClick = { domainText = "" }) { Icon(Icons.Filled.Clear, s.clearField) }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (state.profiles.isNotEmpty()) {
-                        ProfileDropdown(state, state.activeProfileId, state::setActiveProfile, Modifier.weight(1f))
-                        state.activeProfileId?.let { id ->
-                            IconButton(onClick = { onEditProfile(id) }) { Icon(Icons.Filled.Edit, s.programEditTitle) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (state.profiles.isNotEmpty()) {
+                            ProfileDropdown(state, state.activeProfileId, state::setActiveProfile, Modifier.weight(1f))
+                            state.activeProfileId?.let { id ->
+                                IconButton(onClick = { onEditProfile(id) }) { Icon(Icons.Filled.Edit, s.programEditTitle) }
+                            }
+                        } else {
+                            Text(s.programsEmpty, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                         }
-                    } else {
-                        Text(s.programsEmpty, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        IconButton(onClick = { onEditProfile(null) }) { Icon(Icons.Filled.Add, s.programsAdd) }
                     }
-                    IconButton(onClick = { onEditProfile(null) }) { Icon(Icons.Filled.Add, s.programsAdd) }
-                }
 
-                PresetSelector(state)
-            }
+                    PresetSelector(state)
 
-            Button(onClick = ::begin, modifier = Modifier.fillMaxWidth()) { Text(s.scanButton) }
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.previousScans, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (state.history.isNotEmpty()) {
-                    IconButton(onClick = { confirmClear = true }) { Icon(Icons.Filled.Delete, s.clearHistory) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(s.previousScans, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (state.history.isNotEmpty()) {
+                            IconButton(onClick = { confirmClear = true }) { Icon(Icons.Filled.Delete, s.clearHistory) }
+                        }
+                    }
+                    if (state.history.isEmpty()) Text(s.noScansYet, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (state.history.isEmpty()) {
-                Text(s.noScansYet, style = MaterialTheme.typography.bodyMedium)
-            } else {
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    items(state.history, key = { it.id }) { r ->
-                        val job = jobs.firstOrNull { it.id == r.id }
-                        Card(onClick = { onOpenRecord(r) }, modifier = Modifier.fillMaxWidth()) {
-                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(s.domainLabel(r.domain), style = MaterialTheme.typography.titleSmall)
-                                    Text(
-                                        s.scanListSubtitle(r.startedAt.display(), r.finishedAt?.display() ?: "-", r.subdomainsFound),
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                    val run = monitorRuns[r.id]
-                                    listOfNotNull(
-                                        s.monitorTag.takeIf { run != null || job?.monitorId != null },
-                                        unfinishedLabel(s, r, job),
-                                        run?.changes?.takeUnless { it.isEmpty }?.let { changesSummary(s, it) },
-                                    ).joinToString(" · ").ifEmpty { null }?.let {
-                                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                                    }
-                                }
-                                IconButton(onClick = { state.removeRecord(r.id) }, enabled = job?.status != JobStatus.Running) { Icon(Icons.Filled.Delete, s.remove) }
+            items(state.history, key = { it.id }) { r ->
+                val job = jobs.firstOrNull { it.id == r.id }
+                Card(onClick = { onOpenRecord(r) }, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(s.domainLabel(r.domain), style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                s.scanListSubtitle(r.startedAt.display(), r.finishedAt?.display() ?: "-", r.subdomainsFound),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            val run = monitorRuns[r.id]
+                            listOfNotNull(
+                                s.monitorTag.takeIf { run != null || job?.monitorId != null },
+                                unfinishedLabel(s, r, job),
+                                run?.changes?.takeUnless { it.isEmpty }?.let { changesSummary(s, it) },
+                            ).joinToString(" · ").ifEmpty { null }?.let {
+                                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                         }
+                        IconButton(onClick = { state.removeRecord(r.id) }, enabled = job?.status != JobStatus.Running) { Icon(Icons.Filled.Delete, s.remove) }
                     }
                 }
             }
