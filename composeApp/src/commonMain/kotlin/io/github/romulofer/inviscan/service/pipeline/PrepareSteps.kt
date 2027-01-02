@@ -8,13 +8,15 @@ import io.github.romulofer.inviscan.util.userAgentFor
 
 /**
  * ffuf testa nomes em massa e não dá para filtrar as requisições uma a uma. Com
- * escopo que não cobre todos os subdomínios, não roda.
+ * escopo que não cobre todos os subdomínios, não roda. Vale também para [ScanStage.VirtualHosts],
+ * que pede nomes aleatórios para saber o que o servidor responde a um site que não existe.
  */
 object FfufScopeStep : Step {
     override suspend fun run(ctx: ScanContext) {
         val scope = ctx.scope ?: return
-        if (ScanStage.Ffuf in ctx.stages && !ctx.isDone(ScanStage.Ffuf) && !scope.coversAllSubdomainsOf(ctx.domain)) {
-            ctx.skip(ScanStage.Ffuf)
+        val pending = listOf(ScanStage.Ffuf, ScanStage.VirtualHosts).filter { it in ctx.stages && !ctx.isDone(it) }
+        if (pending.isNotEmpty() && !scope.coversAllSubdomainsOf(ctx.domain)) {
+            pending.forEach(ctx::skip)
             ctx.log(ctx.strings.logFfufSkippedScope(ctx.domain))
         }
     }

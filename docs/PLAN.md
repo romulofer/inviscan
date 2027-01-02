@@ -79,7 +79,7 @@ Exit criteria: a scan of a wildcard test zone produces no false positives; enric
 1. **F2 passive sources (L). Done.** `PassiveSource` interface and stage; implement CT extras, Wayback CDX and
    CommonCrawl first (no keys), then SecurityTrails, Shodan and VirusTotal. Per-source fixtures, error isolation,
    Settings section with switches and keys.
-2. **U1 candidates (M). Done,** except feeding ffuf. Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
+2. **U1 candidates (M). Done,** including the sites without DNS that ffuf finds from them. Pure `CandidateGenerator` with deterministic output; stage that feeds the resolver (and
    optionally ffuf); log of productive patterns.
 3. **F3 takeover (M). Done.** Fingerprint resource file and loader, CNAME and HTTP checks, finding severity rules,
    a Findings tab in scan detail.
@@ -199,7 +199,7 @@ Open:
   fake clock (`TimeSource`) and fake notifier.
 - Recorded fixtures under `commonTest/resources` for each source, tool output and fingerprint.
 - Large-data tests (100k hosts) kept to pure functions with a time budget, not UI.
-- `RealToolsTest` runs the pinned naabu, httpx and nuclei through the code of the app, against a local server that is
+- `RealToolsTest` runs the pinned naabu, httpx, nuclei and ffuf through the code of the app, against a local server that is
   also the DNS server. It is skipped unless `INVISCAN_REAL_TOOLS` names a folder, where it keeps the downloads (about
   250 MB): `INVISCAN_REAL_TOOLS=/some/folder ./gradlew :composeApp:desktopTest --rerun --tests '*RealToolsTest'`.
 - No CI for now (the test workflow was removed); run `./gradlew :composeApp:desktopTest` locally before each commit.

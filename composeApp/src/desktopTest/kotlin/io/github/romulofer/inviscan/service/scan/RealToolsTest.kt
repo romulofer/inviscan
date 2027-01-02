@@ -19,6 +19,7 @@ import io.github.romulofer.inviscan.util.ToolExtras
 import io.github.romulofer.inviscan.util.httpxArgs
 import io.github.romulofer.inviscan.util.naabuArgs
 import io.github.romulofer.inviscan.util.nucleiArgs
+import io.github.romulofer.inviscan.util.virtualHostArgs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import java.io.ByteArrayOutputStream
@@ -93,6 +94,8 @@ class RealToolsTest {
         if (host == REDIRECTS) {
             exchange.responseHeaders["Location"] = "http://$ELSEWHERE:$port/"
             exchange.reply(302, ByteArray(0))
+        } else if (host == HIDDEN) {
+            exchange.reply(401, "<title>forgotten panel</title>".encodeToByteArray())
         } else {
             exchange.reply(200, "<title>local marker</title>".encodeToByteArray())
         }
@@ -159,7 +162,22 @@ class RealToolsTest {
         assertOnlyTargetsReached(SITE)
     }
 
+    @Test
+    fun ffufAchaOSiteSemDnsPeloCabecalhoHost() {
+        val tools = toolsWith("ffuf")
+        val closed = ServerSocket(0).use { it.localPort }
+        val urls = listOf("http://127.0.0.1:$closed/", "http://127.0.0.1:$port/")
+        val names = listOf(HIDDEN, SITE, REDIRECTS)
+        val found = runBlocking { tools.virtualHosts(urls, names, "inviscan.invalid", StringsEn, ToolExtras(virtualHostArgs(profile)), logs::add) }
+        assertEquals(mapOf(HIDDEN to urls.drop(1)), found, "$logs")
+        assertTrue(visited.containsAll(names), "$visited")
+        assertEquals(emptySet(), resolved.toSet())
+        assertEquals(emptySet(), withoutHeader.toSet())
+        assertFalse(File(root, "Pasta João/ffuf/tool-home/.config/ffuf").exists())
+    }
+
     private companion object {
+        const val HIDDEN = "hidden.inviscan.invalid"
         const val SITE = "site.inviscan.invalid"
         const val REDIRECTS = "redirects.inviscan.invalid"
         const val ELSEWHERE = "elsewhere.inviscan.invalid"

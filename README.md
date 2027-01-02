@@ -30,7 +30,7 @@ The installers use the icons in `composeApp/icons` and `composeApp/src/desktopMa
 
 ## Port status
 
-Done: models, utils, scan pipeline (subfinder, assetfinder, crt.sh, ffuf, DNS with wildcard detection, httprobe, native prober, gowitness; in the custom preset also httpx and, only on desktop, naabu and nuclei), tool installer, repositories, pt/en strings, desktop + Android wiring, UI (profile editor, settings with tools and per-stage commands, scan detail), unit tests.
+Done: models, utils, scan pipeline (subfinder, assetfinder, crt.sh, ffuf, DNS with wildcard detection, httprobe, native prober, gowitness; in the custom preset also sites without DNS, httpx and, only on desktop, naabu and nuclei), tool installer, repositories, pt/en strings, desktop + Android wiring, UI (profile editor, settings with tools and per-stage commands, scan detail), unit tests.
 
 Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fetch with `tool/fetch_android_tools.sh`, sha256 checked against `ToolManifest.kt`), the ffuf wordlist is a bundled asset copied to app storage on start, app icon included.
 

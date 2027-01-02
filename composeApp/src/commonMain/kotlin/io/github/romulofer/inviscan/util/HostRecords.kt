@@ -70,7 +70,6 @@ fun buildHostRecords(
     hosts += probesByHost.keys
     hosts -= ""
 
-    // O que só o ffuf achou acabou de responder por HTTP: sem DNS, é um site achado pelo cabeçalho Host, não um nome abandonado.
     return hosts.map { host ->
         HostRecord(
             host = host,
@@ -87,13 +86,20 @@ fun buildHostRecords(
             tags = listOfNotNull(
                 HostTags.JUICY.takeIf { host in juicyHosts },
                 HostTags.WILDCARD.takeIf { dns[host]?.wildcard == true },
-                HostTags.GHOST.takeIf { dns[host]?.resolves == false && sourcesByHost[host].orEmpty().any { it != ScanStage.Ffuf.storedName } },
+                HostTags.GHOST.takeIf { dns[host]?.resolves == false && isForgotten(sourcesByHost[host].orEmpty()) },
             ),
             firstSeen = seenAt,
             lastSeen = seenAt,
         )
     }
 }
+
+/**
+ * Se um nome sem DNS, achado por [sources], foi abandonado. O que só o ffuf achou, ou o que
+ * [ScanStage.VirtualHosts] achou, acabou de responder por HTTP: é um site sem DNS.
+ */
+private fun isForgotten(sources: Set<String>) =
+    ScanStage.VirtualHosts.storedName !in sources && sources.any { it != ScanStage.Ffuf.storedName }
 
 internal val HostRecord.statuses get() = probes.map { "${it.statusCode}" }.distinct()
 internal val HostRecord.titles get() = probes.mapNotNull(ProbeResult::title).distinct()

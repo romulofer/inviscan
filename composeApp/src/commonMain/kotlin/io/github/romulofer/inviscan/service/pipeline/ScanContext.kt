@@ -80,6 +80,9 @@ class ScanContext(
     /** Respostas de [DnsStage], por nome normalizado. Sem a etapa ou sem resposta confiável, o host não está aqui. */
     var dns: Map<String, DnsInfo> = emptyMap()
 
+    /** Nomes de [CandidateStage] que o DNS afirmou não terem endereço, do mais ao menos provável. */
+    var unresolvedCandidates: List<String> = emptyList()
+
     /** Curingas achados até agora. */
     var wildcards: List<Wildcard> = emptyList()
 

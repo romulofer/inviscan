@@ -69,6 +69,13 @@ private class TracingRunners(private val events: MutableList<String>) : StageRun
         return setOf("b.example.com", "admin.example.com", "noise.example.com")
     }
 
+    override suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ): Map<String, List<String>> {
+        events += "RUN vhosts $urls $names $domain $extras"
+        return names.take(1).associateWith { urls.take(1) }
+    }
+
     /** Curinga na zona, `a` e `admin` com respostas próprias e `b` inexistente. */
     override suspend fun newDnsResolver() = FakeDnsResolver(
         mapOf(

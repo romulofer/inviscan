@@ -48,6 +48,7 @@ data class ScanCheckpoint(
     val subdomains: List<String> = emptyList(),
     val sources: Map<String, Set<String>> = emptyMap(),
     val dns: Map<String, DnsInfo> = emptyMap(),
+    val unresolvedCandidates: List<String> = emptyList(),
     val wildcards: List<Wildcard> = emptyList(),
     val networks: Map<String, List<NetworkInfo>> = emptyMap(),
     val findings: Map<String, List<Finding>> = emptyMap(),
@@ -74,6 +75,7 @@ data class ScanCheckpoint(
         ctx.subdomains += subdomains
         ctx.sources += sources
         ctx.dns = dns
+        ctx.unresolvedCandidates = unresolvedCandidates
         ctx.wildcards = wildcards
         ctx.networks = networks
         ctx.findings += findings
@@ -106,6 +108,7 @@ data class ScanCheckpoint(
             subdomains = ctx.subdomains.toList(),
             sources = ctx.sources.mapValues { (_, hosts) -> hosts.toSet() },
             dns = ctx.dns,
+            unresolvedCandidates = ctx.unresolvedCandidates,
             wildcards = ctx.wildcards,
             networks = ctx.networks,
             findings = ctx.findings.toMap(),

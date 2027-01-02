@@ -95,6 +95,10 @@ class DefaultStageRunners(
         requestsPerSecond: Int?,
     ) = FaviconFetcher(http, headers, userAgent, scope, concurrency, requestsPerSecond).hashes(targets)
 
+    override suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ) = isolated.virtualHosts(urls, names, domain, strings, extras, onLog)
+
     override suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         isolated.naabu(addresses, strings, extras, onLog)
 

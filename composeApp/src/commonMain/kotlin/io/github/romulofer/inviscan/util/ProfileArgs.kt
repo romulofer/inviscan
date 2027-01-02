@@ -58,7 +58,7 @@ fun ffufProfileArgs(profile: ProgramProfile): List<String> = buildList {
     profile.rateLimit.concurrency?.takeIf { it > 0 }?.let { addAll(listOf("-t", "$it")) }
 }
 
-/** Limites do naabu, httpx e nuclei sem um perfil que os defina. Os das próprias ferramentas são bem maiores. */
+/** Limites do naabu, httpx, nuclei e da busca de sites sem DNS, sem um perfil que os defina. Os das próprias ferramentas são bem maiores. */
 private const val DEFAULT_REQUESTS_PER_SECOND = 50
 private const val DEFAULT_CONCURRENCY = 10
 
@@ -79,6 +79,9 @@ fun naabuArgs(profile: ProgramProfile?): List<String> =
 
 fun httpxArgs(profile: ProgramProfile?): List<String> =
     listOf("-rl", "${profile.requestsPerSecond}", "-t", "${profile.concurrency}") + identityArgs(profile)
+
+fun virtualHostArgs(profile: ProgramProfile?): List<String> =
+    listOf("-rate", "${profile.requestsPerSecond}", "-t", "${profile.concurrency}") + identityArgs(profile)
 
 /** `-c` conta templates e `-bs`, hosts por template: com um host por vez, `-c` é o total de requisições simultâneas. */
 fun nucleiArgs(profile: ProgramProfile?): List<String> =

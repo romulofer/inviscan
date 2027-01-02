@@ -46,6 +46,7 @@ import io.github.romulofer.inviscan.service.pipeline.ScreenshotStage
 import io.github.romulofer.inviscan.service.pipeline.SourceStage
 import io.github.romulofer.inviscan.service.pipeline.SubfinderStage
 import io.github.romulofer.inviscan.service.pipeline.TakeoverStage
+import io.github.romulofer.inviscan.service.pipeline.VirtualHostStage
 import io.github.romulofer.inviscan.service.probe.ProbeResult
 import io.github.romulofer.inviscan.service.related.IconTarget
 import io.github.romulofer.inviscan.service.scan.LogSink
@@ -81,6 +82,11 @@ interface StageRunners {
     /** Consulta a fonte passiva opcional [stage]. */
     suspend fun source(stage: ScanStage, domain: String, accumulator: MutableSet<String>, strings: Strings, onLog: LogSink): Int
     suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String>
+
+    /** Ver [io.github.romulofer.inviscan.service.scan.IsolatedTools.virtualHosts]. */
+    suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ): Map<String, List<String>>?
 
     /** Resolvedor para uma única etapa. */
     suspend fun newDnsResolver(): DnsResolver
@@ -170,15 +176,17 @@ class ScanService(
             ScanStage.Sources.map { SourceStage(it, runners) } +
             FfufStage(runners)
         val liveness = LivenessStage(runners)
+        val virtualHosts = VirtualHostStage(runners)
         val ports = NaabuStage(runners)
         val httpx = HttpxStage(runners)
         val nuclei = NucleiStage(runners)
         val screenshots = ScreenshotStage(runners)
         pipeline = Pipeline(
-            listOf(FfufScopeStep, NaabuProfileStep, ProfileLogStep, InstallToolsStep(installer, discovery + liveness + ports + httpx + nuclei + screenshots)) +
+            listOf(FfufScopeStep, NaabuProfileStep, ProfileLogStep, InstallToolsStep(installer, discovery + virtualHosts + liveness + ports + httpx + nuclei + screenshots)) +
                 discovery +
                 listOf(
-                    HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), ScopeFilterStep, DanglingCnameStep(runners),
+                    HistoryStep(fs, history), DnsStage(runners), CandidateStage(runners), virtualHosts, ScopeFilterStep,
+                    DanglingCnameStep(runners),
                     liveness, ports, httpx, TakeoverStage(runners), FaviconStage(runners), nuclei, SaveResultsStep(env, fs, time), screenshots,
                 ),
             time,

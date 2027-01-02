@@ -17,6 +17,7 @@ import io.github.romulofer.inviscan.util.httpxArgs
 import io.github.romulofer.inviscan.util.naabuArgs
 import io.github.romulofer.inviscan.util.nucleiArgs
 import io.github.romulofer.inviscan.util.secretValues
+import io.github.romulofer.inviscan.util.virtualHostArgs
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +42,7 @@ class IsolatedToolsTest {
     private val extras = { args: (ProgramProfile?) -> List<String> -> ToolExtras(args(profile), secretValues(profile.headers)) }
 
     init {
-        for (tool in listOf("naabu", "httpx", "nuclei")) fs.writeText("/bin/$tool", "x")
+        for (tool in listOf("naabu", "httpx", "nuclei", "ffuf")) fs.writeText("/bin/$tool", "x")
     }
 
     private fun templatesReady() {
@@ -162,6 +163,56 @@ class IsolatedToolsTest {
         assertNull(tools.httpx(listOf("https://a.test"), StringsPt, extras(::httpxArgs), logs::add))
         assertTrue("**** inválido" in logs.last(), "$logs")
         assertFalse(fs.files.keys.any { "targets" in it })
+    }
+
+    private val urls = listOf("http://192.0.2.1/", "https://192.0.2.1/")
+
+    private suspend fun virtualHosts(names: List<String> = listOf("a.example.com", "b.c.example.com")) =
+        tools.virtualHosts(urls, names, "example.com", StringsPt, extras(::virtualHostArgs), logs::add)
+
+    @Test
+    fun sitesSemDnsSaoPedidosPeloCabecalhoHost() = runTest {
+        var list = ""
+        processes.responder = { call ->
+            list = fs.readText("${call.workingDir}/${call.args[call.args.indexOf("-w") + 1]}")
+            fs.writeText("/support/tool-home/.config/ffuf/history/1/options", "Authorization: segredo")
+            FakeProcessRunner.Response(stdout = listOf("""{"url":"http://192.0.2.1/","host":"A.example.com"}""", """{"host":"outro.example.com"}""", "ruído"))
+        }
+        assertEquals(mapOf("a.example.com" to urls), virtualHosts())
+        assertEquals("a\nb.c\n", list)
+        assertEquals(urls, processes.calls.map { it.args[it.args.indexOf("-u") + 1] })
+        for (call in processes.calls) {
+            assertEquals("/bin/ffuf", call.exec)
+            assertEquals("/support/tool-home", call.environment?.get("HOME"))
+            // Um `Host` no perfil não pode mudar o que é pedido.
+            val headers = call.args.indices.filter { call.args[it] == "-H" }.map { call.args[it + 1] }
+            assertEquals(listOf("X-Bug: a, b", "Authorization: segredo", "User-Agent: Mozilla/5.0 (Compose; Inviscan)", "Host: FUZZ.example.com"), headers)
+            assertFalse("-r" in call.args)
+        }
+        assertEquals(listOf("5", "3", "example.com"), listOf(value("-rate"), value("-t"), value("-sni")))
+        // O histórico do ffuf guarda os cabeçalhos.
+        assertFalse(fs.files.keys.any { "ffuf/history" in it || "vhosts" in it })
+        assertFalse(logs.any { "segredo" in it }, "$logs")
+    }
+
+    @Test
+    fun servidorQueRespondeDiferenteATudoNaoGeraSites() = runTest {
+        val names = (1..60).map { "n$it.example.com" }
+        processes.responder = { FakeProcessRunner.Response(stdout = names.map { """{"host":"$it"}""" }) }
+        assertEquals(emptyMap(), virtualHosts(names))
+        assertTrue(StringsPt.logVirtualHostsNoisy(urls[0], 60) in logs, "$logs")
+    }
+
+    @Test
+    fun umServidorComFalhaNaoImpedeOsOutros() = runTest {
+        processes.responder = { if ("http://192.0.2.1/" in it.args) FakeProcessRunner.Response(code = 1) else FakeProcessRunner.Response(stdout = listOf("""{"host":"a.example.com"}""")) }
+        assertEquals(mapOf("a.example.com" to urls.drop(1)), virtualHosts())
+        processes.responder = { FakeProcessRunner.Response(code = 1) }
+        assertNull(virtualHosts())
+        processes.calls.clear()
+        fs.delete("/bin/ffuf")
+        assertNull(virtualHosts())
+        assertTrue(processes.calls.isEmpty())
     }
 
     @Test

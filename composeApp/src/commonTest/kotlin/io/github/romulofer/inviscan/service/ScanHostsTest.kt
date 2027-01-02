@@ -58,6 +58,10 @@ private class OverlappingRunners(private val dns: () -> FakeDnsResolver) : Stage
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink) =
         setOf("dev.example.com", "new.example.com")
 
+    override suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ) = emptyMap<String, List<String>>()
+
     override suspend fun newDnsResolver() = dns()
     override val asnLookupEnabled = false
 

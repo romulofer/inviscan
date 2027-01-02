@@ -96,7 +96,7 @@ class ScanResumeTest {
     fun retomarNasFerramentasExtrasDaOMesmoResultado() = runTest {
         val preset = ScanPreset.custom(ScanStage.entries.filter { !it.isSource }.toSet())
         val whole = App().apply { scan(preset) }
-        for (stage in listOf("naabu", "httpx", "nuclei", "gowitness")) {
+        for (stage in listOf("vhosts", "naabu", "httpx", "nuclei", "gowitness")) {
             val app = App()
             app.interruptAt(stage, preset = preset)
             assertNotNull(app.resume(), stage)

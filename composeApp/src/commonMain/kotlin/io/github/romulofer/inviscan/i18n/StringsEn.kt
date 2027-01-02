@@ -311,6 +311,10 @@ object StringsEn : Strings {
         "$name: public source"
     override val stageCandidates: String =
         "Candidates: tests names similar to the found ones over DNS"
+    override val stageVirtualHosts: String =
+        "Sites without DNS: asks the servers for names that do not resolve"
+    override fun stageVirtualHostsDetail(names: Int, addresses: Int): String =
+        "Up to $names names on each of up to $addresses IP addresses of the target, over HTTP and HTTPS, with ffuf."
     override val stageHttprobe: String =
         "Liveness check: tests which respond"
     override val stageTakeover: String =
@@ -581,6 +585,16 @@ object StringsEn : Strings {
         "[+] Candidates: $found new hosts, $wildcard discarded as possible wildcard, $unanswered without a reliable answer."
     override fun logCandidatesPatterns(patterns: String): String =
         "[+] Patterns with hits: $patterns."
+    override val logVirtualHostsNone: String =
+        "[*] Sites without DNS: no name or address to test."
+    override fun logVirtualHostsStarting(names: Int, addresses: Int): String =
+        "[*] Looking for sites without DNS: $names names on $addresses address(es)…"
+    override fun logVirtualHostsNoisy(url: String, count: Int): String =
+        "[!] $url: $count results dropped, the server answers differently to every request."
+    override fun logVirtualHostFound(host: String, urls: String): String =
+        "[+] $host answers on $urls, without DNS."
+    override fun logVirtualHostsDone(count: Int): String =
+        "[+] Sites without DNS: $count."
     override fun logDanglingCnames(count: Int): String =
         "[!] $count host(s) point to a target that no longer exists. See the findings."
     override val logTakeoverNone: String =

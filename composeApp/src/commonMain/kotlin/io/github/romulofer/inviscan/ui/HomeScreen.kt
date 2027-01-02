@@ -60,6 +60,7 @@ import io.github.romulofer.inviscan.model.ScanRecord
 import io.github.romulofer.inviscan.model.ScanStage
 import io.github.romulofer.inviscan.model.ScanStatus
 import io.github.romulofer.inviscan.service.nuclei.TemplateFilter
+import io.github.romulofer.inviscan.service.pipeline.VirtualHostStage
 import io.github.romulofer.inviscan.service.queue.JobStatus
 import io.github.romulofer.inviscan.service.queue.ScanJob
 import io.github.romulofer.inviscan.service.scan.naabuPorts
@@ -72,6 +73,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
     ScanStage.Ffuf -> s.stageFfuf
     ScanStage.Dns -> s.stageDns
     ScanStage.Candidates -> s.stageCandidates
+    ScanStage.VirtualHosts -> s.stageVirtualHosts
     ScanStage.Httprobe -> s.stageHttprobe
     ScanStage.Naabu -> s.stageNaabu
     ScanStage.Httpx -> s.stageHttpx
@@ -84,6 +86,7 @@ fun stageLabel(s: Strings, stage: ScanStage) = when (stage) {
 
 /** O que o usuário precisa saber antes de autorizar [stage], além do nome. */
 private fun stageDetail(s: Strings, stage: ScanStage, ports: String): String? = when (stage) {
+    ScanStage.VirtualHosts -> s.stageVirtualHostsDetail(VirtualHostStage.MAX_NAMES, VirtualHostStage.MAX_ADDRESSES)
     ScanStage.Naabu -> s.stageNaabuDetail(ports.replace(",", ", "))
     ScanStage.Nuclei -> s.stageNucleiDetail(TemplateFilter.allowedTags.joinToString(", "))
     else -> null

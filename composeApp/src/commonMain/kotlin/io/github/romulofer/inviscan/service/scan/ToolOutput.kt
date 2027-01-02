@@ -122,5 +122,8 @@ private fun isTech(json: JsonObject): Boolean {
 
 private fun severityOf(name: String?): Severity = Severity.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: Severity.Info
 
+/** Valores do cabeçalho `Host` na saída `-json` do ffuf. */
+fun parseVirtualHosts(lines: List<String>): List<String> = jsonLines(lines).mapNotNull { it.text("host")?.lowercase() }.distinct()
+
 private val detectionSuffix = Regex("""(\s+-)?(\s+(tech|technology|version))*\s+detect(ion|ed|or)?$""", RegexOption.IGNORE_CASE)
 private const val MAX_EVIDENCE = 500

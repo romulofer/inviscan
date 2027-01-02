@@ -32,6 +32,7 @@ class CandidateStage(private val runners: StageRunners) : Stage {
         val answers = resolver.resolveAll(candidates.map { it.host }) { done, total ->
             if (done % PROGRESS_EVERY == 0 && done < total) ctx.log(s.logDnsProgress(done, total))
         }
+        ctx.unresolvedCandidates = candidates.map { it.host }.filter { answers[it]?.resolves == false }
         val resolved = answers.filter { (host, info) -> info.resolves && ctx.wildcards.none { it.covers(host, info) } }
 
         // Diferente dos nomes vindos de uma fonte, aqui só o DNS atesta que o host existe:

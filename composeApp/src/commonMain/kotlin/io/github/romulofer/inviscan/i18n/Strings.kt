@@ -160,6 +160,8 @@ interface Strings {
     val stageDns: String
     fun stageSource(name: String): String
     val stageCandidates: String
+    val stageVirtualHosts: String
+    fun stageVirtualHostsDetail(names: Int, addresses: Int): String
     val stageHttprobe: String
     val stageTakeover: String
     val stageGowitness: String
@@ -294,6 +296,11 @@ interface Strings {
     fun logCandidatesStarting(count: Int): String
     fun logCandidatesDone(found: Int, wildcard: Int, unanswered: Int): String
     fun logCandidatesPatterns(patterns: String): String
+    val logVirtualHostsNone: String
+    fun logVirtualHostsStarting(names: Int, addresses: Int): String
+    fun logVirtualHostsNoisy(url: String, count: Int): String
+    fun logVirtualHostFound(host: String, urls: String): String
+    fun logVirtualHostsDone(count: Int): String
     fun logDanglingCnames(count: Int): String
     val logTakeoverNone: String
     fun logTakeoverStarting(count: Int): String

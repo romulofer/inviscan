@@ -18,8 +18,8 @@ import kotlinx.coroutines.CancellationException
 fun naabuPorts(prefs: KeyValueStore): String = prefs.getString(CommandKeys.NAABU_PORTS)?.let(::normalizePorts) ?: DEFAULT_NAABU_PORTS
 
 /**
- * naabu, httpx e nuclei. Os comandos não são editáveis: deles dependem o escopo, os limites e a
- * segurança. As três leem configurações da pasta pessoal, que poderiam mudar o que é enviado e a
+ * naabu, httpx, nuclei e o ffuf que procura sites sem DNS. Os comandos não são editáveis: deles dependem o escopo, os limites e a
+ * segurança. Todos leem configurações da pasta pessoal, que poderiam mudar o que é enviado e a
  * quem, então rodam com uma pasta do app no lugar. O binário é sempre o do app: há outro programa
  * chamado `httpx`, e versões diferentes podem não ter as mesmas opções.
  *
@@ -86,6 +86,58 @@ class IsolatedTools(
         return run("nuclei", urls, args, strings, extras, onLog, resolvesNames = true)?.let { parseNuclei(it, extras.secrets) }
     }
 
+    /**
+     * Pede a cada uma das [urls], que são endereços IP, os sites [names], subdomínios de [domain], pelo cabeçalho `Host`.
+     * Devolve os que respondem diferente de um nome inexistente, com as URLs onde cada um respondeu.
+     */
+    suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ): Map<String, List<String>>? {
+        val exec = binaries.ownPath("ffuf")
+        if (exec == null) {
+            onLog(strings.logToolNotInstalled("ffuf"))
+            return null
+        }
+        val wanted = names.toSet()
+        val list = joinPath(home, VHOSTS_FILE)
+        val found = linkedMapOf<String, MutableList<String>>()
+        var completed = 0
+        try {
+            configDirs.forEach(fs::delete)
+            fs.mkdirs(home)
+            fs.writeText(list, names.joinToString("\n", postfix = "\n") { it.removeSuffix(".$domain") })
+            for (url in urls) {
+                // O `Host` vem depois dos cabeçalhos do perfil: entre repetidos, vale o último.
+                // `-ac` descobre o que o servidor responde a nomes aleatórios, e `-se` desiste de quem não responde.
+                val args = listOf("-w", VHOSTS_FILE, "-u", url, "-sni", domain) + extras.args +
+                    listOf("-H", "Host: FUZZ.$domain", "-mc", "200-299,401,403", "-ac", "-se", "-timeout", "8", "-json", "-s", "-noninteractive")
+                onLog(strings.logToolRunning("ffuf", extras.redact("$exec ${args.joinToString(" ")}")))
+                val out = mutableListOf<String>()
+                val err = mutableListOf<String>()
+                val code = processes.run(exec, args, workingDir = home, environment = environment, onStdout = out::add, onStderr = err::add)
+                if (code != 0) {
+                    onLog(strings.logToolError("ffuf", code))
+                    err.takeLast(MAX_ERROR_LINES).joinToString("\n").trim().takeIf { it.isNotEmpty() }?.let { onLog(extras.redact(it)) }
+                    continue
+                }
+                completed++
+                val hits = parseVirtualHosts(out).filter { it in wanted }
+                // Respostas que mudam a cada pedido enganam o `-ac`: um servidor não tem tantos sites esquecidos.
+                if (hits.size > MAX_VHOSTS) onLog(strings.logVirtualHostsNoisy(url, hits.size))
+                else for (host in hits) found.getOrPut(host) { mutableListOf() } += url
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onLog(strings.logToolFailed("ffuf", extras.redact("$e")))
+        } finally {
+            runCatching { fs.delete(list) }
+            // O ffuf guarda um histórico dos comandos, com os cabeçalhos do perfil.
+            for (dir in configDirs) runCatching { fs.delete(dir) }
+        }
+        return found.takeIf { completed > 0 }
+    }
+
     /** Linhas da saída padrão, ou `null` se a ferramenta não existe ou falhou. */
     private suspend fun run(
         tool: String, targets: List<String>, args: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink,
@@ -131,6 +183,8 @@ class IsolatedTools(
 
     private companion object {
         const val MAX_ERROR_LINES = 10
+        const val MAX_VHOSTS = 50
+        const val VHOSTS_FILE = "vhosts.txt"
         const val RESOLVERS_FILE = "resolvers.txt"
     }
 }

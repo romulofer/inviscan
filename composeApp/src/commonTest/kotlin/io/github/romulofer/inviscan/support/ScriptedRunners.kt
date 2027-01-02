@@ -73,6 +73,13 @@ class ScriptedRunners(var before: suspend (stage: String) -> Unit = {}) : StageR
         return setOf("admin.$domain")
     }
 
+    override suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ): Map<String, List<String>> {
+        step("vhosts", names.joinToString(" "))
+        return names.take(1).associateWith { urls }
+    }
+
     override suspend fun newDnsResolver(): FakeDnsResolver {
         step("dns")
         val live = listOf("a", "b", "dev", "admin", "qa").associate {

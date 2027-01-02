@@ -2614,9 +2614,10 @@ https://dev.example.com
 [{"id":"ID","domain":"example.com","startedAt":"2026-01-02T03:04:05","finishedAt":"2026-01-02T03:04:05","subdomainsFound":5,"outputDir":"/docs/inviscan/02012026_030405","preset":"complete","hostCount":4,"activeCount":1,"findingCount":0,"schemaVersion":2,"auditSha256":"HASH"}]
 
 ######## portas, httpx e nuclei
-LOG [*] Baixando ferramentas: subfinder, assetfinder, gowitness, httpx, naabu, nuclei
+LOG [*] Baixando ferramentas: subfinder, assetfinder, ffuf, gowitness, httpx, naabu, nuclei
 LOG [-] Falha ao baixar subfinder: java.io.IOException: sem rede
 LOG [-] Falha ao baixar assetfinder: java.io.IOException: sem rede
+LOG [-] Falha ao baixar ffuf: java.io.IOException: sem rede
 LOG [-] Falha ao baixar gowitness: java.io.IOException: sem rede
 LOG [-] Falha ao baixar httpx: java.io.IOException: sem rede
 LOG [-] Falha ao baixar naabu: java.io.IOException: sem rede
@@ -2634,6 +2635,10 @@ LOG [+] DNS: 3 resolvem, 1 não resolvem, 0 sem resposta confiável.
 LOG [!] 1 host(s) respondem como o curinga e receberam o rótulo wildcard.
 LOG [+] Rede (ASN) identificada para 2 de 3 IPs, em 1 rede(s).
 LOG [*] Candidatos: nada a testar a partir dos nomes conhecidos.
+LOG [*] Procurando sites sem DNS: 1 nomes em 3 endereço(s)…
+RUN vhosts [http://192.0.2.1/, https://192.0.2.1/, http://192.0.2.99/, https://192.0.2.99/, http://198.51.100.1/, https://198.51.100.1/] [b.example.com] example.com ToolExtras(args=[-rate, 50, -t, 10, -H, User-Agent: Mozilla/5.0 (Compose; Inviscan)], secrets=[])
+LOG [+] b.example.com responde em http://192.0.2.1/, sem DNS.
+LOG [+] Sites sem DNS: 1.
 LOG [*] 1 host(s) não resolvem no DNS e não serão verificados.
 LOG [*] Verificando com o prober nativo… (4 hosts)
 PROBE start
@@ -2689,6 +2694,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
             "crtsh",
             "dns",
             "candidates",
+            "virtualhosts",
             "httprobe",
             "naabu",
             "httpx",
@@ -2728,6 +2734,12 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "id": "candidates",
+            "startedAt": "2026-01-02T03:04:05",
+            "finishedAt": "2026-01-02T03:04:05",
+            "hostsAdded": 0
+        },
+        {
+            "id": "virtualhosts",
             "startedAt": "2026-01-02T03:04:05",
             "finishedAt": "2026-01-02T03:04:05",
             "hostsAdded": 0
@@ -2789,7 +2801,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "files": [
         {
             "path": "hosts.json",
-            "sha256": "3dd1ba9ec0781de6381763995b8785ab0d831c5184fed86e2a1ffe30df677ac6"
+            "sha256": "195ae18d8dc1f34639cea8447d6bdb6f23726ee03df52a02f6f692c306c71420"
         },
         {
             "path": "httpx.jsonl",
@@ -2801,7 +2813,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
         },
         {
             "path": "meta.json",
-            "sha256": "176894e597c7eba784f13f94400a0e2611428af0fe7f4f0054f31c9c8d658d8f"
+            "sha256": "08086617105054fc21adcce966340d5e49791fb44020ff3fc1e38e5b597cc2cb"
         },
         {
             "path": "naabu.jsonl",
@@ -2827,7 +2839,7 @@ OUTCOME ScanOutcome(subdomains=[a.example.com, Dev.example.com, x.other.com, b.e
     "previous": null
 }
 ==== /docs/inviscan/02012026_030405/hosts.json
-[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com","https://a.example.com:8443"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"},{"host":"a.example.com","url":"https://a.example.com:8443","statusCode":200,"finalUrl":"https://a.example.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25","PHP"],"faviconHash":42,"findings":[{"kind":"nuclei","severity":"medium","evidence":"Git Config [git-config] https://a.example.com/.git/config","source":"nuclei"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com","https://dev.example.com:8443"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com:8443","statusCode":200,"finalUrl":"https://dev.example.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25"],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com","https://x.other.com:8443"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"},{"host":"x.other.com","url":"https://x.other.com:8443","statusCode":200,"finalUrl":"https://x.other.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25"],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder"],"dns":{"resolves":false},"tags":["ghost"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
+[{"host":"a.example.com","sources":["subfinder","assetfinder"],"dns":{"resolves":true,"a":["192.0.2.1"]},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://a.example.com","https://a.example.com:8443"],"probes":[{"host":"a.example.com","url":"https://a.example.com","statusCode":200,"finalUrl":"https://a.example.com/","title":"T"},{"host":"a.example.com","url":"https://a.example.com:8443","statusCode":200,"finalUrl":"https://a.example.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25","PHP"],"faviconHash":42,"findings":[{"kind":"nuclei","severity":"medium","evidence":"Git Config [git-config] https://a.example.com/.git/config","source":"nuclei"}],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"dev.example.com","sources":["subfinder","crtsh"],"dns":{"resolves":true,"a":["192.0.2.99"],"wildcard":true},"networks":[{"asn":64500,"organization":"TEST-NET - Test, US"}],"activeUrls":["https://Dev.example.com","https://dev.example.com","https://dev.example.com:8443"],"probes":[{"host":"Dev.example.com","url":"https://Dev.example.com","statusCode":200,"finalUrl":"https://Dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com","statusCode":200,"finalUrl":"https://dev.example.com/","title":"T"},{"host":"dev.example.com","url":"https://dev.example.com:8443","statusCode":200,"finalUrl":"https://dev.example.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25"],"faviconHash":42,"tags":["juicy","wildcard"],"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"x.other.com","sources":["subfinder"],"dns":{"resolves":true,"a":["198.51.100.1"]},"activeUrls":["https://x.other.com","https://x.other.com:8443"],"probes":[{"host":"x.other.com","url":"https://x.other.com","statusCode":200,"finalUrl":"https://x.other.com/","title":"T"},{"host":"x.other.com","url":"https://x.other.com:8443","statusCode":200,"finalUrl":"https://x.other.com:8443/","tech":["Nginx/1.25"]}],"ports":[22,443,8443],"extraTech":["Nginx/1.25"],"faviconHash":42,"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"},{"host":"b.example.com","sources":["assetfinder","virtualhosts"],"dns":{"resolves":false},"firstSeen":"2026-01-02T03:04:05","lastSeen":"2026-01-02T03:04:05"}]
 ==== /docs/inviscan/02012026_030405/httpx.jsonl
 httpx
 
@@ -2872,6 +2884,13 @@ https://dev.example.com:8443
     },
     {
       "id": "candidates",
+      "startedAt": "2026-01-02T03:04:05",
+      "finishedAt": "2026-01-02T03:04:05",
+      "status": "done",
+      "hostsAdded": 0
+    },
+    {
+      "id": "virtualhosts",
       "startedAt": "2026-01-02T03:04:05",
       "finishedAt": "2026-01-02T03:04:05",
       "status": "done",

@@ -334,7 +334,18 @@ because the profile carries the scope and the rate limit.
   Each candidate differs from a known host in one token: another environment, another region, a nearby number, or
   another name seen in the domain. It ranks by how many known hosts are one token away. Names the profile excludes are
   not queried. A candidate is added only if it resolves and no zone above it has, or may have, a wildcard.
-- **Not done:** the per-scan ffuf wordlist, which would only add web virtual hosts missing from DNS.
+- **Sites without DNS:** the `virtualhosts` stage, only in the Custom preset and only after the DNS stage. ffuf asks the
+  IPv4 addresses of the in-scope hosts, over HTTP and HTTPS, for names that do not resolve, through the `Host` header:
+  first the known names without an address (ghost hosts), then the candidates DNS said do not exist. The ffuf stage
+  cannot do this, since it only reaches names that resolve. It is active.
+  - **Limits:** 1,000 names on 10 addresses, the ones with most hosts first, at the rate of the profile or 50 requests
+    per second. Addresses in local networks are skipped unless the scope includes them.
+  - **Scope:** like the ffuf stage, it does not run if the scope does not cover every subdomain, because it asks for
+    random names to learn how each server answers to an unknown site.
+  - **What counts as a site:** a 200-299, 401 or 403 answer that differs from the one to random names. A server with more
+    than 50 of them is ignored: it answers differently to every request.
+  - **Result:** the host is kept with `dns.resolves = false`, without the `ghost` tag. The log says which address
+    answered. Later stages do not visit it, since they reach hosts by name.
 - **Acceptance:** from a fixed set of hosts the generator produces a known, deterministic candidate list.
 
 ### U2. Ghost hosts
@@ -347,7 +358,8 @@ because the profile carries the scope and the rate limit.
   earlier scans of the same domain knew, and brings back the ones with a reliable answer, with `history` as their only
   source. A name that answers like a wildcard is not brought back. Names that still resolve go on to the liveness check,
   within the scope.
-- **Tag rule:** `dns.resolves = false` and a source other than ffuf. What only ffuf found has just answered over HTTP.
+- **Tag rule:** `dns.resolves = false` and a source other than ffuf. What only ffuf found, or what the
+  `virtualhosts` stage found, has just answered over HTTP.
 - **Dates:** `lastResolved` is the last earlier scan in which the name resolved or was active, so it is empty for a
   name no stored scan saw resolving. Deleting a scan from the history also forgets what only it knew.
 - **UI:** the tag filter, and the date in the host detail. The CSV export has `last_resolved` as its last column.

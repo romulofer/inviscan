@@ -67,6 +67,9 @@ private class FakeRunners : StageRunners {
         ran += stage.storedName; accumulator += "${stage.storedName}.example.com"; return 1
     }
     override suspend fun ffuf(domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink): Set<String> { ffufCalled = true; return emptySet() }
+    override suspend fun virtualHosts(
+        urls: List<String>, names: List<String>, domain: String, strings: Strings, extras: ToolExtras, onLog: LogSink,
+    ) = emptyMap<String, List<String>>()
     override suspend fun newDnsResolver() = dns
     override val asnLookupEnabled = false
     override suspend fun httprobe(
