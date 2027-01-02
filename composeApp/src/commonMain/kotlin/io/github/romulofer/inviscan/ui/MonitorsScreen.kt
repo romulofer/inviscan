@@ -52,6 +52,7 @@ import io.github.romulofer.inviscan.model.MonitorRunStatus
 import io.github.romulofer.inviscan.model.NotifyRule
 import io.github.romulofer.inviscan.model.ScanPreset
 import io.github.romulofer.inviscan.model.ScanRecord
+import io.github.romulofer.inviscan.platform.SystemBack
 import io.github.romulofer.inviscan.platform.isAndroid
 import io.github.romulofer.inviscan.service.window.ClosedWindow
 import io.github.romulofer.inviscan.service.window.ScanWindows
@@ -74,6 +75,7 @@ fun MonitorsScreen(state: AppState, onBack: () -> Unit, onOpenRecord: (ScanRecor
     var overriding by remember { mutableStateOf<Pair<Monitor, ClosedWindow>?>(null) }
     val windows = state.container.windows
 
+    SystemBack(enabled = creating) { creating = false }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
