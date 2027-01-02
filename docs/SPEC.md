@@ -1,6 +1,7 @@
 # InviScan: feature specification
 
-Status: draft, 2026-11-23. Covers every feature in `ROADMAP.md`. The host record (2.1), the stage pipeline (2.2), the DNS resolver (2.3), the annotations store (2.4), the credentials store (2.5), the scan runner of 2.6, per-stage timing, resume and queue (F7), scheduled scans and monitoring (F1), the export and import formats (F8), search, favorites and notes (F9), replay and audit (U6), DNS resolution with wildcard handling (F5), live-host enrichment (F4), more passive sources (F2) and naming-convention candidates (U1) are implemented.
+Status: implemented. Covers every feature in `ROADMAP.md`. What is still open is in `PLAN.md`, and each section says
+what was left out.
 The implementation order, sizing and progress are in `PLAN.md`.
 
 ## 1. Context and invariants

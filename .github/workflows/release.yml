@@ -1,8 +1,9 @@
 name: release
 
-# Instaladores desktop (.deb, .msi, .dmg) anexados à release da tag.
+# Instaladores desktop (.deb, .msi, .dmg), APK e SHA256SUMS.txt na release da tag.
+# A release só é publicada depois que todos os pacotes ficam prontos.
 # O APK precisa dos secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-# ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD. Sem ANDROID_KEYSTORE_BASE64 o job é pulado.
+# ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD. Sem ANDROID_KEYSTORE_BASE64 a release sai sem APK.
 on:
   push:
     tags:
@@ -10,69 +11,120 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag do release (ex.: v1.0.0)"
+        description: "Tag já existente (ex.: v2.0.0)"
         required: true
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: A tag é a versão do app
+        run: |
+          version=$(sed -n 's/^val appVersion = "\(.*\)"$/\1/p' composeApp/build.gradle.kts)
+          [ "$TAG" = "v$version" ] || { echo "::error::tag $TAG, appVersion $version"; exit 1; }
+
   package:
+    needs: version
     strategy:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-latest
-            task: packageDeb
-            files: composeApp/build/compose/binaries/main/deb/*.deb
-          - os: windows-latest
-            task: packageMsi
-            files: composeApp/build/compose/binaries/main/msi/*.msi
-          - os: macos-latest
-            task: packageDmg
-            files: composeApp/build/compose/binaries/main/dmg/*.dmg
+          # Ubuntu 22.04: os nomes das dependências do .deb vêm do sistema que o gera, e os dele
+          # também existem nas versões mais novas do Ubuntu e do Debian.
+          - { os: ubuntu-22.04, task: packageDeb, ext: deb, arch: x64 }
+          - { os: ubuntu-22.04-arm, task: packageDeb, ext: deb, arch: arm64 }
+          - { os: windows-latest, task: packageMsi, ext: msi, arch: x64 }
+          - { os: macos-latest, task: packageDmg, ext: dmg, arch: arm64 }
+          - { os: macos-26-intel, task: packageDmg, ext: dmg, arch: x64 }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
       - run: ./gradlew :composeApp:${{ matrix.task }}
-      - uses: softprops/action-gh-release@v3
+        shell: bash
+      - name: Nome com a arquitetura
+        shell: bash
+        run: |
+          mkdir dist
+          cp composeApp/build/compose/binaries/main/${{ matrix.ext }}/*.${{ matrix.ext }} "dist/InviScan-${TAG#v}-${{ runner.os }}-${{ matrix.arch }}.${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v7
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          files: ${{ matrix.files }}
+          name: package-${{ runner.os }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
 
   android:
-    runs-on: ubuntu-latest
+    needs: version
+    runs-on: ubuntu-24.04
     env:
       HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
+      - name: Sem chave de assinatura
+        if: env.HAS_KEYSTORE != 'true'
+        run: echo "::warning::ANDROID_KEYSTORE_BASE64 não definido, release sem APK"
       - uses: actions/checkout@v7
+        if: env.HAS_KEYSTORE == 'true'
+        with:
+          ref: ${{ env.TAG }}
       - uses: actions/setup-java@v6
+        if: env.HAS_KEYSTORE == 'true'
         with:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v6
+        if: env.HAS_KEYSTORE == 'true'
       - name: Binários das ferramentas (jniLibs)
         if: env.HAS_KEYSTORE == 'true'
         run: tool/fetch_android_tools.sh
       - name: APK assinado
         if: env.HAS_KEYSTORE == 'true'
         env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           INVISCAN_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           INVISCAN_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           INVISCAN_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           export INVISCAN_KEYSTORE="$RUNNER_TEMP/release.jks"
           ./gradlew :composeApp:assembleRelease
-          ver="${{ github.event.inputs.tag || github.ref_name }}"
-          cp composeApp/build/outputs/apk/release/composeApp-release.apk "InviScan-${ver#v}-android-arm64.apk"
-      - uses: softprops/action-gh-release@v3
+          mkdir dist
+          cp composeApp/build/outputs/apk/release/composeApp-release.apk "dist/InviScan-${TAG#v}-Android-arm64.apk"
+      - uses: actions/upload-artifact@v7
         if: env.HAS_KEYSTORE == 'true'
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          files: InviScan-*-android-arm64.apk
+          name: package-android
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [package, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: package-*
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum InviScan-* | tee SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ env.TAG }}
+          files: dist/*
+          fail_on_unmatched_files: true

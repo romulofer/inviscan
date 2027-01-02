@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = "1.0.0"
-val appVersionCode = 1
+val appVersion = "2.0.0"
+val appVersionCode = 2
 
 /** Gera `AppInfo.VERSION`: o código comum não enxerga o `versionName` nem a versão do pacote desktop. */
 val generateAppInfo by tasks.registering {
@@ -122,9 +122,28 @@ compose.desktop {
             packageName = "inviscan"
             packageVersion = appVersion
             description = "Subdomain reconnaissance GUI for pentests and bug bounty."
-            modules("java.prefs")
+            vendor = "romulofer"
+            licenseFile.set(rootProject.file("LICENSE"))
+            modules("java.prefs", "jdk.unsupported")
             // appResources/common/** vai para compose.application.resources.dir (wordlist do ffuf).
             appResourcesRootDir.set(project.layout.projectDirectory.dir("appResources"))
+            linux {
+                iconFile.set(project.file("src/desktopMain/resources/inviscan.png"))
+                appCategory = "net"
+                menuGroup = "Network"
+            }
+            windows {
+                iconFile.set(project.file("icons/inviscan.ico"))
+                menu = true
+                menuGroup = "InviScan"
+                shortcut = true
+                // Não mudar: é por ele que o .msi novo substitui o instalado.
+                upgradeUuid = "1d6cfe78-573b-4a71-9f2a-69c61e93b180"
+            }
+            macOS {
+                iconFile.set(project.file("icons/inviscan.icns"))
+                bundleID = "io.github.romulofer.inviscan"
+            }
         }
     }
 }

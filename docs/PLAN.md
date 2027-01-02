@@ -1,6 +1,7 @@
 # InviScan: implementation plan
 
-Status: draft, 2026-11-23. Implements `SPEC.md`. Sizes are rough: S under 1 day, M 1 to 3 days, L 3 to 6 days, XL more.
+Status: phases 0 to 5 done; phase 6 waits for the release and for tests on real devices. Implements `SPEC.md`.
+Sizes are rough: S under 1 day, M 1 to 3 days, L 3 to 6 days, XL more.
 Each task ends with unit tests on fakes and `./gradlew :composeApp:desktopTest` green. Each phase ends with a
 tagged, shippable build; phases can be reordered only where the dependency table allows it.
 
@@ -116,7 +117,8 @@ and notifies for new hosts only.
 2. **Stages and parsers (L). Done.** One stage per tool, command builders that carry scope, rate limit and profile
    headers, output parsers into `HostRecord` and `Finding`. nuclei uses the tag allowlist from the spec.
 3. **Authorization and presets (S). Done.** Dialog text for the new active stages, noise levels, opt-in in custom.
-4. **Release (M).** Manifest and release workflow updates; bundle size check for installers and the APK.
+4. **Release (M). Prepared, not published.** Manifest and release workflow updates; bundle size check for installers and
+   the APK.
 
 Exit criteria: parsers pass on recorded outputs; commands tested for scope and rate flags; refusal path
 tested when a tool cannot express the profile.
@@ -146,8 +148,9 @@ How it works:
 - Stages `Naabu`, `Httpx` and `Nuclei`, only in the custom preset. naabu needs the DNS stage; httpx and nuclei need
   the liveness check. naabu and nuclei count as high noise.
 - `IsolatedTools` runs the three with a home folder that belongs to the app and a minimal environment, without
-  standard input. They never fall back to the `PATH`: the Python package `httpx` installs a command with the same
-  name. Their commands are not editable, except for the naabu port list.
+  standard input. Before each run it deletes the configuration folder that the tools use on each system. They never
+  fall back to the `PATH`: the Python package `httpx` installs a command with the same name. Their commands are not
+  editable, except for the naabu port list.
 - naabu does a connect scan of the addresses that the DNS stage found, because it uses its own resolvers and ignores
   the one chosen in the settings. Addresses outside the public internet are skipped unless the scope lists them: the
   DNS of a target can point to the network of the user. CDN addresses only get ports 80 and 443 (`-ec`). It cannot
@@ -176,8 +179,12 @@ Open:
 
 - Run the five arm64 binaries on a device. They are published in the `android-tools-1` release, which
   `ANDROID_HOST_TAG` names, and have not run on a device yet.
-- Test the three tools on Windows and macOS.
-- Release (task 4): new version number and tag. Sizes measured on 2026-12-30: the unsigned release APK has 49.3 MB,
+- Test the three tools on macOS and on a real Windows, with `RealToolsTest` (see "Testing approach"). On 2027-01-01
+  it passed on Linux and on Wine 9 with the Windows x64 binaries and Java 17.
+- Release (task 4): prepared as 2.0.0, not published. Open: the signing secrets in the repository, the `v2.0.0` tag and
+  the first run of the workflow, which also tests the `.msi` and `.dmg` packages. Version 1.0.0 was the Flutter app:
+  its `.deb` has the same package name and is replaced, but its APK has another application ID and a debug signature,
+  so the new one installs next to it. Sizes measured on 2026-12-30: the unsigned release APK has 49.3 MB,
   17.6 MB of them for httpx; the `.deb` has 94 MB and does not grow, because the tools are downloaded on the first use.
 
 ## Testing approach
@@ -186,6 +193,9 @@ Open:
   fake clock (`TimeSource`) and fake notifier.
 - Recorded fixtures under `commonTest/resources` for each source, tool output and fingerprint.
 - Large-data tests (100k hosts) kept to pure functions with a time budget, not UI.
+- `RealToolsTest` runs the pinned naabu, httpx and nuclei through the code of the app, against a local server that is
+  also the DNS server. It is skipped unless `INVISCAN_REAL_TOOLS` names a folder, where it keeps the downloads (about
+  250 MB): `INVISCAN_REAL_TOOLS=/some/folder ./gradlew :composeApp:desktopTest --rerun --tests '*RealToolsTest'`.
 - No CI for now (the test workflow was removed); run `./gradlew :composeApp:desktopTest` locally before each commit.
 
 ## Risks

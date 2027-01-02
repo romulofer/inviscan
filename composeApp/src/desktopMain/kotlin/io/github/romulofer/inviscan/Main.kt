@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.jetbrains.skia.Image
 import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.seconds
 
@@ -35,7 +38,8 @@ fun main(args: Array<String>) {
 
 private fun openWindow(container: AppContainer, lock: InstanceLock, notifier: DesktopNotifier) = application {
     notifier.onOpen = { container.scanToOpen.value = it }
-    Window(onCloseRequest = ::exitApplication, title = "InviScan") {
+    val icon = remember { BitmapPainter(Image.makeFromEncoded(checkNotNull(InstanceLock::class.java.getResourceAsStream("/inviscan.png")).use { it.readBytes() }).toComposeImageBitmap()) }
+    Window(onCloseRequest = ::exitApplication, title = "InviScan", icon = icon) {
         var ready by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
             withContext(Dispatchers.IO) { while (!lock.tryAcquire()) delay(1.seconds) }

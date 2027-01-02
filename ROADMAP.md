@@ -1,7 +1,7 @@
 # Roadmap
 
-Planned features, agreed but not started. Order is not a priority ranking.
-Full specification: `docs/SPEC.md`. Implementation plan and phases: `docs/PLAN.md`.
+The agreed features. All of them are implemented; what is still open in each one is in `docs/PLAN.md`.
+Full specification: `docs/SPEC.md`.
 
 ## Scanning
 

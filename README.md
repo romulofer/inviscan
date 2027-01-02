@@ -19,6 +19,8 @@ Scheduled scans and the command line (`inviscan --monitors`, `inviscan --scan <d
 A program profile or a monitor can have a weekly testing window with a time zone: scans wait for it, pause when it closes
 and continue in the next one.
 
+The installers use the icons in `composeApp/icons` and `composeApp/src/desktopMain/resources/inviscan.png`.
+
 ## Layout (`composeApp/src`)
 
 - `commonMain`: models, `util/` (validation, scope matcher, profile args, tool manifest), `service/` (scan pipeline, prober, installer), `repository/`, `i18n/` (pt-BR + en, generated from the Flutter ARB files), `platform/` (interfaces), `ui/`.
@@ -34,4 +36,4 @@ Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fet
 
 Pending:
 - Run the APK on a device/emulator (arm64) and check the scan end to end.
-- Release: `.github/workflows/release.yml` builds .deb/.msi/.dmg on `v*` tags (untested on CI). The `android` job builds a signed APK when the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` exist (locally: set `INVISCAN_KEYSTORE*` env vars and run `assembleRelease`).
+- Release: `.github/workflows/release.yml` builds .deb (x64, arm64), .msi (x64) and .dmg (arm64, x64) on `v*` tags (untested on CI) and publishes them with `SHA256SUMS.txt` after all of them are ready. The tag must match `appVersion` in `composeApp/build.gradle.kts`; raise `appVersionCode` too. The `android` job builds a signed APK when the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` exist (locally: set `INVISCAN_KEYSTORE*` env vars and run `assembleRelease`).
