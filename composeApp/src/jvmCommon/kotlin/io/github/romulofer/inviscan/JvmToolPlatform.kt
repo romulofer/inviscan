@@ -2,13 +2,13 @@ package io.github.romulofer.inviscan.platform
 
 import io.github.romulofer.inviscan.util.ArchiveType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
-import java.io.InputStream
 import java.net.HttpURLConnection
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
@@ -78,46 +78,68 @@ class JvmToolPlatform : ToolPlatform {
         onProgress: (received: Long, total: Long) -> Unit,
     ): ByteArray = withTimeoutOrNull(timeoutMs) {
         withContext(Dispatchers.IO) {
-            val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
-            try {
-                conn.connectTimeout = 30_000
-                conn.readTimeout = 30_000
-                conn.instanceFollowRedirects = true
-                if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode} ao baixar $url")
-                val total = conn.contentLengthLong
-                if (total > maxBytes) throw IOException("Asset excede o limite de ${maxBytes / (1024 * 1024)} MB: $url")
-                readCounting(conn.inputStream, maxBytes, total, url) { received, size ->
-                    // A leitura bloqueia: sem isto, cancelar só teria efeito no fim do download.
-                    ensureActive()
-                    onProgress(received, size)
+            val out = ByteArrayOutputStream()
+            var attempt = 1
+            while (true) {
+                try {
+                    fetchInto(out, url, maxBytes) { received, total ->
+                        // A leitura bloqueia: sem isto, cancelar só teria efeito no fim do download.
+                        ensureActive()
+                        onProgress(received, total)
+                    }
+                    break
+                } catch (e: DownloadRefusedException) {
+                    throw e
+                } catch (e: IOException) {
+                    // A conexão caiu no meio: continua de onde parou. Sem nada recebido, falha logo.
+                    if (out.size() == 0 || attempt++ == MAX_ATTEMPTS) throw e
+                    delay(RETRY_DELAY_MS)
                 }
-            } finally {
-                conn.disconnect()
             }
+            out.toByteArray()
         }
         // IOException, e não a exceção de timeout das corrotinas: essa é um cancelamento e encerraria o scan inteiro.
     } ?: throw IOException("Tempo esgotado ao baixar $url")
 
-    private fun readCounting(
-        input: InputStream,
-        maxBytes: Long,
-        total: Long,
-        url: String,
-        onProgress: (Long, Long) -> Unit,
-    ): ByteArray {
-        val out = ByteArrayOutputStream()
-        val buf = ByteArray(64 * 1024)
-        var received = 0L
-        input.use {
-            while (true) {
-                val n = it.read(buf)
-                if (n < 0) break
-                received += n
-                if (received > maxBytes) throw IOException("Asset excede o limite de ${maxBytes / (1024 * 1024)} MB: $url")
-                out.write(buf, 0, n)
-                onProgress(received, total)
+    /** Baixa para [out] o que falta de [url]. O que já chegou fica em [out] mesmo quando lança. */
+    private fun fetchInto(out: ByteArrayOutputStream, url: String, maxBytes: Long, onProgress: (Long, Long) -> Unit) {
+        val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
+        try {
+            conn.connectTimeout = 30_000
+            conn.readTimeout = 30_000
+            conn.instanceFollowRedirects = true
+            if (out.size() > 0) conn.setRequestProperty("Range", "bytes=${out.size()}-")
+            val code = conn.responseCode
+            when {
+                code == 206 && conn.getHeaderField("Content-Range").orEmpty().startsWith("bytes ${out.size()}-") -> {}
+                // O servidor não continua downloads: o arquivo vem inteiro de novo.
+                code == 200 -> out.reset()
+                else -> throw DownloadRefusedException("HTTP $code ao baixar $url")
             }
+            val total = conn.contentLengthLong.let { if (it < 0) it else it + out.size() }
+            val tooLarge = "Asset excede o limite de ${maxBytes / (1024 * 1024)} MB: $url"
+            if (total > maxBytes) throw DownloadRefusedException(tooLarge)
+            val buf = ByteArray(64 * 1024)
+            conn.inputStream.use {
+                while (true) {
+                    val n = it.read(buf)
+                    if (n < 0) break
+                    if (out.size().toLong() + n > maxBytes) throw DownloadRefusedException(tooLarge)
+                    out.write(buf, 0, n)
+                    onProgress(out.size().toLong(), total)
+                }
+            }
+            if (out.size() < total) throw IOException("Download incompleto, ${out.size()} de $total bytes: $url")
+        } finally {
+            conn.disconnect()
         }
-        return out.toByteArray()
+    }
+
+    /** Erro que se repetiria numa nova tentativa. */
+    private class DownloadRefusedException(message: String) : IOException(message)
+
+    private companion object {
+        const val MAX_ATTEMPTS = 5
+        const val RETRY_DELAY_MS = 1_000L
     }
 }
