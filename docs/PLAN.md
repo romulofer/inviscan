@@ -175,17 +175,23 @@ How it works:
 Tested with the real tools against a local server: no request to another address, no redirect followed, and the
 profile headers in every request.
 
+**Signed APK on an emulator (2027-01-02).** The release APK, signed locally, was installed on an Android 16 emulator.
+It showed three defects, now fixed: the system back button left the app from any screen, the keyboard covered the
+buttons and fields at the bottom, and the status bar icons were white on the light theme. No scan was run there,
+because the emulator cannot run the arm64 tools.
+
 Open:
 
 - Run the five arm64 binaries on a device. They are published in the `android-tools-1` release, which
   `ANDROID_HOST_TAG` names, and have not run on a device yet.
 - Test the three tools on macOS and on a real Windows, with `RealToolsTest` (see "Testing approach"). On 2027-01-01
   it passed on Linux and on Wine 9 with the Windows x64 binaries and Java 17.
-- Release (task 4): prepared as 2.0.0, not published. Open: the signing secrets in the repository, the `v2.0.0` tag and
-  the first run of the workflow, which also tests the `.msi` and `.dmg` packages. Version 1.0.0 was the Flutter app:
-  its `.deb` has the same package name and is replaced, but its APK has another application ID and a debug signature,
-  so the new one installs next to it. Sizes measured on 2026-12-30: the unsigned release APK has 49.3 MB,
-  17.6 MB of them for httpx; the `.deb` has 94 MB and does not grow, because the tools are downloaded on the first use.
+- Release (task 4): prepared as 2.0.0. The Android key stays off GitHub: the workflow makes a draft release, and
+  `tool/add_apk_to_release.sh` signs the APK locally and adds it. The `.msi` and `.dmg` have not been installed yet.
+  Version 1.0.0 was the Flutter app: its `.deb` has the same package name and is replaced, but its APK has another
+  application ID and a debug signature, so the new one installs next to it. Sizes measured on 2026-12-30: the unsigned
+  release APK has 49.3 MB, 17.6 MB of them for httpx; the `.deb` has 94 MB and does not grow, because the tools are
+  downloaded on the first use.
 
 ## Testing approach
 

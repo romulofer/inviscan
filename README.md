@@ -36,4 +36,4 @@ Android: tool binaries ship as `jniLibs/arm64-v8a/lib<tool>.so` (gitignored; fet
 
 Pending:
 - Run the APK on a device/emulator (arm64) and check the scan end to end.
-- Release: `.github/workflows/release.yml` builds .deb (x64, arm64), .msi (x64) and .dmg (arm64, x64) on `v*` tags (untested on CI) and publishes them with `SHA256SUMS.txt` after all of them are ready. The tag must match `appVersion` in `composeApp/build.gradle.kts`; raise `appVersionCode` too. The `android` job builds a signed APK when the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` exist (locally: set `INVISCAN_KEYSTORE*` env vars and run `assembleRelease`).
+- Release: `.github/workflows/release.yml` builds .deb (x64, arm64), .msi (x64) and .dmg (arm64, x64) on `v*` tags and puts them with `SHA256SUMS.txt` in a draft release. The tag must match `appVersion` in `composeApp/build.gradle.kts`; raise `appVersionCode` too. The Android key is not on GitHub: `tool/add_apk_to_release.sh <tag> <signing .properties file>` signs the APK locally and adds it to the draft. Then publish it with `gh release edit <tag> --draft=false --latest`.
