@@ -59,7 +59,8 @@ class IsolatedToolsTest {
             targets = fs.readText(call.args[call.args.indexOf("-l") + 1])
             FakeProcessRunner.Response()
         }
-        fs.writeText("/support/tool-home/.config/httpx/config.yaml", "follow-redirects: true")
+        val configs = listOf(".config", "AppData/Roaming", "Library/Application Support").map { "/support/tool-home/$it" }
+        for (dir in configs) fs.writeText("$dir/httpx/config.yaml", "follow-redirects: true")
         assertNotNull(tools.naabu(listOf("192.0.2.1", "192.0.2.2"), StringsPt, ToolExtras.None, logs::add))
         assertEquals("192.0.2.1\n192.0.2.2\n", targets)
         assertNotNull(tools.httpx(listOf("https://a.test"), StringsPt, ToolExtras.None, logs::add))
@@ -71,7 +72,7 @@ class IsolatedToolsTest {
             assertEquals("/support/tool-home/.config", call.environment?.get("XDG_CONFIG_HOME"))
             assertFalse(call.args.any { it.startsWith("-fr") || it.startsWith("-follow") || it.startsWith("-fhr") }, call.exec)
         }
-        assertFalse(fs.exists("/support/tool-home/.config"))
+        for (dir in configs) assertFalse(fs.exists(dir), dir)
         assertFalse(fs.files.keys.any { "targets" in it })
     }
 

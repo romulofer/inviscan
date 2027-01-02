@@ -49,6 +49,13 @@ class IsolatedTools(
     )
     private val resolvers = joinPath(home, RESOLVERS_FILE)
 
+    /** Onde as ferramentas guardam configurações no Linux e no Android, no Windows e no macOS. */
+    private val configDirs = listOf(
+        joinPath(home, ".config"),
+        joinPath(home, "AppData", "Roaming"),
+        joinPath(home, "Library", "Application Support"),
+    )
+
     /** Procura portas abertas nos IPs [addresses], por conexão TCP comum. */
     suspend fun naabu(addresses: List<String>, strings: Strings, extras: ToolExtras, onLog: LogSink): ToolOutput<OpenPort>? =
         // Os endereços de CDN só têm as portas 80 e 443 testadas: as demais são da CDN, não do alvo.
@@ -94,7 +101,7 @@ class IsolatedTools(
         val err = mutableListOf<String>()
         return try {
             // O que a ferramenta gravou antes também não pode mudar o próximo scan.
-            fs.delete(joinPath(home, ".config"))
+            configDirs.forEach(fs::delete)
             fs.mkdirs(home)
             fs.writeText(list, targets.joinToString("\n", postfix = "\n"))
             val doh = if (resolvesNames) dohEndpoint() else null
