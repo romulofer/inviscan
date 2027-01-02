@@ -27,6 +27,12 @@ const val DEFAULT_ASSETFINDER_COMMAND = "assetfinder --subs-only DOMAIN"
  */
 const val DEFAULT_GOWITNESS_COMMAND = "gowitness scan file -f TARGETS --screenshot-path SCREENSHOTS --write-none"
 
+private val urlWithoutPort = Regex("""^(https?)://(\[[^\]]*]|[^/?#:]+)(?=[/?#]|$)""", RegexOption.IGNORE_CASE)
+
+/** [url] com a porta do esquema, se não traz nenhuma. Sem ela, o gowitness visita as portas 80 e 443 com os dois esquemas. */
+internal fun withExplicitPort(url: String): String =
+    urlWithoutPort.replace(url) { "${it.value}:${if (it.groupValues[1].equals("https", ignoreCase = true)) 443 else 80}" }
+
 /** Chaves das preferências onde o usuário edita o comando de cada ferramenta. */
 object CommandKeys {
     const val SUBFINDER = "subfinder_command"
@@ -289,11 +295,13 @@ class SubprocessStages(
         fs.mkdirs(gowitnessDir)
 
         val targetsFile = joinPath(scanDirectory, "gowitness_targets.txt")
-        fs.writeText(targetsFile, activeSubdomains.joinToString("\n"))
-        onLog(strings.logGowitnessTargetsSaved(targetsFile))
-
         val saved = prefs.getString(CommandKeys.GOWITNESS) ?: DEFAULT_GOWITNESS_COMMAND
         val parts = tokenizeCommand(saved.replace("TARGETS", targetsFile).replace("SCREENSHOTS", gowitnessDir))
+        // Com a porta na URL, o gowitness ignora as portas pedidas no comando: se o usuário escolheu alguma, vale a dele.
+        val choosesPorts = parts.any { it.startsWith("-p") || it.startsWith("--port") }
+        fs.writeText(targetsFile, (if (choosesPorts) activeSubdomains else activeSubdomains.map(::withExplicitPort)).joinToString("\n"))
+        onLog(strings.logGowitnessTargetsSaved(targetsFile))
+
         if (parts.isEmpty()) {
             onLog(strings.logGowitnessFailed("empty command"))
             return
