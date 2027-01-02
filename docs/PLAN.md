@@ -186,7 +186,7 @@ Open:
   `ANDROID_HOST_TAG` names, and have not run on a device yet.
 - Test the three tools on macOS and on a real Windows, with `RealToolsTest` (see "Testing approach"). On 2027-01-01
   it passed on Linux and on Wine 9 with the Windows x64 binaries and Java 17.
-- Release (task 4): prepared as 2.0.0. The Android key stays off GitHub: the workflow makes a draft release, and
+- Release (task 4): 2.0.0 published on 2027-01-02. The Android key stays off GitHub: the workflow makes a draft release, and
   `tool/add_apk_to_release.sh` signs the APK locally and adds it. The `.msi` and `.dmg` have not been installed yet.
   Version 1.0.0 was the Flutter app: its `.deb` has the same package name and is replaced, but its APK has another
   application ID and a debug signature, so the new one installs next to it. Sizes measured on 2026-12-30: the unsigned

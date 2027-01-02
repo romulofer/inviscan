@@ -9,8 +9,8 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
 }
 
-val appVersion = "2.0.0"
-val appVersionCode = 2
+val appVersion = "2.0.1"
+val appVersionCode = 3
 
 /** Gera `AppInfo.VERSION`: o código comum não enxerga o `versionName` nem a versão do pacote desktop. */
 val generateAppInfo by tasks.registering {
