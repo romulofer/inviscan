@@ -2,8 +2,9 @@ package io.github.romulofer.inviscan.platform
 
 import io.github.romulofer.inviscan.util.ArchiveType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -75,7 +76,7 @@ class JvmToolPlatform : ToolPlatform {
         maxBytes: Long,
         timeoutMs: Long,
         onProgress: (received: Long, total: Long) -> Unit,
-    ): ByteArray = withTimeout(timeoutMs) {
+    ): ByteArray = withTimeoutOrNull(timeoutMs) {
         withContext(Dispatchers.IO) {
             val conn = java.net.URI.create(url).toURL().openConnection() as HttpURLConnection
             try {
@@ -85,12 +86,17 @@ class JvmToolPlatform : ToolPlatform {
                 if (conn.responseCode != 200) throw IOException("HTTP ${conn.responseCode} ao baixar $url")
                 val total = conn.contentLengthLong
                 if (total > maxBytes) throw IOException("Asset excede o limite de ${maxBytes / (1024 * 1024)} MB: $url")
-                readCounting(conn.inputStream, maxBytes, total, url, onProgress)
+                readCounting(conn.inputStream, maxBytes, total, url) { received, size ->
+                    // A leitura bloqueia: sem isto, cancelar só teria efeito no fim do download.
+                    ensureActive()
+                    onProgress(received, size)
+                }
             } finally {
                 conn.disconnect()
             }
         }
-    }
+        // IOException, e não a exceção de timeout das corrotinas: essa é um cancelamento e encerraria o scan inteiro.
+    } ?: throw IOException("Tempo esgotado ao baixar $url")
 
     private fun readCounting(
         input: InputStream,

@@ -51,7 +51,7 @@ class TemplateStore(
         /** O GitHub gera este arquivo e não promete que ele nunca mude; se mudar, a etapa é pulada. */
         private const val SHA256 = "626b64bed58004ba2595e140a4aab5f27da2276177afd35382ecedfee2eaf342"
         private const val MAX_DOWNLOAD_BYTES = 64L * 1024 * 1024
-        private const val DOWNLOAD_TIMEOUT_MS = 5L * 60 * 1000
+        private const val DOWNLOAD_TIMEOUT_MS = 30L * 60 * 1000
 
         /** `nuclei-templates-10.5.5/http/.../nome.yaml`. O nome vira o do arquivo gravado. */
         private val templatePath = Regex("""[^/]+/http/(?:[^/]+/)*[A-Za-z0-9][A-Za-z0-9._-]*\.yaml""")

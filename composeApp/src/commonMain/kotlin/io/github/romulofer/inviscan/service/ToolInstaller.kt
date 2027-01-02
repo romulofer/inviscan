@@ -186,7 +186,7 @@ class ToolInstaller(
         /** Teto de tamanho do download. Protege contra respostas gigantes (o corpo é acumulado em memória). */
         const val MAX_DOWNLOAD_BYTES = 256L * 1024 * 1024
 
-        /** Tempo máximo total para baixar um asset. */
-        const val DOWNLOAD_TIMEOUT_MS = 5L * 60 * 1000
+        /** Tempo máximo total para baixar um asset. Uma conexão parada cai antes, pelo limite de cada leitura. */
+        const val DOWNLOAD_TIMEOUT_MS = 30L * 60 * 1000
     }
 }
